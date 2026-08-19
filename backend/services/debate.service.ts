@@ -1,0 +1,179 @@
+import { store } from '../db/store';
+import { Debate, DebateArgument } from '../types/index';
+import { XpEngine } from './game/xp.engine';
+import { ReputationEngine } from './game/reputation.engine';
+import { AchievementEngine } from './game/achievement.engine';
+
+export class DebateService {
+  public static getAllDebates(category?: string, status?: string): Debate[] {
+    let list = Array.from(store.debates.values());
+    if (category && category !== 'All') {
+      list = list.filter(d => d.category.toLowerCase().includes(category.toLowerCase()));
+    }
+    if (status && status !== 'ALL') {
+      list = list.filter(d => d.status === status);
+    }
+    return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  public static getDebateById(id: string): { debate: Debate; arguments: DebateArgument[] } | null {
+    const debate = store.debates.get(id);
+    if (!debate) return null;
+    const args = store.debateArguments.get(id) || [];
+    return { debate, arguments: args };
+  }
+
+  public static voteDebate(
+    debateId: string,
+    userId: string,
+    side: 'A' | 'B'
+  ): { debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+    const debate = store.debates.get(debateId);
+    if (!debate) throw new Error('Debate not found');
+
+    if (debate.userVote === side) {
+      // already voted this side
+      return {
+        debate,
+        xpResult: { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false },
+      };
+    }
+
+    if (debate.userVote) {
+      // switch vote
+      if (debate.userVote === 'A') debate.votesA--;
+      else debate.votesB--;
+    } else {
+      debate.totalVotes++;
+    }
+
+    if (side === 'A') debate.votesA++;
+    else debate.votesB++;
+
+    debate.userVote = side;
+
+    // Award XP
+    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_DEBATE'), `Voted on debate: ${debate.title.slice(0, 30)}...`, 'DEBATE');
+    ReputationEngine.adjustReputation(userId, 5);
+
+    // Update mission progress
+    const missions = store.dailyMissions.get(userId) || [];
+    const voteMission = missions.find(m => m.type === 'VOTE_DEBATE');
+    if (voteMission && !voteMission.isCompleted) {
+      voteMission.progress = Math.min(voteMission.target, voteMission.progress + 1);
+      if (voteMission.progress >= voteMission.target) {
+        voteMission.isCompleted = true;
+      }
+    }
+
+    return { debate, xpResult };
+  }
+
+  public static addArgument(
+    debateId: string,
+    userId: string,
+    side: 'PRO' | 'CON',
+    content: string
+  ): { argument: DebateArgument; debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+    const debate = store.debates.get(debateId);
+    const user = store.users.get(userId);
+    if (!debate || !user) throw new Error('Debate or user not found');
+
+    const newArg: DebateArgument = {
+      id: `arg_${Date.now()}`,
+      debateId,
+      authorId: user.id,
+      authorUsername: user.username,
+      authorAvatar: user.avatar,
+      authorRole: user.role,
+      side,
+      content,
+      upvotes: 1,
+      downvotes: 0,
+      createdAt: new Date().toISOString(),
+    };
+
+    const currentArgs = store.debateArguments.get(debateId) || [];
+    currentArgs.unshift(newArg);
+    store.debateArguments.set(debateId, currentArgs);
+
+    debate.commentsCount++;
+    user.stats.debatesParticipated++;
+
+    if (side === 'PRO' && !debate.topArgumentA) {
+      debate.topArgumentA = newArg;
+    } else if (side === 'CON' && !debate.topArgumentB) {
+      debate.topArgumentB = newArg;
+    }
+
+    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('POST_ARGUMENT'), `Posted argument in ${debate.title.slice(0, 30)}...`, 'DEBATE');
+    ReputationEngine.adjustReputation(userId, 15);
+
+    return { argument: newArg, debate, xpResult };
+  }
+
+  public static upvoteArgument(
+    debateId: string,
+    argumentId: string,
+    voterUserId: string
+  ): { argument: DebateArgument; xpAwarded: number } {
+    const args = store.debateArguments.get(debateId) || [];
+    const target = args.find(a => a.id === argumentId);
+    if (!target) throw new Error('Argument not found');
+
+    target.upvotes++;
+
+    // Reward the author
+    XpEngine.awardXP(target.authorId, XpEngine.getRuleAmount('UPVOTE_ARGUMENT'), 'Received argument upvote', 'DEBATE');
+    const author = store.users.get(target.authorId);
+    if (author) {
+      author.stats.upvotesReceived++;
+      AchievementEngine.checkAndAward(target.authorId, 'UPVOTE');
+    }
+
+    return { argument: target, xpAwarded: 2 };
+  }
+
+  public static createDebate(userId: string, data: {
+    title: string;
+    description: string;
+    communityId: string;
+    sideA: string;
+    sideB: string;
+    category: string;
+  }): { debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+    const user = store.users.get(userId);
+    const comm = store.communities.get(data.communityId);
+    if (!user || !comm) throw new Error('User or community not found');
+
+    const newDebate: Debate = {
+      id: `deb_${Date.now()}`,
+      title: data.title,
+      description: data.description,
+      communityId: comm.id,
+      communityName: comm.name,
+      communityIcon: comm.icon,
+      authorId: user.id,
+      authorUsername: user.username,
+      authorAvatar: user.avatar,
+      authorRole: user.role,
+      sideA: data.sideA,
+      sideB: data.sideB,
+      votesA: 0,
+      votesB: 0,
+      totalVotes: 0,
+      status: 'ACTIVE',
+      commentsCount: 0,
+      createdAt: new Date().toISOString(),
+      endsAt: new Date(Date.now() + 14 * 86400000).toISOString(),
+      fpReward: 150,
+      category: data.category || comm.category,
+    };
+
+    store.debates.set(newDebate.id, newDebate);
+    comm.activeDebateCount++;
+
+    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_DEBATE'), `Hosted debate: ${data.title.slice(0, 30)}...`, 'DEBATE');
+    return { debate: newDebate, xpResult };
+  }
+}

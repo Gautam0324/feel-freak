@@ -1,0 +1,6 @@
+{
+  "name": "FeelFreak",
+  "description": "Gamified social debate and opinion platform — Have an opinion. Build a reputation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

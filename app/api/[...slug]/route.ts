@@ -1,0 +1,191 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { AppController } from '../../../backend/controllers/app.controller';
+
+// Force Node.js runtime (not edge) since we use in-memory Maps and Node modules
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+// --- Express-compatible mock types ---
+interface MockReq {
+  params: Record<string, string>;
+  query: Record<string, string>;
+  body: unknown;
+}
+
+interface MockRes {
+  _statusCode: number;
+  _data: unknown;
+  status(code: number): MockRes;
+  json(data: unknown): MockRes;
+}
+
+function createMockRes(): MockRes {
+  const res: MockRes = {
+    _statusCode: 200,
+    _data: null,
+    status(code: number) {
+      res._statusCode = code;
+      return res;
+    },
+    json(data: unknown) {
+      res._data = data;
+      return res;
+    },
+  };
+  return res;
+}
+
+// --- Route table ---
+// Pattern segments prefixed with ':' are dynamic params
+type RouteEntry = {
+  method: string | string[];
+  segments: string[];
+  handler: (req: MockReq, res: MockRes) => unknown;
+};
+
+const ROUTES: RouteEntry[] = [
+  // Auth / User
+  { method: 'GET',   segments: ['auth', 'me'],                                    handler: AppController.getMe },
+  { method: 'PATCH', segments: ['users', 'me'],                                   handler: AppController.updateProfile },
+  { method: 'POST',  segments: ['streaks', 'checkin'],                            handler: AppController.streakCheckIn },
+  { method: 'POST',  segments: ['missions', ':missionId', 'claim'],               handler: AppController.claimMission },
+  { method: 'GET',   segments: ['users', ':username'],                            handler: AppController.getUserProfile },
+
+  // Debates
+  { method: 'GET',   segments: ['debates'],                                        handler: AppController.getDebates },
+  { method: 'POST',  segments: ['debates'],                                        handler: AppController.createDebate },
+  { method: 'GET',   segments: ['debates', ':id'],                                 handler: AppController.getDebateById },
+  { method: 'POST',  segments: ['debates', ':id', 'vote'],                         handler: AppController.voteDebate },
+  { method: 'POST',  segments: ['debates', ':id', 'arguments'],                    handler: AppController.addArgument },
+  { method: 'POST',  segments: ['debates', ':id', 'arguments', ':argId', 'upvote'], handler: AppController.upvoteArgument },
+
+  // Questions
+  { method: 'GET',   segments: ['questions'],                                      handler: AppController.getQuestions },
+  { method: 'POST',  segments: ['questions'],                                      handler: AppController.createQuestion },
+  { method: 'POST',  segments: ['questions', ':id', 'vote'],                       handler: AppController.voteQuestion },
+
+  // Hot Takes
+  { method: 'GET',   segments: ['hot-takes'],                                      handler: AppController.getHotTakes },
+  { method: 'POST',  segments: ['hot-takes'],                                      handler: AppController.createHotTake },
+  { method: 'POST',  segments: ['hot-takes', ':id', 'react'],                      handler: AppController.reactHotTake },
+
+  // Predictions
+  { method: 'GET',   segments: ['predictions'],                                    handler: AppController.getPredictions },
+  { method: 'POST',  segments: ['predictions'],                                    handler: AppController.createPrediction },
+  { method: 'POST',  segments: ['predictions', ':id', 'enter'],                    handler: AppController.enterPrediction },
+
+  // Battles
+  { method: 'GET',   segments: ['battles'],                                        handler: AppController.getBattles },
+  { method: 'POST',  segments: ['battles'],                                        handler: AppController.createBattle },
+  { method: 'POST',  segments: ['battles', ':id', 'vote'],                         handler: AppController.voteBattle },
+
+  // Communities
+  { method: 'GET',   segments: ['communities'],                                    handler: AppController.getCommunities },
+  { method: 'POST',  segments: ['communities'],                                    handler: AppController.createCommunity },
+  { method: 'GET',   segments: ['communities', ':slug'],                           handler: AppController.getCommunityBySlug },
+  { method: 'POST',  segments: ['communities', ':id', 'join'],                     handler: AppController.toggleJoinCommunity },
+
+  // Leaderboards
+  { method: 'GET',   segments: ['leaderboards'],                                   handler: AppController.getLeaderboards },
+
+  // Chat
+  { method: 'GET',   segments: ['chat', ':roomType', ':roomId'],                   handler: AppController.getChat },
+  { method: 'POST',  segments: ['chat', ':roomType', ':roomId'],                   handler: AppController.sendChat },
+
+  // Admin & Moderation
+  { method: 'GET',   segments: ['admin', 'dashboard'],                             handler: AppController.getAdminDashboard },
+  { method: 'POST',  segments: ['admin', 'users', 'role'],                         handler: AppController.changeUserRole },
+  { method: 'POST',  segments: ['moderation', 'report'],                           handler: AppController.reportContent },
+  { method: 'PATCH', segments: ['moderation', 'reports', ':id'],                   handler: AppController.resolveReport },
+];
+
+// --- Pattern matching ---
+function matchRoute(slug: string[], method: string): { handler: RouteEntry['handler']; params: Record<string, string> } | null {
+  for (const route of ROUTES) {
+    const methods = Array.isArray(route.method) ? route.method : [route.method];
+    if (!methods.includes(method)) continue;
+    if (slug.length !== route.segments.length) continue;
+
+    const params: Record<string, string> = {};
+    let matched = true;
+
+    for (let i = 0; i < route.segments.length; i++) {
+      const seg = route.segments[i];
+      if (seg.startsWith(':')) {
+        params[seg.slice(1)] = slug[i];
+      } else if (seg !== slug[i]) {
+        matched = false;
+        break;
+      }
+    }
+
+    if (matched) return { handler: route.handler, params };
+  }
+  return null;
+}
+
+// --- Main dispatch ---
+async function dispatch(request: NextRequest, params: Promise<{ slug: string[] }>) {
+  const { slug } = await params;
+  const method = request.method.toUpperCase();
+
+  const match = matchRoute(slug, method);
+
+  if (!match) {
+    return NextResponse.json(
+      { success: false, error: { message: `Route not found: ${method} /api/${slug.join('/')}` } },
+      { status: 404 }
+    );
+  }
+
+  // Parse body for non-GET requests
+  let body: unknown = {};
+  if (method !== 'GET') {
+    try {
+      body = await request.json();
+    } catch {
+      body = {};
+    }
+  }
+
+  // Build mock Express req
+  const mockReq: MockReq = {
+    params: match.params,
+    query: Object.fromEntries(request.nextUrl.searchParams.entries()),
+    body,
+  };
+
+  const mockRes = createMockRes();
+
+  try {
+    await Promise.resolve(match.handler(mockReq as unknown as never, mockRes as unknown as never));
+    return NextResponse.json(mockRes._data, { status: mockRes._statusCode });
+  } catch (err: unknown) {
+    console.error(`[API Error] ${method} /api/${slug.join('/')}:`, err);
+    return NextResponse.json(
+      { success: false, error: { message: (err as Error)?.message ?? 'Internal server error' } },
+      { status: 500 }
+    );
+  }
+}
+
+// Export all HTTP method handlers
+export async function GET(request: NextRequest, context: { params: Promise<{ slug: string[] }> }) {
+  return dispatch(request, context.params);
+}
+
+export async function POST(request: NextRequest, context: { params: Promise<{ slug: string[] }> }) {
+  return dispatch(request, context.params);
+}
+
+export async function PATCH(request: NextRequest, context: { params: Promise<{ slug: string[] }> }) {
+  return dispatch(request, context.params);
+}
+
+export async function PUT(request: NextRequest, context: { params: Promise<{ slug: string[] }> }) {
+  return dispatch(request, context.params);
+}
+
+export async function DELETE(request: NextRequest, context: { params: Promise<{ slug: string[] }> }) {
+  return dispatch(request, context.params);
+}

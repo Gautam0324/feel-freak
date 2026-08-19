@@ -1,0 +1,502 @@
+import React, { useState, useEffect } from 'react';
+import {
+  User,
+  Debate,
+  Question,
+  HotTake,
+  Prediction,
+  FreakBattle,
+  Community,
+  DailyMission,
+  Notification,
+} from './types';
+import { api } from './lib/api';
+import { triggerRewardConfetti, triggerLevelUpConfetti } from './lib/confetti';
+import { Navbar } from './components/common/Navbar';
+import { SidebarLeft } from './components/common/SidebarLeft';
+import { SidebarRight } from './components/common/SidebarRight';
+import { BottomNav } from './components/common/BottomNav';
+import { CreateModal } from './components/common/CreateModal';
+import { ShareModal } from './components/common/ShareModal';
+import { FreakHQView } from './features/hq/FreakHQView';
+import { DebatesView } from './features/debates/DebatesView';
+import { DebateDetailView } from './features/debates/DebateDetailView';
+import { HotTakesView } from './features/hotTakes/HotTakesView';
+import { FreakBattlesView } from './features/battles/FreakBattlesView';
+import { PredictionsView } from './features/predictions/PredictionsView';
+import { CommunitiesView } from './features/communities/CommunitiesView';
+import { CommunityDetailView } from './features/communities/CommunityDetailView';
+import { QuestionsView } from './features/questions/QuestionsView';
+import { LeaderboardsView } from './features/leaderboards/LeaderboardsView';
+import { ProfileView } from './features/profile/ProfileView';
+import { AdminView } from './features/admin/AdminView';
+import { Zap } from 'lucide-react';
+
+export default function App() {
+  // Global App States
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [missions, setMissions] = useState<DailyMission[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [debates, setDebates] = useState<Debate[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [dailyQuestion, setDailyQuestion] = useState<Question | undefined>();
+  const [hotTakes, setHotTakes] = useState<HotTake[]>([]);
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
+  const [battles, setBattles] = useState<FreakBattle[]>([]);
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Navigation state
+  const [activeTab, setActiveTab] = useState<string>('hq');
+  const [selectedDebateId, setSelectedDebateId] = useState<string | null>(null);
+  const [selectedCommunitySlug, setSelectedCommunitySlug] = useState<string | null>(null);
+
+  // Modals state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [shareData, setShareData] = useState<{
+    title: string;
+    subtitle?: string;
+    type: 'DEBATE' | 'VERDICT' | 'ACHIEVEMENT' | 'PROFILE';
+    data: any;
+  } | null>(null);
+
+  // Floating XP Toast State
+  const [toast, setToast] = useState<{ message: string; sub?: string } | null>(null);
+
+  const showToast = (message: string, sub?: string) => {
+    setToast({ message, sub });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  // Initial Data Fetch
+  const loadAppData = async () => {
+    try {
+      setLoading(true);
+      const [
+        meData,
+        debatesData,
+        questionsData,
+        hotTakesData,
+        predictionsData,
+        battlesData,
+        communitiesData,
+      ] = await Promise.all([
+        api.getMe(),
+        api.getDebates(),
+        api.getQuestions(),
+        api.getHotTakes(),
+        api.getPredictions(),
+        api.getBattles(),
+        api.getCommunities(),
+      ]);
+
+      setCurrentUser(meData.user);
+      setMissions(meData.missions);
+      setNotifications(meData.notifications);
+      setDebates(debatesData);
+      setQuestions(questionsData.questions);
+      setDailyQuestion(questionsData.daily);
+      setHotTakes(hotTakesData);
+      setPredictions(predictionsData);
+      setBattles(battlesData);
+      setCommunities(communitiesData);
+    } catch (e) {
+      console.error('Failed loading FeelFreak data', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAppData();
+  }, []);
+
+  // Gamification & Action Handlers
+  const handleStreakCheckIn = async () => {
+    try {
+      const res = await api.streakCheckIn();
+      setCurrentUser(res.user);
+      triggerRewardConfetti();
+      showToast(`Daily Streak Claimed!`, `+${res.xpResult.fpAwarded} FP • Streak: ${res.user.streakDays} Days`);
+      if (res.xpResult.levelUp) {
+        triggerLevelUpConfetti();
+        showToast(`LEVEL UP! LVL ${res.user.level}`, `You earned the title: ${res.user.title}`);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleClaimMission = async (missionId: string) => {
+    try {
+      const res = await api.claimMission(missionId);
+      setMissions(prev => prev.map(m => m.id === missionId ? res.mission : m));
+      if (currentUser) {
+        setCurrentUser({ ...currentUser, fp: res.newFp });
+      }
+      triggerRewardConfetti();
+      showToast('Daily Mission Completed!', `+${res.mission.rewardFp} FP claimed!`);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleVoteDebate = async (debateId: string, side: 'A' | 'B') => {
+    try {
+      const res = await api.voteDebate(debateId, side);
+      setDebates(prev => prev.map(d => d.id === debateId ? res.debate : d));
+      if (currentUser) {
+        setCurrentUser({
+          ...currentUser,
+          fp: res.xpResult.newTotalFp,
+          level: res.xpResult.levelUp ? currentUser.level + 1 : currentUser.level,
+        });
+      }
+      triggerRewardConfetti();
+      showToast(`Vote Registered: ${side === 'A' ? res.debate.sideA : res.debate.sideB}`, `+${res.xpResult.fpAwarded} FP Awarded`);
+      if (res.xpResult.levelUp) {
+        triggerLevelUpConfetti();
+        showToast(`LEVEL UP! LVL ${currentUser?.level! + 1}`, 'New governance perks unlocked!');
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleVoteQuestion = async (questionId: string, vote: 'YES' | 'NO') => {
+    try {
+      const res = await api.voteQuestion(questionId, vote);
+      setQuestions(prev => prev.map(q => q.id === questionId ? res.question : q));
+      if (dailyQuestion && dailyQuestion.id === questionId) {
+        setDailyQuestion(res.question);
+      }
+      if (currentUser) {
+        setCurrentUser({
+          ...currentUser,
+          fp: res.xpResult.newTotalFp,
+          level: res.xpResult.levelUp ? currentUser.level + 1 : currentUser.level,
+        });
+      }
+      triggerRewardConfetti();
+      showToast(`Opinion Recorded: ${vote}`, `+${res.xpResult.fpAwarded} FP Awarded`);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleReactHotTake = async (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => {
+    try {
+      const res = await api.reactHotTake(takeId, reaction);
+      setHotTakes(prev => prev.map(h => h.id === takeId ? res.hotTake : h));
+      if (currentUser) {
+        setCurrentUser({
+          ...currentUser,
+          fp: res.xpResult.newTotalFp,
+          level: res.xpResult.levelUp ? currentUser.level + 1 : currentUser.level,
+        });
+      }
+      showToast(`Reacted: ${reaction}`, `+${res.xpResult.fpAwarded} FP`);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleVoteBattle = async (battleId: string, side: 'A' | 'B') => {
+    try {
+      const res = await api.voteBattle(battleId, side);
+      setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
+      if (currentUser) {
+        setCurrentUser({
+          ...currentUser,
+          fp: res.xpResult.newTotalFp,
+        });
+      }
+      triggerRewardConfetti();
+      showToast(`Battle Vote Cast!`, `+${res.xpResult.fpAwarded} FP Arena Reward`);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleEnterPrediction = async (predictionId: string, optionId: string, amountFP: number) => {
+    const res = await api.enterPrediction(predictionId, optionId, amountFP);
+    setPredictions(prev => prev.map(p => p.id === predictionId ? res.prediction : p));
+    if (currentUser) {
+      setCurrentUser({ ...currentUser, fp: res.newTotalFp });
+    }
+    triggerRewardConfetti();
+    showToast(`Prediction Locked: ${amountFP} FP`, 'Good luck! Pool odds updated.');
+  };
+
+  const handleToggleJoinCommunity = async (communityId: string) => {
+    try {
+      const res = await api.toggleJoinCommunity(communityId);
+      setCommunities(prev => prev.map(c => c.id === communityId ? res.community : c));
+      if (res.newFp && currentUser) {
+        setCurrentUser({ ...currentUser, fp: res.newFp });
+        triggerRewardConfetti();
+        showToast(`Joined ${res.community.name}!`, '+15 FP Welcome Bonus');
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // Create Submissions Handlers
+  const handleSubmitDebate = async (data: any) => {
+    const res = await api.createDebate(data);
+    setDebates(prev => [res.debate, ...prev]);
+    if (currentUser) setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+    triggerRewardConfetti();
+    showToast('Debate Created!', `+${res.xpResult.fpAwarded} FP Awarded`);
+  };
+
+  const handleSubmitQuestion = async (data: any) => {
+    const res = await api.createQuestion(data);
+    setQuestions(prev => [res.question, ...prev]);
+    if (currentUser) setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+    triggerRewardConfetti();
+    showToast('Question Published!', `+${res.xpResult.fpAwarded} FP Awarded`);
+  };
+
+  const handleSubmitHotTake = async (content: string, topic: string) => {
+    const res = await api.createHotTake(content, topic);
+    setHotTakes(prev => [res.hotTake, ...prev]);
+    if (currentUser) setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+    triggerRewardConfetti();
+    showToast('Hot Take Dropped!', `+${res.xpResult.fpAwarded} FP Awarded`);
+  };
+
+  const handleSubmitPrediction = async (data: any) => {
+    const res = await api.createPrediction(data);
+    setPredictions(prev => [res, ...prev]);
+    triggerRewardConfetti();
+    showToast('Prediction Market Launched!', '+50 FP Awarded');
+  };
+
+  const handleSubmitCommunity = async (data: any) => {
+    const res = await api.createCommunity(data);
+    setCommunities(prev => [res.community, ...prev]);
+    if (currentUser) setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+    triggerRewardConfetti();
+    showToast(`Tribe ${res.community.name} Founded!`, `+${res.xpResult.fpAwarded} FP Awarded`);
+  };
+
+  const handleUpdateProfile = async (data: Partial<User>) => {
+    const updated = await api.updateProfile(data);
+    setCurrentUser(updated);
+    showToast('Freak Profile Updated!');
+  };
+
+  if (loading || !currentUser) {
+    return (
+      <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center space-y-4 text-center p-4">
+        <div className="w-12 h-12 rounded-full border-2 border-amber-500 bg-neutral-900 flex items-center justify-center shadow-lg">
+          <Zap className="w-6 h-6 text-amber-500 fill-amber-500" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-xl font-black italic tracking-tighter text-amber-500 uppercase font-sans">
+            FEEL<span className="text-white">FREAK</span>
+          </h2>
+          <p className="text-xs font-mono text-neutral-500">Initializing high-conviction debate lobbies...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const liveBattle = battles.find(b => b.status === 'LIVE') || battles[0];
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-[#FAFAFA] flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-black">
+      {/* Top Floating XP Toast */}
+      {toast && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-neutral-900 border border-neutral-800 shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="w-5 h-5 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400">
+            <Zap className="w-3 h-3 fill-amber-400" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-white font-mono leading-none">{toast.message}</p>
+            {toast.sub && <p className="text-[10px] text-neutral-400 font-mono mt-0.5">{toast.sub}</p>}
+          </div>
+        </div>
+      )}
+
+      {/* Main Global Navigation */}
+      <Navbar
+        user={currentUser}
+        notifications={notifications}
+        activeTab={activeTab}
+        setActiveTab={(tab) => {
+          setSelectedDebateId(null);
+          setSelectedCommunitySlug(null);
+          setActiveTab(tab);
+        }}
+        onOpenCreate={() => setShowCreateModal(true)}
+        onStreakCheckIn={handleStreakCheckIn}
+      />
+
+      {/* Primary Layout Container */}
+      <div className="max-w-[90%] w-full mx-auto flex-1 flex">
+        {/* Left Sidebar */}
+        <SidebarLeft
+          activeTab={activeTab}
+          setActiveTab={(tab) => {
+            setSelectedDebateId(null);
+            setSelectedCommunitySlug(null);
+            setActiveTab(tab);
+          }}
+          userRole={currentUser.role}
+        />
+
+        {/* Main Content Area */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+          {/* Sub-view: Debate Detail */}
+          {selectedDebateId ? (
+            <DebateDetailView
+              debateId={selectedDebateId}
+              currentUser={currentUser}
+              onBack={() => setSelectedDebateId(null)}
+              onVoteDebate={handleVoteDebate}
+              onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+            />
+          ) : selectedCommunitySlug ? (
+            <CommunityDetailView
+              slug={selectedCommunitySlug}
+              currentUser={currentUser}
+              onBack={() => setSelectedCommunitySlug(null)}
+              onSelectDebate={(id) => setSelectedDebateId(id)}
+              onToggleJoin={handleToggleJoinCommunity}
+            />
+          ) : activeTab === 'hq' ? (
+            <FreakHQView
+              user={currentUser}
+              debates={debates}
+              questions={questions}
+              hotTakes={hotTakes}
+              predictions={predictions}
+              dailyQuestion={dailyQuestion}
+              liveBattle={liveBattle}
+              missions={missions}
+              onVoteDebate={handleVoteDebate}
+              onVoteQuestion={handleVoteQuestion}
+              onReactHotTake={handleReactHotTake}
+              onSelectDebate={(id) => setSelectedDebateId(id)}
+              onClaimMission={handleClaimMission}
+              onOpenCreate={() => setShowCreateModal(true)}
+              onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+              setActiveTab={setActiveTab}
+            />
+          ) : activeTab === 'debates' ? (
+            <DebatesView
+              debates={debates}
+              onSelectDebate={(id) => setSelectedDebateId(id)}
+              onVoteDebate={handleVoteDebate}
+              onOpenCreate={() => setShowCreateModal(true)}
+              onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+            />
+          ) : activeTab === 'hot-takes' ? (
+            <HotTakesView
+              hotTakes={hotTakes}
+              currentUser={currentUser}
+              onReact={handleReactHotTake}
+              onCreateTake={handleSubmitHotTake}
+              onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+            />
+          ) : activeTab === 'battles' ? (
+            <FreakBattlesView
+              battles={battles}
+              currentUser={currentUser}
+              onVoteBattle={handleVoteBattle}
+              onCreateBattle={async (data) => {
+                const b = await api.createBattle(data);
+                setBattles(prev => [b, ...prev]);
+                showToast('1v1 Battle Arena Scheduled!', '+50 FP');
+              }}
+            />
+          ) : activeTab === 'predictions' ? (
+            <PredictionsView
+              predictions={predictions}
+              currentUser={currentUser}
+              onEnterPrediction={handleEnterPrediction}
+              onOpenCreate={() => setShowCreateModal(true)}
+            />
+          ) : activeTab === 'communities' ? (
+            <CommunitiesView
+              communities={communities}
+              currentUser={currentUser}
+              onSelectCommunity={(slug) => setSelectedCommunitySlug(slug)}
+              onToggleJoin={handleToggleJoinCommunity}
+              onOpenCreate={() => setShowCreateModal(true)}
+            />
+          ) : activeTab === 'questions' ? (
+            <QuestionsView
+              questions={questions}
+              dailyQuestion={dailyQuestion}
+              currentUser={currentUser}
+              onVoteQuestion={handleVoteQuestion}
+              onOpenCreate={() => setShowCreateModal(true)}
+              onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+            />
+          ) : activeTab === 'leaderboards' ? (
+            <LeaderboardsView currentUser={currentUser} />
+          ) : activeTab === 'profile' ? (
+            <ProfileView
+              user={currentUser}
+              onUpdateProfile={handleUpdateProfile}
+              onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+            />
+          ) : activeTab === 'admin' ? (
+            <AdminView currentUser={currentUser} />
+          ) : null}
+        </main>
+
+        {/* Right HUD Sidebar */}
+        <SidebarRight
+          user={currentUser}
+          missions={missions}
+          liveBattle={liveBattle}
+          onClaimMission={handleClaimMission}
+          setActiveTab={(tab) => {
+            setSelectedDebateId(null);
+            setSelectedCommunitySlug(null);
+            setActiveTab(tab);
+          }}
+        />
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <BottomNav
+        activeTab={activeTab}
+        setActiveTab={(tab) => {
+          setSelectedDebateId(null);
+          setSelectedCommunitySlug(null);
+          setActiveTab(tab);
+        }}
+      />
+
+      {/* Create Modal */}
+      {showCreateModal && (
+        <CreateModal
+          communities={communities}
+          onClose={() => setShowCreateModal(false)}
+          onSubmitDebate={handleSubmitDebate}
+          onSubmitQuestion={handleSubmitQuestion}
+          onSubmitHotTake={handleSubmitHotTake}
+          onSubmitPrediction={handleSubmitPrediction}
+          onSubmitCommunity={handleSubmitCommunity}
+        />
+      )}
+
+      {/* Share Modal */}
+      {shareData && (
+        <ShareModal
+          title={shareData.title}
+          subtitle={shareData.subtitle}
+          type={shareData.type}
+          data={shareData.data}
+          onClose={() => setShareData(null)}
+        />
+      )}
+    </div>
+  );
+}

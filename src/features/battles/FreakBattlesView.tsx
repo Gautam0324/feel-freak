@@ -1,0 +1,297 @@
+import React, { useState, useEffect } from 'react';
+import { FreakBattle, User } from '../../types';
+import { Swords, Plus, Send } from 'lucide-react';
+
+interface FreakBattlesViewProps {
+  battles: FreakBattle[];
+  currentUser: User;
+  onVoteBattle: (battleId: string, side: 'A' | 'B') => void;
+  onCreateBattle: (data: any) => Promise<void>;
+}
+
+export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
+  battles,
+  currentUser,
+  onVoteBattle,
+  onCreateBattle,
+}) => {
+  const [selectedBattleId, setSelectedBattleId] = useState<string>(battles[0]?.id || '');
+  const [chatMsg, setChatMsg] = useState('');
+  const [chatMessages, setChatMessages] = useState<Array<{ id: string; user: string; text: string; side?: string }>>([
+    { id: '1', user: 'LunaFreak', text: 'Spontaneous brainstorming is ruined over Zoom. There is no natural cadence.', side: 'A' },
+    { id: '2', user: 'TechSage', text: 'Asynchronous documentation produces deeper insights than loud extroverts in open offices.', side: 'B' },
+    { id: '3', user: 'QuantumPhilosopher', text: 'Hybrid is the compromise nobody actually wanted.', side: 'A' },
+  ]);
+
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [topic, setTopic] = useState('');
+  const [opponentUsername, setOpponentUsername] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const activeBattle = battles.find(b => b.id === selectedBattleId) || battles[0];
+
+  const handleSendChat = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!chatMsg.trim()) return;
+    setChatMessages(prev => [
+      ...prev,
+      { id: Date.now().toString(), user: currentUser.username, text: chatMsg, side: activeBattle?.userVote === 'A' ? 'A' : 'B' },
+    ]);
+    setChatMsg('');
+  };
+
+  const handleScheduleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await onCreateBattle({
+        topic,
+        userBUsername: opponentUsername || 'TechSage',
+      });
+      setShowScheduleModal(false);
+      setTopic('');
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!activeBattle) return null;
+
+  const totalVotes = activeBattle.votesA + activeBattle.votesB || 1;
+  const pctA = Math.round((activeBattle.votesA / totalVotes) * 100);
+  const pctB = Math.round((activeBattle.votesB / totalVotes) * 100);
+
+  return (
+    <div className="flex flex-col gap-6 pb-16">
+      {/* Header */}
+      <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-[10px] uppercase tracking-[0.2em] text-red-500 font-bold font-sans flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+              Live Battle Arena
+            </span>
+          </div>
+          <h1 className="text-3xl font-black italic uppercase tracking-tighter text-white">
+            1v1 Freak Battles
+          </h1>
+          <p className="text-xs text-neutral-400 mt-1 max-w-xl">
+            High-stakes head-to-head clashes. Watch debaters argue live in real time and crown the winner.
+          </p>
+        </div>
+
+        <button
+          onClick={() => setShowScheduleModal(true)}
+          className="bg-white text-black hover:bg-amber-500 px-6 py-2 rounded-full font-black uppercase text-xs transition-colors cursor-pointer"
+        >
+          + Challenge Debater
+        </button>
+      </div>
+
+      {/* Battle Tabs if multiple */}
+      {battles.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto border-b border-neutral-800 pb-2">
+          {battles.map((b) => (
+            <button
+              key={b.id}
+              onClick={() => setSelectedBattleId(b.id)}
+              className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                selectedBattleId === b.id
+                  ? 'bg-neutral-900 text-white border border-neutral-700'
+                  : 'text-neutral-500 hover:text-white'
+              }`}
+            >
+              @{b.userA.username} vs @{b.userB.username}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Main Active 1v1 Battle Arena */}
+      <div className="p-6 sm:p-8 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-6">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-mono font-bold text-red-500 uppercase tracking-widest flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+            Live Arena • Turn 4 of 6
+          </span>
+          <span className="text-xs font-mono text-neutral-400">
+            Pool: {activeBattle.stakesFp * 2} FP Prize
+          </span>
+        </div>
+
+        <h2 className="text-xl sm:text-2xl font-black text-center text-white italic uppercase tracking-tight">
+          "{activeBattle.topic}"
+        </h2>
+
+        {/* 1v1 Combatants Stage */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+          {/* Side A */}
+          <div className={`p-6 rounded-2xl border transition-all ${
+            activeBattle.userVote === 'A' ? 'bg-neutral-950 border-amber-500' : 'bg-neutral-950/60 border-neutral-800'
+          }`}>
+            <div className="flex items-center gap-4 mb-4">
+              <img
+                src={activeBattle.userA.avatar}
+                alt={activeBattle.userA.username}
+                className="w-14 h-14 rounded-full object-cover border-2 border-amber-500"
+              />
+              <div>
+                <span className="text-[10px] uppercase font-mono text-amber-400 block font-bold">SIDE A • PRO</span>
+                <h3 className="text-base font-bold text-white leading-tight">@{activeBattle.userA.username}</h3>
+                <span className="text-xs text-neutral-400 font-mono">LVL {activeBattle.userA.level} • {activeBattle.userA.title}</span>
+              </div>
+            </div>
+
+            <p className="text-xs text-neutral-300 italic mb-4 leading-relaxed">
+              "Remote work eliminates the physical friction required for true collaborative friction and breakthrough discoveries."
+            </p>
+
+            <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
+              <span className="text-xs font-mono font-bold text-amber-400">{pctA}% ({activeBattle.votesA} Spectator Votes)</span>
+              <button
+                onClick={() => onVoteBattle(activeBattle.id, 'A')}
+                className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
+                  activeBattle.userVote === 'A'
+                    ? 'bg-amber-500 text-black'
+                    : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
+                }`}
+              >
+                Back @{activeBattle.userA.username}
+              </button>
+            </div>
+          </div>
+
+          {/* Side B */}
+          <div className={`p-6 rounded-2xl border transition-all ${
+            activeBattle.userVote === 'B' ? 'bg-neutral-950 border-amber-500' : 'bg-neutral-950/60 border-neutral-800'
+          }`}>
+            <div className="flex items-center gap-4 mb-4">
+              <img
+                src={activeBattle.userB.avatar}
+                alt={activeBattle.userB.username}
+                className="w-14 h-14 rounded-full object-cover border-2 border-neutral-700"
+              />
+              <div>
+                <span className="text-[10px] uppercase font-mono text-neutral-400 block font-bold">SIDE B • CON</span>
+                <h3 className="text-base font-bold text-white leading-tight">@{activeBattle.userB.username}</h3>
+                <span className="text-xs text-neutral-400 font-mono">LVL {activeBattle.userB.level} • {activeBattle.userB.title}</span>
+              </div>
+            </div>
+
+            <p className="text-xs text-neutral-300 italic mb-4 leading-relaxed">
+              "Deep asynchronous work protects high-leverage cognitive focus far more than open-office gossip and noise."
+            </p>
+
+            <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
+              <span className="text-xs font-mono font-bold text-neutral-400">{pctB}% ({activeBattle.votesB} Spectator Votes)</span>
+              <button
+                onClick={() => onVoteBattle(activeBattle.id, 'B')}
+                className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
+                  activeBattle.userVote === 'B'
+                    ? 'bg-amber-500 text-black'
+                    : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
+                }`}
+              >
+                Back @{activeBattle.userB.username}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Spectator Reaction & Argument Feed */}
+        <div className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-3">
+          <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold tracking-widest block">
+            Spectator Ringside Feed
+          </span>
+
+          <div className="space-y-2 max-h-48 overflow-y-auto pr-2 text-xs font-mono">
+            {chatMessages.map((m) => (
+              <div key={m.id} className="p-2 rounded bg-neutral-900 border border-neutral-800/80 flex items-start gap-2">
+                <span className="font-bold text-amber-400">@{m.user}:</span>
+                <span className="text-neutral-300 flex-1">{m.text}</span>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={handleSendChat} className="flex gap-2 pt-1">
+            <input
+              type="text"
+              placeholder="Send ringside debate rebuttal..."
+              value={chatMsg}
+              onChange={(e) => setChatMsg(e.target.value)}
+              className="flex-1 bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-lg bg-white text-black hover:bg-amber-500 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer"
+            >
+              Send
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Schedule Battle Modal */}
+      {showScheduleModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+              <h3 className="text-sm font-bold text-white font-mono uppercase">
+                CHALLENGE FREAK TO 1v1 BATTLE
+              </h3>
+              <button onClick={() => setShowScheduleModal(false)} className="text-neutral-400 hover:text-white">✕</button>
+            </div>
+
+            <form onSubmit={handleScheduleSubmit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-neutral-400 mb-1 font-mono">
+                  BATTLE MOTION / TOPIC
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Remote work vs In-Office productivity"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-neutral-400 mb-1 font-mono">
+                  OPPONENT USERNAME
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. TechSage"
+                  value={opponentUsername}
+                  onChange={(e) => setOpponentUsername(e.target.value)}
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowScheduleModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-400"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 rounded-full bg-white text-black hover:bg-amber-500 text-xs font-black uppercase font-mono"
+                >
+                  {submitting ? 'SENDING...' : 'SEND CHALLENGE (+50 FP)'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

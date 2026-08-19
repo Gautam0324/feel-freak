@@ -1,0 +1,273 @@
+export type Role = 'FREAK' | 'MONITOR' | 'CAPTAIN' | 'MODERATOR' | 'ADMIN';
+
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  freakId: string;
+  email: string;
+  avatar: string;
+  bio: string;
+  role: Role;
+  title: string;
+  frame: string;
+  level: number;
+  fp: number;
+  totalFpEarned: number;
+  reputation: number;
+  globalRank: number;
+  rankDelta: number;
+  streakDays: number;
+  lastActiveDate: string;
+  joinedAt: string;
+  interests: Record<string, number>;
+  favoriteCommunityId?: string;
+  stats: {
+    debatesWon: number;
+    debatesParticipated: number;
+    questionsCreated: number;
+    hotTakesCreated: number;
+    predictionsCorrect: number;
+    predictionsTotal: number;
+    upvotesReceived: number;
+    commentsCount: number;
+  };
+  achievements: string[];
+  followingUserIds: string[];
+  followingCommunityIds: string[];
+  bookmarkedIds: string[];
+}
+
+export interface Community {
+  id: string;
+  name: string;
+  slug: string;
+  tagline: string;
+  description: string;
+  icon: string;
+  banner: string;
+  category: string;
+  memberCount: number;
+  captainId: string;
+  monitorIds: string[];
+  todayQuestionId?: string;
+  activeDebateCount: number;
+  totalFpGenerated: number;
+  rules: string[];
+  createdAt: string;
+  isVerified?: boolean;
+}
+
+export interface Question {
+  id: string;
+  title: string;
+  description?: string;
+  communityId: string;
+  communityName: string;
+  communityIcon: string;
+  authorId: string;
+  authorUsername: string;
+  authorAvatar: string;
+  authorRole: Role;
+  category: string;
+  votesYes: number;
+  votesNo: number;
+  totalVotes: number;
+  userVote?: 'YES' | 'NO';
+  commentsCount: number;
+  isDailyGlobal?: boolean;
+  isDailyCommunity?: boolean;
+  createdAt: string;
+  tags: string[];
+}
+
+export interface DebateArgument {
+  id: string;
+  debateId: string;
+  authorId: string;
+  authorUsername: string;
+  authorAvatar: string;
+  authorRole: Role;
+  side: 'PRO' | 'CON' | 'OPTION_A' | 'OPTION_B';
+  content: string;
+  upvotes: number;
+  downvotes: number;
+  isStrongest?: boolean;
+  createdAt: string;
+}
+
+export interface Debate {
+  id: string;
+  title: string;
+  description: string;
+  communityId: string;
+  communityName: string;
+  communityIcon: string;
+  authorId: string;
+  authorUsername: string;
+  authorAvatar: string;
+  authorRole: Role;
+  sideA: string;
+  sideB: string;
+  votesA: number;
+  votesB: number;
+  totalVotes: number;
+  userVote?: 'A' | 'B';
+  topArgumentA?: DebateArgument;
+  topArgumentB?: DebateArgument;
+  verdict?: {
+    winner: 'A' | 'B' | 'TIED';
+    summary: string;
+    keyTakeaways: string[];
+    convincedPercentage: number;
+    mvpFreakUsername: string;
+    resolvedAt: string;
+  };
+  status: 'ACTIVE' | 'RESOLVED' | 'LOCKED';
+  commentsCount: number;
+  createdAt: string;
+  endsAt: string;
+  fpReward: number;
+  category: string;
+}
+
+export interface HotTake {
+  id: string;
+  authorId: string;
+  authorUsername: string;
+  authorAvatar: string;
+  authorRole: Role;
+  authorLevel: number;
+  content: string;
+  topic: string;
+  reactions: {
+    agree: number;
+    maybe: number;
+    disagree: number;
+  };
+  userReaction?: 'AGREE' | 'MAYBE' | 'DISAGREE';
+  commentsCount: number;
+  fpEarned: number;
+  createdAt: string;
+}
+
+export interface Prediction {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  closesAt: string;
+  resolutionDate: string;
+  options: {
+    id: string;
+    text: string;
+    totalStaked: number;
+    multiplier: number;
+    votesCount: number;
+  }[];
+  totalPoolFP: number;
+  status: 'OPEN' | 'LOCKED' | 'RESOLVED';
+  winningOptionId?: string;
+  userEntry?: {
+    optionId: string;
+    amountFP: number;
+    placedAt: string;
+    claimed?: boolean;
+  };
+  createdAt: string;
+}
+
+export interface FreakBattle {
+  id: string;
+  topic: string;
+  userA: {
+    userId: string;
+    username: string;
+    avatar: string;
+    level: number;
+    reputation: number;
+    stance: string;
+    votes: number;
+  };
+  userB: {
+    userId: string;
+    username: string;
+    avatar: string;
+    level: number;
+    reputation: number;
+    stance: string;
+    votes: number;
+  };
+  status: 'UPCOMING' | 'LIVE' | 'FINISHED';
+  currentRound: number;
+  totalRounds: number;
+  spectatorCount: number;
+  userVotedSide?: 'A' | 'B';
+  winner?: 'A' | 'B' | 'DRAW';
+  endsInSeconds: number;
+  createdAt: string;
+}
+
+export interface Achievement {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  rarity: 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+  category: 'DEBATE' | 'COMMUNITY' | 'PREDICTION' | 'STREAK' | 'REPUTATION';
+  fpReward: number;
+  unlockCondition: string;
+}
+
+export interface XPTransaction {
+  id: string;
+  userId: string;
+  amount: number;
+  reason: string;
+  category: string;
+  createdAt: string;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  link?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface DailyMission {
+  id: string;
+  title: string;
+  description: string;
+  rewardFp: number;
+  progress: number;
+  target: number;
+  isCompleted: boolean;
+  claimed: boolean;
+  type: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  roomType: 'BATTLE' | 'COMMUNITY' | 'GLOBAL';
+  roomId: string;
+  authorId: string;
+  authorUsername: string;
+  authorAvatar: string;
+  authorRole: Role;
+  authorLevel: number;
+  content: string;
+  createdAt: string;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  user: User;
+  score: number;
+  rankDelta: number;
+  highlightTag?: string;
+}
