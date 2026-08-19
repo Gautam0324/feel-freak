@@ -59,7 +59,8 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
     );
   }
 
-  const { community, debates } = data;
+  const community: any = data.community;
+  const debates = data.debates;
 
   return (
     <div className="flex flex-col gap-6 pb-16">

@@ -94,11 +94,11 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser 
       {/* Entries List */}
       <div className="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
         {loading ? (
-          <div className="text-center py-12 text-neutral-500 font-mono text-xs animate-pulse">
-            Calculating rankings and telemetry...
+          <div className="text-center py-20 text-neutral-500 font-mono text-xs animate-pulse">
+            Calculating rankings...
           </div>
         ) : (
-          entries.map((entry, index) => {
+          entries.map((entry: any, index) => {
             const isTop3 = index < 3;
             const isCurrentUser = entry.username === currentUser.username;
 

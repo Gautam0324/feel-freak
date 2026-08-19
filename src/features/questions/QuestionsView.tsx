@@ -72,7 +72,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
 
       {/* Questions Grid */}
       <div className="flex flex-col gap-4">
-        {filtered.map((q) => {
+        {filtered.map((q: any) => {
           const total = q.votesYes + q.votesNo || 1;
           const pctYes = Math.round((q.votesYes / total) * 100);
           const pctNo = Math.round((q.votesNo / total) * 100);

@@ -185,7 +185,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
               Daily Freak • Global Poll
             </h3>
             <span className="text-xs font-mono text-neutral-400">
-              +{dailyQuestion.fpReward} FP • {dailyQuestion.totalVotes.toLocaleString()} Votes
+              +{(dailyQuestion as any).fpReward} FP • {dailyQuestion.totalVotes.toLocaleString()} Votes
             </span>
           </div>
 

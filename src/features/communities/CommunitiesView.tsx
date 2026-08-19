@@ -52,7 +52,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
 
       {/* Tribe Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filtered.map((comm) => (
+        {filtered.map((comm: any) => (
           <div
             key={comm.id}
             className="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700 transition-all space-y-4 shadow-sm flex flex-col justify-between"

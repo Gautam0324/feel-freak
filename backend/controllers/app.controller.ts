@@ -47,7 +47,7 @@ export class AppController {
   public static claimMission(req: Request, res: Response) {
     try {
       const user = UserService.getCurrentUser();
-      const { missionId } = req.params;
+      const { missionId } = req.params as any;
       const result = UserService.claimMission(user.id, missionId);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -57,7 +57,7 @@ export class AppController {
 
   public static getUserProfile(req: Request, res: Response) {
     try {
-      const { username } = req.params;
+      const { username } = req.params as any;
       const user = UserService.getByUsername(username);
       if (!user) return res.status(404).json({ success: false, error: { message: 'User not found' } });
       const xpHistory = UserService.getXpHistory(user.id);
@@ -80,7 +80,7 @@ export class AppController {
 
   public static getDebateById(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = req.params as any;
       const result = DebateService.getDebateById(id);
       if (!result) return res.status(404).json({ success: false, error: { message: 'Debate not found' } });
       return res.json({ success: true, data: result });
@@ -91,7 +91,7 @@ export class AppController {
 
   public static voteDebate(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = req.params as any;
       const { side } = req.body;
       const user = UserService.getCurrentUser();
       const result = DebateService.voteDebate(id, user.id, side);
@@ -103,7 +103,7 @@ export class AppController {
 
   public static addArgument(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = req.params as any;
       const { side, content } = req.body;
       const user = UserService.getCurrentUser();
       const result = DebateService.addArgument(id, user.id, side, content);
@@ -115,7 +115,7 @@ export class AppController {
 
   public static upvoteArgument(req: Request, res: Response) {
     try {
-      const { id, argId } = req.params;
+      const { id, argId } = req.params as any;
       const user = UserService.getCurrentUser();
       const result = DebateService.upvoteArgument(id, argId, user.id);
       return res.json({ success: true, data: result });
@@ -148,7 +148,7 @@ export class AppController {
 
   public static voteQuestion(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = req.params as any;
       const { vote } = req.body;
       const user = UserService.getCurrentUser();
       const result = QuestionService.voteQuestion(id, user.id, vote);
@@ -180,7 +180,7 @@ export class AppController {
 
   public static reactHotTake(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = req.params as any;
       const { reaction } = req.body;
       const user = UserService.getCurrentUser();
       const result = HotTakeService.react(id, user.id, reaction);
@@ -213,7 +213,7 @@ export class AppController {
 
   public static enterPrediction(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = req.params as any;
       const { optionId, amountFP } = req.body;
       const user = UserService.getCurrentUser();
       const result = PredictionService.enterPrediction(id, user.id, optionId, Number(amountFP));
@@ -245,7 +245,7 @@ export class AppController {
 
   public static voteBattle(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = req.params as any;
       const { side } = req.body;
       const user = UserService.getCurrentUser();
       const result = BattleService.voteSide(id, user.id, side);
@@ -278,7 +278,7 @@ export class AppController {
 
   public static getCommunityBySlug(req: Request, res: Response) {
     try {
-      const { slug } = req.params;
+      const { slug } = req.params as any;
       const comm = CommunityService.getBySlug(slug);
       if (!comm) return res.status(404).json({ success: false, error: { message: 'Community not found' } });
       
@@ -294,7 +294,7 @@ export class AppController {
 
   public static toggleJoinCommunity(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = req.params as any;
       const user = UserService.getCurrentUser();
       const result = CommunityService.toggleJoin(id, user.id);
       return res.json({ success: true, data: result });
@@ -373,7 +373,7 @@ export class AppController {
 
   public static resolveReport(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = req.params as any;
       const { status } = req.body;
       ModerationService.resolveReport(id, status);
       return res.json({ success: true, message: 'Report resolved' });

@@ -140,10 +140,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {user.achievements.map((ach) => (
+        <div className="grid grid-cols-2 gap-4">
+          {user.achievements.map((ach: any) => (
             <div
-              key={ach.id}
+              key={ach.id || ach}
               className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2"
             >
               <div className="flex items-center gap-3">

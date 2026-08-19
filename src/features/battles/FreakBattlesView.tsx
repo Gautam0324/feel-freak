@@ -28,7 +28,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
   const [opponentUsername, setOpponentUsername] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const activeBattle = battles.find(b => b.id === selectedBattleId) || battles[0];
+  const activeBattle: any = battles.find(b => b.id === selectedBattleId) || battles[0];
 
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();

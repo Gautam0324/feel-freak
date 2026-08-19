@@ -40,7 +40,7 @@ function createMockRes(): MockRes {
 type RouteEntry = {
   method: string | string[];
   segments: string[];
-  handler: (req: MockReq, res: MockRes) => unknown;
+  handler: any;
 };
 
 const ROUTES: RouteEntry[] = [
