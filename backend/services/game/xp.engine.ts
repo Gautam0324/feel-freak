@@ -56,6 +56,18 @@ export class XpEngine {
     // Invalidate leaderboard cache
     store.clearCachePrefix('leaderboard:');
 
+    // Persist to MySQL asynchronously
+    try {
+      import('../../db/mysql').then(({ pool }) => {
+        pool.query(
+          'UPDATE users SET fp = ?, total_fp_earned = ?, level = ?, title = ? WHERE id = ?',
+          [user.fp, user.totalFpEarned, user.level, user.title, userId]
+        ).catch(e => console.warn('MySQL FP update error:', e.message));
+      }).catch(e => console.warn('MySQL import error:', e.message));
+    } catch (e) {
+      console.warn('MySQL async persist error:', e);
+    }
+
     return {
       fpAwarded: amount,
       newTotalFp: user.fp,

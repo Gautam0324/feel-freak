@@ -51,8 +51,28 @@ export class UserService {
     const user = store.users.get(userId);
     if (!user) throw new Error('User not found');
 
-    user.streakDays += 1;
-    user.lastActiveDate = new Date().toISOString();
+    const now = new Date();
+    const lastActive = user.lastActiveDate ? new Date(user.lastActiveDate) : null;
+
+    if (lastActive) {
+      const diffMs = now.getTime() - lastActive.getTime();
+      const diffHours = diffMs / (1000 * 60 * 60);
+
+      if (diffHours < 20) {
+        // Already checked in today (within 20h window)
+        throw new Error('Daily streak already checked in for today. Come back tomorrow!');
+      } else if (diffHours > 48) {
+        // Skipped a day (> 48 hours) -> Streak is broken, reset to 1
+        user.streakDays = 1;
+      } else {
+        // Consecutive daily check-in (20 - 48 hours) -> Increment streak
+        user.streakDays += 1;
+      }
+    } else {
+      user.streakDays = 1;
+    }
+
+    user.lastActiveDate = now.toISOString();
 
     let bonus = XpEngine.getRuleAmount('DAILY_CHECKIN');
     if (user.streakDays % 30 === 0) bonus += XpEngine.getRuleAmount('STREAK_30_DAY_BONUS');
@@ -60,6 +80,18 @@ export class UserService {
 
     AchievementEngine.checkAndAward(userId, 'STREAK');
     const xpResult = XpEngine.awardXP(userId, bonus, `${user.streakDays}-Day Freak Streak Check-In`, 'DAILY');
+
+    // Persist streak to MySQL
+    try {
+      import('../db/mysql').then(({ pool }) => {
+        pool.query(
+          'UPDATE users SET streak_days = ?, last_active_date = ? WHERE id = ?',
+          [user.streakDays, user.lastActiveDate, userId]
+        ).catch(e => console.warn('MySQL streak update error:', e.message));
+      }).catch(e => console.warn('MySQL streak import error:', e.message));
+    } catch (e) {
+      console.warn('MySQL streak async error:', e);
+    }
 
     return { user, xpResult };
   }
