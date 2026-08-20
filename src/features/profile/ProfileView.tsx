@@ -178,23 +178,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {/* METRICS ROW */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+        <div className={`grid gap-3 pt-2 ${(user.stats?.debatesWon || 0) > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
           <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
             <span className="text-[10px] font-mono uppercase text-neutral-500 block">GLOBAL RANK</span>
-            <span className="text-lg font-black text-white font-mono">#{user.globalRank}</span>
+            <span className="text-lg font-black text-white font-mono">#{user.globalRank || 1}</span>
           </div>
           <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
             <span className="text-[10px] font-mono uppercase text-neutral-400 block">REPUTATION</span>
-            <span className="text-lg font-black text-amber-400 font-mono">{user.reputation}</span>
+            <span className="text-lg font-black text-amber-400 font-mono">{user.reputation || 100}</span>
           </div>
           <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
             <span className="text-[10px] font-mono uppercase text-neutral-400 block">STREAK</span>
-            <span className="text-lg font-black text-white font-mono">{user.streakDays} Days</span>
+            <span className="text-lg font-black text-white font-mono">{user.streakDays || 1} Days</span>
           </div>
-          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-400 block">BATTLES WON</span>
-            <span className="text-lg font-black text-white font-mono">14 Wins</span>
-          </div>
+          {(user.stats?.debatesWon || 0) > 0 && (
+            <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
+              <span className="text-[10px] font-mono uppercase text-neutral-400 block">BATTLES WON</span>
+              <span className="text-lg font-black text-white font-mono">{user.stats?.debatesWon} Wins</span>
+            </div>
+          )}
         </div>
       </div>
 
