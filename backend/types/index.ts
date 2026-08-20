@@ -114,6 +114,7 @@ export interface DebateArgument {
   content: string;
   upvotes: number;
   downvotes: number;
+  upvotedUserIds?: string[];
   isStrongest?: boolean;
   createdAt: string;
 }

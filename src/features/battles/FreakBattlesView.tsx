@@ -30,6 +30,10 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
   const activeBattle: any = battles.find(b => b.id === selectedBattleId) || battles[0];
 
+  const totalVotes = (activeBattle?.votesA || 0) + (activeBattle?.votesB || 0) || 1;
+  const pctA = Math.round(((activeBattle?.votesA || 0) / totalVotes) * 100);
+  const pctB = Math.round(((activeBattle?.votesB || 0) / totalVotes) * 100);
+
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatMsg.trim()) return;
@@ -50,18 +54,13 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
       });
       setShowScheduleModal(false);
       setTopic('');
+      setOpponentUsername('');
     } catch (e) {
       console.error(e);
     } finally {
       setSubmitting(false);
     }
   };
-
-  if (!activeBattle) return null;
-
-  const totalVotes = activeBattle.votesA + activeBattle.votesB || 1;
-  const pctA = Math.round((activeBattle.votesA / totalVotes) * 100);
-  const pctB = Math.round((activeBattle.votesB / totalVotes) * 100);
 
   return (
     <div className="flex flex-col gap-6 pb-16">
@@ -90,6 +89,24 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
         </button>
       </div>
 
+      {!activeBattle && (
+        <div className="p-12 rounded-2xl bg-neutral-900/40 border border-dashed border-neutral-800 text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto">
+            <Swords className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-white">No Live Battles Right Now</h3>
+            <p className="text-xs text-neutral-400 mt-1">Be the first to step into the digital colosseum and challenge a rival.</p>
+          </div>
+          <button
+            onClick={() => setShowScheduleModal(true)}
+            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-white font-mono font-bold text-xs uppercase cursor-pointer"
+          >
+            Launch 1v1 Battle (+50 FP)
+          </button>
+        </div>
+      )}
+
       {/* Battle Tabs if multiple */}
       {battles.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto border-b border-neutral-800 pb-2">
@@ -110,16 +127,17 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
       )}
 
       {/* Main Active 1v1 Battle Arena */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-6">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-mono font-bold text-red-500 uppercase tracking-widest flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-            Live Arena • Turn 4 of 6
-          </span>
-          <span className="text-xs font-mono text-neutral-400">
-            Pool: {activeBattle.stakesFp * 2} FP Prize
-          </span>
-        </div>
+      {activeBattle && (
+        <div className="p-6 sm:p-8 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-6">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono font-bold text-red-500 uppercase tracking-widest flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+              Live Arena • Turn 4 of 6
+            </span>
+            <span className="text-xs font-mono text-neutral-400">
+              Pool: {(activeBattle.stakesFp || 100) * 2} FP Prize
+            </span>
+          </div>
 
         <h2 className="text-xl sm:text-2xl font-black text-center text-white italic uppercase tracking-tight">
           "{activeBattle.topic}"
@@ -232,6 +250,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           </form>
         </div>
       </div>
+      )}
 
       {/* Schedule Battle Modal */}
       {showScheduleModal && (

@@ -281,9 +281,9 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                 </p>
                 <button
                   onClick={() => handleUpvoteArg(arg.id)}
-                  className="flex items-center gap-1.5 px-2 py-1 rounded bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
                 >
-                  <ThumbsUp className="w-3 h-3 text-amber-400" />
+                  <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
                   <span>{arg.upvotes}</span>
                 </button>
               </div>
@@ -316,9 +316,9 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                 </p>
                 <button
                   onClick={() => handleUpvoteArg(arg.id)}
-                  className="flex items-center gap-1.5 px-2 py-1 rounded bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
                 >
-                  <ThumbsUp className="w-3 h-3 text-amber-400" />
+                  <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
                   <span>{arg.upvotes}</span>
                 </button>
               </div>

@@ -127,9 +127,24 @@ export class DebateService {
     const target = args.find(a => a.id === argumentId);
     if (!target) throw new Error('Argument not found');
 
+    if (!target.upvotedUserIds) {
+      target.upvotedUserIds = [];
+    }
+
+    const hasUpvoted = target.upvotedUserIds.includes(voterUserId);
+
+    if (hasUpvoted) {
+      // Toggle unlike (remove upvote, 0 extra XP)
+      target.upvotedUserIds = target.upvotedUserIds.filter(id => id !== voterUserId);
+      target.upvotes = Math.max(0, target.upvotes - 1);
+      return { argument: target, xpAwarded: 0 };
+    }
+
+    // First time upvote by this user
+    target.upvotedUserIds.push(voterUserId);
     target.upvotes++;
 
-    // Reward the author
+    // Reward the author (+2 FP)
     XpEngine.awardXP(target.authorId, XpEngine.getRuleAmount('UPVOTE_ARGUMENT'), 'Received argument upvote', 'DEBATE');
     const author = store.users.get(target.authorId);
     if (author) {
