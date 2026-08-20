@@ -235,19 +235,22 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
       {/* Schedule Battle Modal */}
       {showScheduleModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-md p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
-              <h3 className="text-sm font-bold text-white font-mono uppercase">
-                CHALLENGE FREAK TO 1v1 BATTLE
-              </h3>
-              <button onClick={() => setShowScheduleModal(false)} className="text-neutral-400 hover:text-white">✕</button>
+              <div className="flex items-center gap-2">
+                <Swords className="w-5 h-5 text-amber-500" />
+                <h3 className="text-sm font-bold text-white font-mono uppercase">
+                  CHALLENGE FREAK TO 1v1 BATTLE
+                </h3>
+              </div>
+              <button onClick={() => setShowScheduleModal(false)} className="text-neutral-400 hover:text-white p-1">✕</button>
             </div>
 
-            <form onSubmit={handleScheduleSubmit} className="space-y-3">
+            <form onSubmit={handleScheduleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-neutral-400 mb-1 font-mono">
-                  BATTLE MOTION / TOPIC
+                  BATTLE MOTION / TOPIC *
                 </label>
                 <input
                   type="text"
@@ -255,37 +258,44 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                   placeholder="e.g. Remote work vs In-Office productivity"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-neutral-400 mb-1 font-mono">
-                  OPPONENT USERNAME
+                  OPPONENT USERNAME *
                 </label>
-                <input
-                  type="text"
-                  placeholder="e.g. TechSage"
-                  value={opponentUsername}
-                  onChange={(e) => setOpponentUsername(e.target.value)}
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white"
-                />
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-500 font-mono text-xs">@</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="gautam or test"
+                    value={opponentUsername}
+                    onChange={(e) => setOpponentUsername(e.target.value)}
+                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl pl-8 pr-3 py-2.5 text-xs text-white placeholder-neutral-600 font-mono focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <p className="text-[10px] text-neutral-500 mt-1 font-mono">
+                  Challenge any registered freak from the leaderboards.
+                </p>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 flex justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowScheduleModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-400"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-400 hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-full bg-white text-black hover:bg-amber-500 text-xs font-black uppercase font-mono"
+                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-600 hover:opacity-95 text-white text-xs font-black uppercase font-mono shadow-lg shadow-amber-950/40 cursor-pointer disabled:opacity-50"
                 >
-                  {submitting ? 'SENDING...' : 'SEND CHALLENGE (+50 FP)'}
+                  {submitting ? 'SENDING CHALLENGE...' : 'LAUNCH 1v1 BATTLE (+50 FP)'}
                 </button>
               </div>
             </form>

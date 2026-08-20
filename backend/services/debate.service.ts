@@ -39,6 +39,8 @@ export class DebateService {
       };
     }
 
+    const isFirstVote = !debate.userVote;
+
     if (debate.userVote) {
       // switch vote
       if (debate.userVote === 'A') debate.votesA--;
@@ -52,17 +54,21 @@ export class DebateService {
 
     debate.userVote = side;
 
-    // Award XP
-    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_DEBATE'), `Voted on debate: ${debate.title.slice(0, 30)}...`, 'DEBATE');
-    ReputationEngine.adjustReputation(userId, 5);
+    let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
 
-    // Update mission progress
-    const missions = store.dailyMissions.get(userId) || [];
-    const voteMission = missions.find(m => m.type === 'VOTE_DEBATE');
-    if (voteMission && !voteMission.isCompleted) {
-      voteMission.progress = Math.min(voteMission.target, voteMission.progress + 1);
-      if (voteMission.progress >= voteMission.target) {
-        voteMission.isCompleted = true;
+    // Only award FP on the FIRST vote on this debate (prevent re-awarding when switching opinion)
+    if (isFirstVote) {
+      xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_DEBATE'), `Voted on debate: ${debate.title.slice(0, 30)}...`, 'DEBATE');
+      ReputationEngine.adjustReputation(userId, 5);
+
+      // Update mission progress
+      const missions = store.dailyMissions.get(userId) || [];
+      const voteMission = missions.find(m => m.type === 'VOTE_DEBATE');
+      if (voteMission && !voteMission.isCompleted) {
+        voteMission.progress = Math.min(voteMission.target, voteMission.progress + 1);
+        if (voteMission.progress >= voteMission.target) {
+          voteMission.isCompleted = true;
+        }
       }
     }
 

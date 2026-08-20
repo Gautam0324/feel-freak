@@ -382,8 +382,15 @@ export class AppController {
   public static async createBattle(req: Request, res: Response) {
     try {
       const user = await AppController.getAuthUser(req);
-      const { opponentId, topic, userStance, opponentStance } = req.body;
-      const battle = BattleService.createBattle(user.id, opponentId, topic, userStance, opponentStance);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+
+      const { opponentId, userBUsername, opponentUsername, topic, userStance, opponentStance } = req.body;
+      const targetOpponent = userBUsername || opponentUsername || opponentId;
+      if (!targetOpponent) {
+        return res.status(400).json({ success: false, error: { message: 'Please specify an opponent username' } });
+      }
+
+      const battle = await BattleService.createBattle(user.id, targetOpponent, topic, userStance, opponentStance);
       return res.status(201).json({ success: true, data: battle });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
