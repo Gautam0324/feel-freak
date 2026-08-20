@@ -31,6 +31,8 @@ export class QuestionService {
       };
     }
 
+    const isFirstVote = !question.userVote;
+
     if (question.userVote) {
       if (question.userVote === 'YES') question.votesYes--;
       else question.votesNo--;
@@ -43,8 +45,13 @@ export class QuestionService {
 
     question.userVote = vote;
 
-    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_QUESTION'), `Voted on question: ${question.title.slice(0, 30)}...`, 'QUESTION');
-    ReputationEngine.adjustReputation(userId, 2);
+    let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
+
+    // Only award FP on the FIRST vote on this question
+    if (isFirstVote) {
+      xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_QUESTION'), `Voted on question: ${question.title.slice(0, 30)}...`, 'QUESTION');
+      ReputationEngine.adjustReputation(userId, 2);
+    }
 
     return { question, xpResult };
   }
