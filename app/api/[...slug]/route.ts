@@ -45,6 +45,8 @@ type RouteEntry = {
 
 const ROUTES: RouteEntry[] = [
   // Auth / User
+  { method: 'POST',  segments: ['auth', 'register'],                              handler: AppController.register },
+  { method: 'POST',  segments: ['auth', 'login'],                                 handler: AppController.login },
   { method: 'GET',   segments: ['auth', 'me'],                                    handler: AppController.getMe },
   { method: 'PATCH', segments: ['users', 'me'],                                   handler: AppController.updateProfile },
   { method: 'POST',  segments: ['streaks', 'checkin'],                            handler: AppController.streakCheckIn },
@@ -56,6 +58,7 @@ const ROUTES: RouteEntry[] = [
   { method: 'POST',  segments: ['debates'],                                        handler: AppController.createDebate },
   { method: 'GET',   segments: ['debates', ':id'],                                 handler: AppController.getDebateById },
   { method: 'POST',  segments: ['debates', ':id', 'vote'],                         handler: AppController.voteDebate },
+  { method: 'POST',  segments: ['debates', ':id', 'react'],                        handler: AppController.reactDebate },
   { method: 'POST',  segments: ['debates', ':id', 'arguments'],                    handler: AppController.addArgument },
   { method: 'POST',  segments: ['debates', ':id', 'arguments', ':argId', 'upvote'], handler: AppController.upvoteArgument },
 
@@ -63,11 +66,13 @@ const ROUTES: RouteEntry[] = [
   { method: 'GET',   segments: ['questions'],                                      handler: AppController.getQuestions },
   { method: 'POST',  segments: ['questions'],                                      handler: AppController.createQuestion },
   { method: 'POST',  segments: ['questions', ':id', 'vote'],                       handler: AppController.voteQuestion },
+  { method: 'POST',  segments: ['questions', ':id', 'react'],                      handler: AppController.reactQuestion },
 
   // Hot Takes
   { method: 'GET',   segments: ['hot-takes'],                                      handler: AppController.getHotTakes },
   { method: 'POST',  segments: ['hot-takes'],                                      handler: AppController.createHotTake },
   { method: 'POST',  segments: ['hot-takes', ':id', 'react'],                      handler: AppController.reactHotTake },
+  { method: 'POST',  segments: ['hot-takes', ':id', 'social-react'],               handler: AppController.socialReactHotTake },
 
   // Predictions
   { method: 'GET',   segments: ['predictions'],                                    handler: AppController.getPredictions },
@@ -149,10 +154,17 @@ async function dispatch(request: NextRequest, params: Promise<{ slug: string[] }
   }
 
   // Build mock Express req
-  const mockReq: MockReq = {
+  const headersObj: Record<string, string> = {};
+  request.headers.forEach((value, key) => {
+    headersObj[key.toLowerCase()] = value;
+  });
+
+  const mockReq: MockReq & { headers: Record<string, string>; authHeader?: string } = {
     params: match.params,
     query: Object.fromEntries(request.nextUrl.searchParams.entries()),
     body,
+    headers: headersObj,
+    authHeader: request.headers.get('authorization') || undefined,
   };
 
   const mockRes = createMockRes();

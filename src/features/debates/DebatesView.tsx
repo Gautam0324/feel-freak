@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Debate } from '../../types';
+import { api } from '../../lib/api';
+import { ReactionBar } from '../../components/common/ReactionBar';
 import { Scale, MessageSquare, Share2 } from 'lucide-react';
 
 interface DebatesViewProps {
@@ -131,7 +133,12 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                 <h3 className="text-lg font-bold text-neutral-100 group-hover:text-amber-400 transition-colors">
                   {deb.title}
                 </h3>
-                <p className="text-xs text-neutral-400 mt-1 leading-relaxed">
+                {deb.imageUrl && (
+                  <div className="mt-3 rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                    <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-80 object-contain" />
+                  </div>
+                )}
+                <p className="text-xs text-neutral-400 mt-2 leading-relaxed">
                   {deb.description}
                 </p>
               </div>
@@ -172,18 +179,28 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                 </button>
               </div>
 
-              {/* Footer */}
-              <div className="flex items-center justify-between text-xs text-neutral-500 pt-2 border-t border-neutral-800/80">
-                <button
-                  onClick={() => onSelectDebate(deb.id)}
-                  className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer font-mono"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>{deb.commentsCount} Arguments</span>
-                </button>
+              {/* Social Reactions & Footer */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-neutral-800/80">
+                <ReactionBar
+                  reactions={deb.reactions}
+                  userReaction={deb.userReaction}
+                  onReact={(r) => {
+                    deb.userReaction = r;
+                    if (!deb.reactions) deb.reactions = {};
+                    deb.reactions[r] = (deb.reactions[r] || 0) + 1;
+                    api.reactDebate(deb.id, r).catch(console.error);
+                  }}
+                />
 
-                <div className="flex items-center gap-3">
-                  <span className="font-mono">{deb.totalVotes.toLocaleString()} Votes</span>
+                <div className="flex items-center gap-4 text-xs text-neutral-500 font-mono">
+                  <button
+                    onClick={() => onSelectDebate(deb.id)}
+                    className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>{deb.commentsCount} Arguments</span>
+                  </button>
+
                   <button
                     onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
                     className="hover:text-white transition-colors cursor-pointer"

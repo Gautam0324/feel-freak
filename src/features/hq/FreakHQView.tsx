@@ -220,7 +220,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
       {/* 4. Stream & Debates Section */}
       <div>
-        <div className="flex items-center justify-between mb-4 border-b border-neutral-800 pb-2">
+        <div className="flex items-center justify-between mb-4 border-b border-neutral-800 pb-2 flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setFeedFilter('FOR_YOU')}
@@ -228,7 +228,15 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 feedFilter === 'FOR_YOU' ? 'text-amber-500 bg-neutral-900' : 'text-neutral-500 hover:text-neutral-300'
               }`}
             >
-              Hot Debates
+              For You
+            </button>
+            <button
+              onClick={() => setFeedFilter('DEBATES')}
+              className={`text-[10px] uppercase font-bold tracking-[0.2em] py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
+                feedFilter === 'DEBATES' ? 'text-amber-500 bg-neutral-900' : 'text-neutral-500 hover:text-neutral-300'
+              }`}
+            >
+              My Tribes ({user.followingCommunityIds?.length || 0})
             </button>
             <button
               onClick={() => setFeedFilter('HOT_TAKES')}
@@ -242,7 +250,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
           <button
             onClick={onOpenCreate}
-            className="text-xs font-bold text-amber-500 hover:text-amber-400 font-mono"
+            className="text-xs font-bold text-amber-500 hover:text-amber-400 font-mono cursor-pointer"
           >
             + Post Debate
           </button>
@@ -251,10 +259,34 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
         {/* Hot Debates Minimal High-Contrast List */}
         {(feedFilter === 'FOR_YOU' || feedFilter === 'DEBATES') && (
           <div className="flex flex-col gap-3">
-            {debates.map((deb) => {
-              const total = deb.votesA + deb.votesB || 1;
-              const pctA = Math.round((deb.votesA / total) * 100);
-              const pctB = Math.round((deb.votesB / total) * 100);
+            {(() => {
+              const displayedDebates = feedFilter === 'DEBATES'
+                ? debates.filter(d => user.followingCommunityIds?.includes(d.communityId))
+                : [...debates].sort((a, b) => {
+                    const aFollowed = user.followingCommunityIds?.includes(a.communityId) ? 1 : 0;
+                    const bFollowed = user.followingCommunityIds?.includes(b.communityId) ? 1 : 0;
+                    return bFollowed - aFollowed;
+                  });
+
+              if (displayedDebates.length === 0) {
+                return (
+                  <div className="p-8 bg-neutral-900/30 border border-dashed border-neutral-800 rounded-2xl text-center">
+                    <p className="text-sm text-neutral-400">No debates found for your selected tribes yet.</p>
+                    <button
+                      onClick={() => setActiveTab('communities')}
+                      className="mt-3 px-4 py-1.5 bg-amber-500 text-black rounded-lg text-xs font-bold font-mono uppercase hover:bg-amber-400 transition-colors cursor-pointer"
+                    >
+                      Explore & Join Tribes
+                    </button>
+                  </div>
+                );
+              }
+
+              return displayedDebates.map((deb) => {
+                const total = deb.votesA + deb.votesB || 1;
+                const pctA = Math.round((deb.votesA / total) * 100);
+                const pctB = Math.round((deb.votesB / total) * 100);
+                const isMyTribe = user.followingCommunityIds?.includes(deb.communityId);
 
               return (
                 <div
@@ -272,6 +304,11 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       <h4 className="text-base font-bold text-neutral-100 group-hover:text-amber-400 transition-colors">
                         {deb.title}
                       </h4>
+                      {deb.imageUrl && (
+                        <div className="mt-2.5 rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                          <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-80 object-contain" />
+                        </div>
+                      )}
                       <p className="text-xs text-neutral-400 mt-1 line-clamp-2">
                         {deb.description}
                       </p>
@@ -340,9 +377,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                   </div>
                 </div>
               );
-            })}
-          </div>
-        )}
+            });
+          })()}
+        </div>
+      )}
 
         {/* Hot Takes Stream */}
         {feedFilter === 'HOT_TAKES' && (

@@ -7,15 +7,63 @@ import { BattleService } from '../services/battle.service';
 import { CommunityService } from '../services/community.service';
 import { LeaderboardService } from '../services/leaderboard.service';
 import { UserService } from '../services/user.service';
+import { AuthService } from '../services/auth.service';
 import { ChatService } from '../services/chat.service';
 import { ModerationService } from '../services/moderation.service';
 import { store } from '../db/store';
+import { pool } from '../db/mysql';
+import { User } from '../types/index';
 
 export class AppController {
-  // Current user & Auth
-  public static getMe(req: Request, res: Response) {
+  // Helper to resolve currently authenticated user from Bearer Token
+  private static async getAuthUser(req: Request): Promise<User | null> {
+    const authHeader = req.headers?.authorization || (req as any).authHeader;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.substring(7);
+      const user = await AuthService.getUserFromToken(token);
+      if (user) return user;
+    }
+    return null;
+  }
+
+  // Auth endpoints
+  public static async register(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
+      const result = await AuthService.register(req.body);
+      return res.json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async login(req: Request, res: Response) {
+    try {
+      const result = await AuthService.login(req.body);
+      return res.json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(401).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  // Current user & Auth
+  public static async getMe(req: Request, res: Response) {
+    try {
+      const user = await AppController.getAuthUser(req);
+      if (!user) {
+        return res.json({ success: true, data: { user: null, missions: [], notifications: [] } });
+      }
+
+      // Calculate dynamic rank based on who has more FP
+      try {
+        const [rankRows] = await pool.query<any[]>(
+          'SELECT COUNT(*) as higherRankCount FROM users WHERE fp > ?',
+          [user.fp || 0]
+        );
+        user.globalRank = (rankRows[0]?.higherRankCount || 0) + 1;
+      } catch (e: any) {
+        user.globalRank = 1;
+      }
+
       const missions = UserService.getMissions(user.id);
       const notifications = UserService.getNotifications(user.id);
       return res.json({ success: true, data: { user, missions, notifications } });
@@ -24,19 +72,21 @@ export class AppController {
     }
   }
 
-  public static updateProfile(req: Request, res: Response) {
+  public static async updateProfile(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
-      const updated = UserService.updateProfile(user.id, req.body);
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      const updated = await UserService.updateProfile(user.id, req.body);
       return res.json({ success: true, data: updated });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
     }
   }
 
-  public static streakCheckIn(req: Request, res: Response) {
+  public static async streakCheckIn(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const result = UserService.checkInStreak(user.id);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -44,9 +94,10 @@ export class AppController {
     }
   }
 
-  public static claimMission(req: Request, res: Response) {
+  public static async claimMission(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const { missionId } = req.params as any;
       const result = UserService.claimMission(user.id, missionId);
       return res.json({ success: true, data: result });
@@ -89,11 +140,12 @@ export class AppController {
     }
   }
 
-  public static voteDebate(req: Request, res: Response) {
+  public static async voteDebate(req: Request, res: Response) {
     try {
       const { id } = req.params as any;
       const { side } = req.body;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const result = DebateService.voteDebate(id, user.id, side);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -101,11 +153,35 @@ export class AppController {
     }
   }
 
-  public static addArgument(req: Request, res: Response) {
+  public static async reactDebate(req: Request, res: Response) {
+    try {
+      const { id } = req.params as any;
+      const { reaction } = req.body; // 'LIKE' | 'LOVE' | 'FIRE' | 'MIND_BLOWN' | 'LAUGH' | 'INSIGHTFUL'
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+
+      const debate = store.debates.get(id);
+      if (!debate) return res.status(404).json({ success: false, error: { message: 'Debate not found' } });
+
+      if (!debate.reactions) debate.reactions = { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 };
+      debate.reactions[reaction as keyof typeof debate.reactions] = ((debate.reactions[reaction as keyof typeof debate.reactions] || 0) + 1);
+      debate.userReaction = reaction;
+
+      // Persist to MySQL
+      pool.query('UPDATE debates SET reactions = ? WHERE id = ?', [JSON.stringify(debate.reactions), debate.id]).catch(console.warn);
+
+      return res.json({ success: true, data: { debate, reaction } });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async addArgument(req: Request, res: Response) {
     try {
       const { id } = req.params as any;
       const { side, content } = req.body;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const result = DebateService.addArgument(id, user.id, side, content);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -113,10 +189,11 @@ export class AppController {
     }
   }
 
-  public static upvoteArgument(req: Request, res: Response) {
+  public static async upvoteArgument(req: Request, res: Response) {
     try {
       const { id, argId } = req.params as any;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const result = DebateService.upvoteArgument(id, argId, user.id);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -124,9 +201,10 @@ export class AppController {
     }
   }
 
-  public static createDebate(req: Request, res: Response) {
+  public static async createDebate(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const result = DebateService.createDebate(user.id, req.body);
       return res.status(201).json({ success: true, data: result });
     } catch (e: unknown) {
@@ -146,11 +224,12 @@ export class AppController {
     }
   }
 
-  public static voteQuestion(req: Request, res: Response) {
+  public static async voteQuestion(req: Request, res: Response) {
     try {
       const { id } = req.params as any;
       const { vote } = req.body;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const result = QuestionService.voteQuestion(id, user.id, vote);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -158,9 +237,31 @@ export class AppController {
     }
   }
 
-  public static createQuestion(req: Request, res: Response) {
+  public static async reactQuestion(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
+      const { id } = req.params as any;
+      const { reaction } = req.body;
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+
+      const question = store.questions.get(id);
+      if (!question) return res.status(404).json({ success: false, error: { message: 'Question not found' } });
+
+      if (!question.reactions) question.reactions = { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 };
+      question.reactions[reaction as keyof typeof question.reactions] = ((question.reactions[reaction as keyof typeof question.reactions] || 0) + 1);
+      question.userReaction = reaction;
+
+      pool.query('UPDATE questions SET reactions = ? WHERE id = ?', [JSON.stringify(question.reactions), question.id]).catch(console.warn);
+
+      return res.json({ success: true, data: { question, reaction } });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async createQuestion(req: Request, res: Response) {
+    try {
+      const user = await AppController.getAuthUser(req);
       const result = QuestionService.createQuestion(user.id, req.body);
       return res.status(201).json({ success: true, data: result });
     } catch (e: unknown) {
@@ -178,11 +279,12 @@ export class AppController {
     }
   }
 
-  public static reactHotTake(req: Request, res: Response) {
+  public static async reactHotTake(req: Request, res: Response) {
     try {
       const { id } = req.params as any;
       const { reaction } = req.body;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const result = HotTakeService.react(id, user.id, reaction);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -190,9 +292,31 @@ export class AppController {
     }
   }
 
-  public static createHotTake(req: Request, res: Response) {
+  public static async socialReactHotTake(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
+      const { id } = req.params as any;
+      const { reaction } = req.body;
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+
+      const take = store.hotTakes.get(id);
+      if (!take) return res.status(404).json({ success: false, error: { message: 'Hot Take not found' } });
+
+      if (!take.socialReactions) take.socialReactions = { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 };
+      take.socialReactions[reaction as keyof typeof take.socialReactions] = ((take.socialReactions[reaction as keyof typeof take.socialReactions] || 0) + 1);
+      take.userSocialReaction = reaction;
+
+      pool.query('UPDATE hot_takes SET rich_reactions = ? WHERE id = ?', [JSON.stringify(take.socialReactions), take.id]).catch(console.warn);
+
+      return res.json({ success: true, data: { hotTake: take, reaction } });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async createHotTake(req: Request, res: Response) {
+    try {
+      const user = await AppController.getAuthUser(req);
       const { content, topic } = req.body;
       const result = HotTakeService.create(user.id, content, topic);
       return res.status(201).json({ success: true, data: result });
@@ -211,11 +335,11 @@ export class AppController {
     }
   }
 
-  public static enterPrediction(req: Request, res: Response) {
+  public static async enterPrediction(req: Request, res: Response) {
     try {
       const { id } = req.params as any;
       const { optionId, amountFP } = req.body;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
       const result = PredictionService.enterPrediction(id, user.id, optionId, Number(amountFP));
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -223,9 +347,9 @@ export class AppController {
     }
   }
 
-  public static createPrediction(req: Request, res: Response) {
+  public static async createPrediction(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
       const result = PredictionService.create(user.id, req.body);
       return res.status(201).json({ success: true, data: result });
     } catch (e: unknown) {
@@ -243,11 +367,11 @@ export class AppController {
     }
   }
 
-  public static voteBattle(req: Request, res: Response) {
+  public static async voteBattle(req: Request, res: Response) {
     try {
       const { id } = req.params as any;
       const { side } = req.body;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
       const result = BattleService.voteSide(id, user.id, side);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -255,9 +379,9 @@ export class AppController {
     }
   }
 
-  public static createBattle(req: Request, res: Response) {
+  public static async createBattle(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
       const { opponentId, topic, userStance, opponentStance } = req.body;
       const battle = BattleService.createBattle(user.id, opponentId, topic, userStance, opponentStance);
       return res.status(201).json({ success: true, data: battle });
@@ -292,10 +416,10 @@ export class AppController {
     }
   }
 
-  public static toggleJoinCommunity(req: Request, res: Response) {
+  public static async toggleJoinCommunity(req: Request, res: Response) {
     try {
       const { id } = req.params as any;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
       const result = CommunityService.toggleJoin(id, user.id);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -303,9 +427,9 @@ export class AppController {
     }
   }
 
-  public static createCommunity(req: Request, res: Response) {
+  public static async createCommunity(req: Request, res: Response) {
     try {
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
       const result = CommunityService.create(user.id, req.body);
       return res.status(201).json({ success: true, data: result });
     } catch (e: unknown) {
@@ -314,10 +438,10 @@ export class AppController {
   }
 
   // Leaderboards
-  public static getLeaderboards(req: Request, res: Response) {
+  public static async getLeaderboards(req: Request, res: Response) {
     try {
       const { type = 'GLOBAL' } = req.query as { type?: 'GLOBAL' | 'WEEKLY' | 'MONTHLY' | 'RISING' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS' };
-      const entries = LeaderboardService.getLeaderboard(type);
+      const entries = await LeaderboardService.getLeaderboard(type);
       return res.json({ success: true, data: entries });
     } catch (e: unknown) {
       return res.status(500).json({ success: false, error: { message: (e as Error).message } });
@@ -335,11 +459,11 @@ export class AppController {
     }
   }
 
-  public static sendChat(req: Request, res: Response) {
+  public static async sendChat(req: Request, res: Response) {
     try {
       const { roomType, roomId } = req.params as { roomType: 'BATTLE' | 'COMMUNITY' | 'GLOBAL'; roomId: string };
       const { content } = req.body;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
       const msg = ChatService.sendMessage(roomType, roomId, user.id, content);
       return res.status(201).json({ success: true, data: msg });
     } catch (e: unknown) {
@@ -360,10 +484,20 @@ export class AppController {
     }
   }
 
-  public static reportContent(req: Request, res: Response) {
+  public static async changeUserRole(req: Request, res: Response) {
+    try {
+      const { userId, role } = req.body;
+      const user = UserService.setUserRole(userId, role);
+      return res.json({ success: true, data: user });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async reportContent(req: Request, res: Response) {
     try {
       const { targetType, targetId, reason } = req.body;
-      const user = UserService.getCurrentUser();
+      const user = await AppController.getAuthUser(req);
       const rep = ModerationService.reportContent(targetType, targetId, user.username, reason);
       return res.status(201).json({ success: true, data: rep });
     } catch (e: unknown) {
@@ -375,18 +509,8 @@ export class AppController {
     try {
       const { id } = req.params as any;
       const { status } = req.body;
-      ModerationService.resolveReport(id, status);
-      return res.json({ success: true, message: 'Report resolved' });
-    } catch (e: unknown) {
-      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
-    }
-  }
-
-  public static changeUserRole(req: Request, res: Response) {
-    try {
-      const { userId, role } = req.body;
-      const updated = UserService.setUserRole(userId, role);
-      return res.json({ success: true, data: updated });
+      const rep = ModerationService.resolveReport(id, status);
+      return res.json({ success: true, data: rep });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
     }

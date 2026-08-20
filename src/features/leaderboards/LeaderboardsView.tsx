@@ -6,14 +6,17 @@ import {
   TrendingUp,
   Crown,
   Medal,
+  Sparkles,
+  Shield,
+  Zap,
 } from 'lucide-react';
 
 interface LeaderboardsViewProps {
-  currentUser: User;
+  currentUser: User | null;
 }
 
 export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser }) => {
-  const [activeBoard, setActiveBoard] = useState<'GLOBAL_FP' | 'WEEKLY_MOMENTUM' | 'DEBATE_MASTERS' | 'PREDICTION_ORACLES'>('GLOBAL_FP');
+  const [activeBoard, setActiveBoard] = useState<'GLOBAL' | 'WEEKLY' | 'MONTHLY' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS'>('GLOBAL');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -22,7 +25,7 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser 
       try {
         setLoading(true);
         const data = await api.getLeaderboards(activeBoard);
-        setEntries(data);
+        setEntries(data || []);
       } catch (e) {
         console.error(e);
       } finally {
@@ -46,43 +49,46 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser 
             Global Rankings
           </h1>
           <p className="text-xs text-neutral-400 mt-1 max-w-xl">
-            Climb the leaderboard by winning debates, staking prediction markets, and maintaining streaks.
+            Climb the leaderboard by winning debates, staking prediction markets, and maintaining daily streaks.
           </p>
         </div>
 
         {/* Current User Standing */}
-        <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 flex items-center gap-3">
-          <img
-            src={currentUser.avatar}
-            alt={currentUser.username}
-            className="w-10 h-10 rounded-full object-cover border-2 border-amber-500"
-          />
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-white">Your Rank: #{currentUser.globalRank}</span>
-              <span className="text-[10px] font-mono font-bold text-emerald-400">+{currentUser.rankDelta} ↑</span>
+        {currentUser && (
+          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 flex items-center gap-3">
+            <img
+              src={currentUser.avatar}
+              alt={currentUser.username}
+              className="w-10 h-10 rounded-full object-cover border-2 border-amber-500"
+            />
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-white">Your Rank: #{currentUser.globalRank || 1}</span>
+                <span className="text-[10px] font-mono font-bold text-emerald-400">+{currentUser.rankDelta || 0} ↑</span>
+              </div>
+              <span className="text-[11px] font-mono text-neutral-400">
+                {currentUser.fp.toLocaleString()} FP • LVL {currentUser.level}
+              </span>
             </div>
-            <span className="text-[11px] font-mono text-neutral-400">
-              {currentUser.fp.toLocaleString()} FP • LVL {currentUser.level}
-            </span>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Board Selector */}
       <div className="flex items-center gap-2 border-b border-neutral-800 pb-2 overflow-x-auto">
         {[
-          { id: 'GLOBAL_FP', label: 'All-Time FP' },
-          { id: 'WEEKLY_MOMENTUM', label: 'Weekly Momentum' },
-          { id: 'DEBATE_MASTERS', label: 'Debate Masters' },
-          { id: 'PREDICTION_ORACLES', label: 'Prediction Oracles' },
+          { id: 'GLOBAL', label: 'All-Time FP' },
+          { id: 'WEEKLY', label: 'Weekly Momentum' },
+          { id: 'DEBATE', label: 'Debate Masters' },
+          { id: 'PREDICTION', label: 'Prediction Oracles' },
+          { id: 'CAPTAINS', label: 'Tribe Captains' },
         ].map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveBoard(tab.id as any)}
             className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
               activeBoard === tab.id
-                ? 'bg-neutral-900 text-white border border-neutral-700'
+                ? 'bg-neutral-900 text-white border border-neutral-700 font-mono shadow-md'
                 : 'text-neutral-500 hover:text-white'
             }`}
           >
@@ -95,26 +101,31 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser 
       <div className="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
         {loading ? (
           <div className="text-center py-20 text-neutral-500 font-mono text-xs animate-pulse">
-            Calculating rankings...
+            Calculating rankings from database...
+          </div>
+        ) : entries.length === 0 ? (
+          <div className="text-center py-16 text-neutral-500 font-mono text-xs">
+            No registered rank entries found for this category yet.
           </div>
         ) : (
-          entries.map((entry: any, index) => {
+          entries.map((entry, index) => {
+            const user = entry.user || (entry as any);
             const isTop3 = index < 3;
-            const isCurrentUser = entry.username === currentUser.username;
+            const isCurrentUser = currentUser?.username === user.username;
 
             return (
               <div
-                key={entry.userId}
+                key={user.id || user.username || index}
                 className={`p-4 rounded-xl border transition-all flex items-center justify-between gap-4 ${
                   isCurrentUser
-                    ? 'bg-neutral-950 border-amber-500'
+                    ? 'bg-neutral-950 border-amber-500 shadow-lg shadow-amber-950/20'
                     : isTop3
                     ? 'bg-neutral-950/90 border-neutral-800'
                     : 'bg-neutral-950/40 border-neutral-800/80 hover:border-neutral-700'
                 }`}
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-8 flex items-center justify-center font-mono font-black text-sm">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-8 flex items-center justify-center font-mono font-black text-sm shrink-0">
                     {index === 0 ? (
                       <Crown className="w-5 h-5 text-amber-400" />
                     ) : index === 1 ? (
@@ -122,45 +133,59 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser 
                     ) : index === 2 ? (
                       <Medal className="w-5 h-5 text-amber-700" />
                     ) : (
-                      <span className="text-neutral-500">#{entry.rank}</span>
+                      <span className="text-neutral-500">#{entry.rank || index + 1}</span>
                     )}
                   </div>
 
                   <img
-                    src={entry.avatar}
-                    alt={entry.username}
-                    className={`w-10 h-10 rounded-full object-cover ${
+                    src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+                    alt={user.username}
+                    className={`w-10 h-10 rounded-full object-cover shrink-0 ${
                       isTop3 ? 'border-2 border-amber-500' : 'border border-neutral-700'
                     }`}
                   />
 
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-white">@{entry.username}</span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-bold text-white truncate">
+                        {user.displayName || user.username}
+                      </span>
+                      <span className="text-xs text-neutral-400 font-mono">
+                        @{user.username}
+                      </span>
                       {isCurrentUser && (
-                        <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500 text-black font-black">
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500 text-black font-black">
                           YOU
                         </span>
                       )}
+                      {entry.highlightTag && (
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-900/60 border border-purple-500/40 text-purple-300 font-bold">
+                          {entry.highlightTag}
+                        </span>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] text-neutral-400 font-mono">
-                      <span className="text-amber-400 font-semibold">{entry.title}</span>
+                    <div className="flex items-center gap-2 text-[11px] text-neutral-400 font-mono mt-0.5">
+                      <span className="text-amber-400 font-semibold">{user.title || 'Rookie Freak'}</span>
                       <span>•</span>
-                      <span>LVL {entry.level}</span>
+                      <span>LVL {user.level || 1}</span>
+                      <span>•</span>
+                      <span>{user.streakDays || 1}d Streak</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-6">
+                <div className="flex items-center gap-6 shrink-0">
                   <div className="text-right font-mono">
                     <span className="text-sm font-bold text-white block">
-                      {entry.score.toLocaleString()} {entry.metricName}
+                      {(entry.score ?? user.fp ?? 0).toLocaleString()} {activeBoard === 'DEBATE' ? 'Debates Won' : activeBoard === 'PREDICTION' ? 'Predictions Won' : activeBoard === 'CAPTAINS' ? 'Reputation' : 'FP'}
                     </span>
-                    <span className="text-[10px] text-neutral-500">{entry.wins} Battle Wins</span>
+                    <span className="text-[10px] text-neutral-500">
+                      {user.stats?.debatesWon || 0} Debates Won
+                    </span>
                   </div>
 
-                  <div className="w-12 text-right">
-                    {entry.rankDelta > 0 ? (
+                  <div className="w-12 text-right hidden sm:block">
+                    {(entry.rankDelta || 0) > 0 ? (
                       <span className="text-xs font-mono font-bold text-emerald-400 flex items-center justify-end gap-0.5">
                         <TrendingUp className="w-3 h-3" />+{entry.rankDelta}
                       </span>

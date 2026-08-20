@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Question, User } from '../../types';
+import { api } from '../../lib/api';
+import { ReactionBar } from '../../components/common/ReactionBar';
 import { HelpCircle, Plus, Share2 } from 'lucide-react';
 
 interface QuestionsViewProps {
@@ -109,6 +111,12 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                 {q.title}
               </h3>
 
+              {q.imageUrl && (
+                <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                  <img src={q.imageUrl} alt={q.title} className="w-full max-h-80 object-contain" />
+                </div>
+              )}
+
               {/* Progress Bar */}
               <div className="space-y-1">
                 <div className="flex justify-between text-xs font-mono font-bold">
@@ -149,6 +157,20 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                 >
                   NO ({q.votesNo})
                 </button>
+              </div>
+
+              {/* Social Reactions */}
+              <div className="pt-2 border-t border-neutral-800/80">
+                <ReactionBar
+                  reactions={q.reactions}
+                  userReaction={q.userReaction}
+                  onReact={(r) => {
+                    q.userReaction = r;
+                    if (!q.reactions) q.reactions = {};
+                    q.reactions[r] = (q.reactions[r] || 0) + 1;
+                    api.reactQuestion(q.id, r).catch(console.error);
+                  }}
+                />
               </div>
             </div>
           );

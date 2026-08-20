@@ -13,9 +13,95 @@ import {
   DebateArgument,
 } from '../types';
 
+// Token storage helpers
+const TOKEN_KEY = 'feelfreak_jwt_token';
+
+export const authStorage = {
+  getToken: (): string | null => {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem(TOKEN_KEY);
+  },
+  setToken: (token: string) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(TOKEN_KEY, token);
+    }
+  },
+  clearToken: () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  },
+};
+
+const getAuthHeaders = (): Record<string, string> => {
+  const token = authStorage.getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 export const api = {
+  async uploadImage(file: File, type: 'avatar' | 'post' | 'general' = 'post'): Promise<{ url: string; filename: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', type);
+
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { ...getAuthHeaders() },
+      body: formData,
+    });
+
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error?.message || 'Failed to upload image');
+    }
+    return json.data;
+  },
+
+  async register(data: {
+    username: string;
+    email: string;
+    password: string;
+    displayName?: string;
+    stanceTag?: string;
+    bio?: string;
+    selectedCommunityIds?: string[];
+    interests?: Record<string, number>;
+  }): Promise<{ user: User; token: string }> {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error?.message || 'Registration failed');
+    }
+    authStorage.setToken(json.data.token);
+    return json.data;
+  },
+
+  async login(credentials: { login: string; password: string }): Promise<{ user: User; token: string }> {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(credentials),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error?.message || 'Login failed');
+    }
+    authStorage.setToken(json.data.token);
+    return json.data;
+  },
+
+  logout(): void {
+    authStorage.clearToken();
+  },
+
   async getMe(): Promise<{ user: User; missions: DailyMission[]; notifications: Notification[] }> {
-    const res = await fetch('/api/auth/me');
+    const res = await fetch('/api/auth/me', {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
@@ -23,7 +109,7 @@ export const api = {
   async updateProfile(data: Partial<User>): Promise<User> {
     const res = await fetch('/api/users/me', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data),
     });
     const json = await res.json();
@@ -31,19 +117,27 @@ export const api = {
   },
 
   async streakCheckIn(): Promise<{ user: User; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
-    const res = await fetch('/api/streaks/checkin', { method: 'POST' });
+    const res = await fetch('/api/streaks/checkin', {
+      method: 'POST',
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
 
   async claimMission(missionId: string): Promise<{ mission: DailyMission; newFp: number }> {
-    const res = await fetch(`/api/missions/${missionId}/claim`, { method: 'POST' });
+    const res = await fetch(`/api/missions/${missionId}/claim`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
 
   async getUserProfile(username: string): Promise<{ user: User; xpHistory: unknown[] }> {
-    const res = await fetch(`/api/users/${username}`);
+    const res = await fetch(`/api/users/${username}`, {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
@@ -53,13 +147,17 @@ export const api = {
     const params = new URLSearchParams();
     if (category) params.append('category', category);
     if (status) params.append('status', status);
-    const res = await fetch(`/api/debates?${params.toString()}`);
+    const res = await fetch(`/api/debates?${params.toString()}`, {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
 
   async getDebateById(id: string): Promise<{ debate: Debate; arguments: DebateArgument[] }> {
-    const res = await fetch(`/api/debates/${id}`);
+    const res = await fetch(`/api/debates/${id}`, {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
@@ -67,8 +165,18 @@ export const api = {
   async voteDebate(debateId: string, side: 'A' | 'B'): Promise<{ debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch(`/api/debates/${debateId}/vote`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ side }),
+    });
+    const json = await res.json();
+    return json.data;
+  },
+
+  async reactDebate(debateId: string, reaction: string): Promise<{ debate: Debate; reaction: string }> {
+    const res = await fetch(`/api/debates/${debateId}/react`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ reaction }),
     });
     const json = await res.json();
     return json.data;
@@ -77,7 +185,7 @@ export const api = {
   async addArgument(debateId: string, side: 'PRO' | 'CON', content: string): Promise<{ argument: DebateArgument; debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch(`/api/debates/${debateId}/arguments`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ side, content }),
     });
     const json = await res.json();
@@ -85,7 +193,10 @@ export const api = {
   },
 
   async upvoteArgument(debateId: string, argId: string): Promise<{ argument: DebateArgument; xpAwarded: number }> {
-    const res = await fetch(`/api/debates/${debateId}/arguments/${argId}/upvote`, { method: 'POST' });
+    const res = await fetch(`/api/debates/${debateId}/arguments/${argId}/upvote`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
@@ -93,7 +204,7 @@ export const api = {
   async createDebate(data: { title: string; description: string; communityId: string; sideA: string; sideB: string; category: string }): Promise<{ debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch('/api/debates', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data),
     });
     const json = await res.json();
@@ -102,7 +213,9 @@ export const api = {
 
   // Questions
   async getQuestions(category?: string): Promise<{ questions: Question[]; daily?: Question }> {
-    const res = await fetch(`/api/questions${category ? `?category=${category}` : ''}`);
+    const res = await fetch(`/api/questions${category ? `?category=${category}` : ''}`, {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
@@ -110,8 +223,18 @@ export const api = {
   async voteQuestion(questionId: string, vote: 'YES' | 'NO'): Promise<{ question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch(`/api/questions/${questionId}/vote`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ vote }),
+    });
+    const json = await res.json();
+    return json.data;
+  },
+
+  async reactQuestion(questionId: string, reaction: string): Promise<{ question: Question; reaction: string }> {
+    const res = await fetch(`/api/questions/${questionId}/react`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ reaction }),
     });
     const json = await res.json();
     return json.data;
@@ -120,7 +243,7 @@ export const api = {
   async createQuestion(data: { title: string; description?: string; communityId: string; category: string; tags?: string[] }): Promise<{ question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch('/api/questions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data),
     });
     const json = await res.json();
@@ -129,7 +252,9 @@ export const api = {
 
   // Hot Takes
   async getHotTakes(): Promise<HotTake[]> {
-    const res = await fetch('/api/hot-takes');
+    const res = await fetch('/api/hot-takes', {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
@@ -137,7 +262,17 @@ export const api = {
   async reactHotTake(takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE'): Promise<{ hotTake: HotTake; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch(`/api/hot-takes/${takeId}/react`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ reaction }),
+    });
+    const json = await res.json();
+    return json.data;
+  },
+
+  async socialReactHotTake(takeId: string, reaction: string): Promise<{ hotTake: HotTake; reaction: string }> {
+    const res = await fetch(`/api/hot-takes/${takeId}/social-react`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ reaction }),
     });
     const json = await res.json();
@@ -147,7 +282,7 @@ export const api = {
   async createHotTake(content: string, topic: string): Promise<{ hotTake: HotTake; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch('/api/hot-takes', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ content, topic }),
     });
     const json = await res.json();
@@ -156,7 +291,9 @@ export const api = {
 
   // Predictions
   async getPredictions(): Promise<Prediction[]> {
-    const res = await fetch('/api/predictions');
+    const res = await fetch('/api/predictions', {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
@@ -164,7 +301,7 @@ export const api = {
   async enterPrediction(predictionId: string, optionId: string, amountFP: number): Promise<{ prediction: Prediction; newTotalFp: number }> {
     const res = await fetch(`/api/predictions/${predictionId}/enter`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ optionId, amountFP }),
     });
     const json = await res.json();
@@ -175,7 +312,7 @@ export const api = {
   async createPrediction(data: { title: string; description: string; category: string; resolutionDate: string; optionAText: string; optionBText: string }): Promise<Prediction> {
     const res = await fetch('/api/predictions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data),
     });
     const json = await res.json();
@@ -184,7 +321,9 @@ export const api = {
 
   // Battles
   async getBattles(): Promise<FreakBattle[]> {
-    const res = await fetch('/api/battles');
+    const res = await fetch('/api/battles', {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
@@ -192,7 +331,7 @@ export const api = {
   async voteBattle(battleId: string, side: 'A' | 'B'): Promise<{ battle: FreakBattle; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch(`/api/battles/${battleId}/vote`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ side }),
     });
     const json = await res.json();
@@ -202,7 +341,7 @@ export const api = {
   async createBattle(data: { opponentId: string; topic: string; userStance: string; opponentStance: string }): Promise<FreakBattle> {
     const res = await fetch('/api/battles', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data),
     });
     const json = await res.json();
@@ -211,19 +350,26 @@ export const api = {
 
   // Communities
   async getCommunities(): Promise<Community[]> {
-    const res = await fetch('/api/communities');
+    const res = await fetch('/api/communities', {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
 
   async getCommunityBySlug(slug: string): Promise<{ community: Community; debates: Debate[]; questions: Question[]; captain?: User }> {
-    const res = await fetch(`/api/communities/${slug}`);
+    const res = await fetch(`/api/communities/${slug}`, {
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
 
   async toggleJoinCommunity(communityId: string): Promise<{ community: Community; isJoined: boolean; newFp?: number }> {
-    const res = await fetch(`/api/communities/${communityId}/join`, { method: 'POST' });
+    const res = await fetch(`/api/communities/${communityId}/join`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders() },
+    });
     const json = await res.json();
     return json.data;
   },
@@ -231,7 +377,7 @@ export const api = {
   async createCommunity(data: { name: string; tagline: string; description: string; icon: string; category: string; rules?: string[] }): Promise<{ community: Community; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch('/api/communities', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data),
     });
     const json = await res.json();

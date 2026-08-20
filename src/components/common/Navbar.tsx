@@ -8,6 +8,7 @@ import {
   Shield,
   Zap,
   TrendingUp,
+  LogOut,
 } from 'lucide-react';
 import { User, Notification } from '../../types';
 import { NotificationDropdown } from './NotificationDropdown';
@@ -20,6 +21,8 @@ interface NavbarProps {
   onOpenCreate: () => void;
   onStreakCheckIn: () => void;
   onSelectDebate?: (id: string) => void;
+  onLogout?: () => void;
+  onOpenAuth?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -29,6 +32,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveTab,
   onOpenCreate,
   onStreakCheckIn,
+  onLogout,
+  onOpenAuth,
 }) => {
   const [showNotifs, setShowNotifs] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -170,6 +175,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               @{user.username}
             </span>
           </button>
+
+          {/* Logout button */}
+          {onLogout && (
+            <button
+              id="nav-logout-btn"
+              onClick={onLogout}
+              title="Sign Out"
+              className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-900/50 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
     </header>

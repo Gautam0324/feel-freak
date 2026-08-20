@@ -4,8 +4,8 @@ import { XpEngine } from './game/xp.engine';
 import { AchievementEngine } from './game/achievement.engine';
 
 export class UserService {
-  public static getCurrentUser(): User {
-    return store.users.get('u_gautam') || Array.from(store.users.values())[0];
+  public static getCurrentUser(): User | null {
+    return Array.from(store.users.values())[0] || null;
   }
 
   public static getByUsername(username: string): User | null {
@@ -14,7 +14,7 @@ export class UserService {
     ) || null;
   }
 
-  public static updateProfile(userId: string, data: Partial<User>): User {
+  public static async updateProfile(userId: string, data: Partial<User>): Promise<User> {
     const user = store.users.get(userId);
     if (!user) throw new Error('User not found');
 
@@ -24,6 +24,25 @@ export class UserService {
     if (data.frame !== undefined) user.frame = data.frame;
     if (data.favoriteCommunityId !== undefined) user.favoriteCommunityId = data.favoriteCommunityId;
     if (data.interests !== undefined) user.interests = data.interests;
+
+    // Persist to MySQL
+    try {
+      const { pool } = await import('../db/mysql');
+      await pool.query(
+        'UPDATE users SET display_name = ?, bio = ?, avatar = ?, frame = ?, favorite_community_id = ?, interests = ? WHERE id = ?',
+        [
+          user.displayName,
+          user.bio,
+          user.avatar,
+          user.frame,
+          user.favoriteCommunityId,
+          JSON.stringify(user.interests),
+          user.id,
+        ]
+      );
+    } catch (e: any) {
+      console.warn('Failed to update MySQL user profile:', e.message);
+    }
 
     return user;
   }

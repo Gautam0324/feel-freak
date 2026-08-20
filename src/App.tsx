@@ -18,6 +18,8 @@ import { SidebarRight } from './components/common/SidebarRight';
 import { BottomNav } from './components/common/BottomNav';
 import { CreateModal } from './components/common/CreateModal';
 import { ShareModal } from './components/common/ShareModal';
+import { Preloader } from './components/common/Preloader';
+import { AuthModal } from './components/common/AuthModal';
 import { FreakHQView } from './features/hq/FreakHQView';
 import { DebatesView } from './features/debates/DebatesView';
 import { DebateDetailView } from './features/debates/DebateDetailView';
@@ -33,6 +35,10 @@ import { AdminView } from './features/admin/AdminView';
 import { Zap } from 'lucide-react';
 
 export default function App() {
+  // Preloader & Auth Flow States
+  const [showPreloader, setShowPreloader] = useState(true);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
   // Global App States
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [missions, setMissions] = useState<DailyMission[]>([]);
@@ -81,25 +87,30 @@ export default function App() {
         battlesData,
         communitiesData,
       ] = await Promise.all([
-        api.getMe(),
-        api.getDebates(),
-        api.getQuestions(),
-        api.getHotTakes(),
-        api.getPredictions(),
-        api.getBattles(),
-        api.getCommunities(),
+        api.getMe().catch(() => null),
+        api.getDebates().catch(() => []),
+        api.getQuestions().catch(() => ({ questions: [], daily: undefined })),
+        api.getHotTakes().catch(() => []),
+        api.getPredictions().catch(() => []),
+        api.getBattles().catch(() => []),
+        api.getCommunities().catch(() => []),
       ]);
 
-      setCurrentUser(meData.user);
-      setMissions(meData.missions);
-      setNotifications(meData.notifications);
-      setDebates(debatesData);
-      setQuestions(questionsData.questions);
-      setDailyQuestion(questionsData.daily);
-      setHotTakes(hotTakesData);
-      setPredictions(predictionsData);
-      setBattles(battlesData);
-      setCommunities(communitiesData);
+      if (meData?.user) {
+        setCurrentUser(meData.user);
+        setMissions(meData.missions || []);
+        setNotifications(meData.notifications || []);
+      } else {
+        setCurrentUser(null);
+      }
+
+      setDebates(debatesData || []);
+      setQuestions(questionsData?.questions || []);
+      setDailyQuestion(questionsData?.daily);
+      setHotTakes(hotTakesData || []);
+      setPredictions(predictionsData || []);
+      setBattles(battlesData || []);
+      setCommunities(communitiesData || []);
     } catch (e) {
       console.error('Failed loading FeelFreak data', e);
     } finally {
@@ -288,10 +299,41 @@ export default function App() {
     showToast('Freak Profile Updated!');
   };
 
+  const handleLogout = () => {
+    api.logout();
+    setCurrentUser(null);
+    setShowAuthModal(true);
+    showToast('Signed Out', 'See you back in the arena soon!');
+  };
+
+  const handleAuthSuccess = (user: User) => {
+    setCurrentUser(user);
+    setShowAuthModal(false);
+    showToast(`Welcome @${user.username}!`, `Level ${user.level} • ${user.fp} FP`);
+    loadAppData();
+  };
+
+  if (showPreloader) {
+    return <Preloader onComplete={() => setShowPreloader(false)} />;
+  }
+
+  if (!currentUser && !loading) {
+    return (
+      <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4">
+        <AuthModal
+          onSuccess={handleAuthSuccess}
+          initialMode="login"
+          canClose={false}
+          availableCommunities={communities}
+        />
+      </div>
+    );
+  }
+
   if (loading || !currentUser) {
     return (
       <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center space-y-4 text-center p-4">
-        <div className="w-12 h-12 rounded-full border-2 border-amber-500 bg-neutral-900 flex items-center justify-center shadow-lg">
+        <div className="w-12 h-12 rounded-full border-2 border-amber-500 bg-neutral-900 flex items-center justify-center shadow-lg animate-pulse">
           <Zap className="w-6 h-6 text-amber-500 fill-amber-500" />
         </div>
         <div className="space-y-1">
@@ -333,6 +375,8 @@ export default function App() {
         }}
         onOpenCreate={() => setShowCreateModal(true)}
         onStreakCheckIn={handleStreakCheckIn}
+        onLogout={handleLogout}
+        onOpenAuth={() => setShowAuthModal(true)}
       />
 
       {/* Primary Layout Container */}
@@ -495,6 +539,15 @@ export default function App() {
           type={shareData.type}
           data={shareData.data}
           onClose={() => setShareData(null)}
+        />
+      )}
+
+      {/* Auth Modal (when opened manually) */}
+      {showAuthModal && (
+        <AuthModal
+          onSuccess={handleAuthSuccess}
+          canClose={true}
+          onClose={() => setShowAuthModal(false)}
         />
       )}
     </div>

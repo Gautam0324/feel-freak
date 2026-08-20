@@ -131,6 +131,12 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
           {debate.title}
         </h1>
 
+        {debate.imageUrl && (
+          <div className="rounded-2xl overflow-hidden border border-neutral-800 max-h-[28rem] bg-neutral-950/80 flex items-center justify-center">
+            <img src={debate.imageUrl} alt={debate.title} className="w-full max-h-[28rem] object-contain" />
+          </div>
+        )}
+
         <p className="text-sm text-neutral-300 leading-relaxed">
           {debate.description}
         </p>

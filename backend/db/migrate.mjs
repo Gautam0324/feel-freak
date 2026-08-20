@@ -1,0 +1,340 @@
+import mysql from 'mysql2/promise';
+import dotenv from 'dotenv';
+dotenv.config();
+
+const schemaQueries = [
+  // 1. Users table
+  `CREATE TABLE IF NOT EXISTS users (
+    id VARCHAR(64) PRIMARY KEY,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    display_name VARCHAR(150) NOT NULL,
+    freak_id VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL,
+    avatar TEXT,
+    bio TEXT,
+    role ENUM('FREAK', 'MONITOR', 'CAPTAIN', 'MODERATOR', 'ADMIN') DEFAULT 'FREAK',
+    title VARCHAR(100) DEFAULT 'Rookie Freak',
+    frame VARCHAR(100) DEFAULT 'bronze',
+    level INT DEFAULT 1,
+    fp INT DEFAULT 0,
+    total_fp_earned INT DEFAULT 0,
+    reputation INT DEFAULT 100,
+    global_rank INT DEFAULT 0,
+    rank_delta INT DEFAULT 0,
+    streak_days INT DEFAULT 0,
+    last_active_date VARCHAR(50),
+    joined_at VARCHAR(50),
+    interests JSON,
+    favorite_community_id VARCHAR(64),
+    stats JSON,
+    achievements JSON,
+    following_user_ids JSON,
+    following_community_ids JSON,
+    bookmarked_ids JSON,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 2. Communities table
+  `CREATE TABLE IF NOT EXISTS communities (
+    id VARCHAR(64) PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    slug VARCHAR(150) NOT NULL UNIQUE,
+    tagline VARCHAR(255),
+    description TEXT,
+    icon VARCHAR(255),
+    banner TEXT,
+    category VARCHAR(100),
+    member_count INT DEFAULT 0,
+    captain_id VARCHAR(64),
+    monitor_ids JSON,
+    today_question_id VARCHAR(64),
+    active_debate_count INT DEFAULT 0,
+    total_fp_generated INT DEFAULT 0,
+    rules JSON,
+    is_verified BOOLEAN DEFAULT FALSE,
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 3. Questions table
+  `CREATE TABLE IF NOT EXISTS questions (
+    id VARCHAR(64) PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT,
+    community_id VARCHAR(64) NOT NULL,
+    community_name VARCHAR(150),
+    community_icon VARCHAR(255),
+    author_id VARCHAR(64) NOT NULL,
+    author_username VARCHAR(100),
+    author_avatar TEXT,
+    author_role VARCHAR(50) DEFAULT 'FREAK',
+    category VARCHAR(100),
+    votes_yes INT DEFAULT 0,
+    votes_no INT DEFAULT 0,
+    total_votes INT DEFAULT 0,
+    comments_count INT DEFAULT 0,
+    is_daily_global BOOLEAN DEFAULT FALSE,
+    is_daily_community BOOLEAN DEFAULT FALSE,
+    tags JSON,
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_community (community_id),
+    INDEX idx_author (author_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 4. Debates table
+  `CREATE TABLE IF NOT EXISTS debates (
+    id VARCHAR(64) PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT,
+    community_id VARCHAR(64) NOT NULL,
+    community_name VARCHAR(150),
+    community_icon VARCHAR(255),
+    author_id VARCHAR(64) NOT NULL,
+    author_username VARCHAR(100),
+    author_avatar TEXT,
+    author_role VARCHAR(50) DEFAULT 'FREAK',
+    side_a VARCHAR(255) NOT NULL,
+    side_b VARCHAR(255) NOT NULL,
+    votes_a INT DEFAULT 0,
+    votes_b INT DEFAULT 0,
+    total_votes INT DEFAULT 0,
+    verdict JSON,
+    status ENUM('ACTIVE', 'RESOLVED', 'LOCKED') DEFAULT 'ACTIVE',
+    comments_count INT DEFAULT 0,
+    category VARCHAR(100),
+    fp_reward INT DEFAULT 100,
+    ends_at VARCHAR(50),
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_community (community_id),
+    INDEX idx_status (status)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 5. Debate Arguments table
+  `CREATE TABLE IF NOT EXISTS debate_arguments (
+    id VARCHAR(64) PRIMARY KEY,
+    debate_id VARCHAR(64) NOT NULL,
+    author_id VARCHAR(64) NOT NULL,
+    author_username VARCHAR(100),
+    author_avatar TEXT,
+    author_role VARCHAR(50) DEFAULT 'FREAK',
+    side VARCHAR(50) NOT NULL,
+    content TEXT NOT NULL,
+    upvotes INT DEFAULT 0,
+    downvotes INT DEFAULT 0,
+    is_strongest BOOLEAN DEFAULT FALSE,
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_debate (debate_id),
+    INDEX idx_author (author_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 6. Hot Takes table
+  `CREATE TABLE IF NOT EXISTS hot_takes (
+    id VARCHAR(64) PRIMARY KEY,
+    author_id VARCHAR(64) NOT NULL,
+    author_username VARCHAR(100),
+    author_avatar TEXT,
+    author_role VARCHAR(50) DEFAULT 'FREAK',
+    author_level INT DEFAULT 1,
+    content TEXT NOT NULL,
+    topic VARCHAR(100),
+    reactions_agree INT DEFAULT 0,
+    reactions_maybe INT DEFAULT 0,
+    reactions_disagree INT DEFAULT 0,
+    comments_count INT DEFAULT 0,
+    fp_earned INT DEFAULT 0,
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_author (author_id),
+    INDEX idx_topic (topic)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 7. Predictions table
+  `CREATE TABLE IF NOT EXISTS predictions (
+    id VARCHAR(64) PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT,
+    category VARCHAR(100),
+    closes_at VARCHAR(50),
+    resolution_date VARCHAR(50),
+    options JSON NOT NULL,
+    total_pool_fp INT DEFAULT 0,
+    status ENUM('OPEN', 'LOCKED', 'RESOLVED') DEFAULT 'OPEN',
+    winning_option_id VARCHAR(64),
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_status (status)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 8. Freak Battles table
+  `CREATE TABLE IF NOT EXISTS freak_battles (
+    id VARCHAR(64) PRIMARY KEY,
+    topic TEXT NOT NULL,
+    user_a JSON NOT NULL,
+    user_b JSON NOT NULL,
+    status ENUM('UPCOMING', 'LIVE', 'FINISHED') DEFAULT 'UPCOMING',
+    current_round INT DEFAULT 1,
+    total_rounds INT DEFAULT 3,
+    spectator_count INT DEFAULT 0,
+    winner VARCHAR(50),
+    ends_in_seconds INT DEFAULT 0,
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 9. Achievements table
+  `CREATE TABLE IF NOT EXISTS achievements (
+    id VARCHAR(64) PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    description TEXT NOT NULL,
+    icon VARCHAR(255) NOT NULL,
+    rarity ENUM('COMMON', 'RARE', 'EPIC', 'LEGENDARY') DEFAULT 'COMMON',
+    category ENUM('DEBATE', 'COMMUNITY', 'PREDICTION', 'STREAK', 'REPUTATION') DEFAULT 'DEBATE',
+    fp_reward INT DEFAULT 0,
+    unlock_condition TEXT,
+    is_secret BOOLEAN DEFAULT FALSE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 10. XP Transactions table
+  `CREATE TABLE IF NOT EXISTS xp_transactions (
+    id VARCHAR(64) PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL,
+    amount INT NOT NULL,
+    reason VARCHAR(255) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user (user_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 11. Notifications table
+  `CREATE TABLE IF NOT EXISTS notifications (
+    id VARCHAR(64) PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    link TEXT,
+    \`read\` BOOLEAN DEFAULT FALSE,
+    meta JSON,
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user (user_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 12. Comments table
+  `CREATE TABLE IF NOT EXISTS comments (
+    id VARCHAR(64) PRIMARY KEY,
+    target_type ENUM('QUESTION', 'DEBATE', 'HOT_TAKE', 'BATTLE') NOT NULL,
+    target_id VARCHAR(64) NOT NULL,
+    author_id VARCHAR(64) NOT NULL,
+    author_username VARCHAR(100),
+    author_avatar TEXT,
+    author_role VARCHAR(50) DEFAULT 'FREAK',
+    author_level INT DEFAULT 1,
+    content TEXT NOT NULL,
+    upvotes INT DEFAULT 0,
+    downvotes INT DEFAULT 0,
+    reply_to_id VARCHAR(64),
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_target (target_type, target_id),
+    INDEX idx_author (author_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 13. Daily Missions table
+  `CREATE TABLE IF NOT EXISTS daily_missions (
+    id VARCHAR(64) PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    reward_fp INT DEFAULT 0,
+    progress INT DEFAULT 0,
+    target INT DEFAULT 1,
+    is_completed BOOLEAN DEFAULT FALSE,
+    claimed BOOLEAN DEFAULT FALSE,
+    type VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user (user_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 14. Chat Messages table
+  `CREATE TABLE IF NOT EXISTS chat_messages (
+    id VARCHAR(64) PRIMARY KEY,
+    room_type ENUM('BATTLE', 'COMMUNITY', 'GLOBAL') NOT NULL,
+    room_id VARCHAR(64) NOT NULL,
+    author_id VARCHAR(64) NOT NULL,
+    author_username VARCHAR(100),
+    author_avatar TEXT,
+    author_role VARCHAR(50) DEFAULT 'FREAK',
+    author_level INT DEFAULT 1,
+    content TEXT NOT NULL,
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_room (room_type, room_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 15. Moderation Reports table
+  `CREATE TABLE IF NOT EXISTS moderation_reports (
+    id VARCHAR(64) PRIMARY KEY,
+    target_type ENUM('COMMENT', 'HOT_TAKE', 'DEBATE', 'USER') NOT NULL,
+    target_id VARCHAR(64) NOT NULL,
+    reporter_username VARCHAR(100) NOT NULL,
+    reason TEXT NOT NULL,
+    status ENUM('PENDING', 'RESOLVED', 'DISMISSED') DEFAULT 'PENDING',
+    created_at VARCHAR(50),
+    created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_status (status)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 16. User Votes & Interactions tracking table
+  `CREATE TABLE IF NOT EXISTS user_interactions (
+    id VARCHAR(64) PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL,
+    target_type ENUM('QUESTION_VOTE', 'DEBATE_VOTE', 'HOT_TAKE_REACTION', 'PREDICTION_ENTRY', 'COMMENT_VOTE', 'ARGUMENT_VOTE', 'BATTLE_VOTE') NOT NULL,
+    target_id VARCHAR(64) NOT NULL,
+    action_value VARCHAR(100) NOT NULL,
+    meta JSON,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_user_target (user_id, target_type, target_id),
+    INDEX idx_user (user_id),
+    INDEX idx_target (target_type, target_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`
+];
+
+async function migrate() {
+  console.log('Connecting to database...');
+  const connection = await mysql.createConnection({
+    host: process.env.DB_HOST || '217.217.250.211',
+    user: process.env.DB_USER || 'adminfeelfreak',
+    password: process.env.DB_PASSWORD || 'dq6w7rZjjvR7agtVDstG',
+    database: process.env.DB_NAME || 'dbfeelfreak',
+    port: Number(process.env.DB_PORT) || 3306,
+    connectTimeout: 10000,
+  });
+
+  console.log('Connected to MySQL successfully!');
+  
+  for (const query of schemaQueries) {
+    const tableNameMatch = query.match(/CREATE TABLE IF NOT EXISTS ([a-z_]+)/i);
+    const tableName = tableNameMatch ? tableNameMatch[1] : 'table';
+    process.stdout.write(`Creating table: ${tableName}... `);
+    await connection.query(query);
+    console.log('✅ Done');
+  }
+
+  const [tables] = await connection.query('SHOW TABLES;');
+  console.log('\n--- All Database Tables ---');
+  console.table(tables);
+
+  await connection.end();
+  console.log('Migration completed successfully.');
+}
+
+migrate().catch((err) => {
+  console.error('Migration failed:', err);
+  process.exit(1);
+});

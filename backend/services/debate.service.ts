@@ -141,6 +141,7 @@ export class DebateService {
     sideA: string;
     sideB: string;
     category: string;
+    imageUrl?: string;
   }): { debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
     const user = store.users.get(userId);
     const comm = store.communities.get(data.communityId);
@@ -150,6 +151,7 @@ export class DebateService {
       id: `deb_${Date.now()}`,
       title: data.title,
       description: data.description,
+      imageUrl: data.imageUrl,
       communityId: comm.id,
       communityName: comm.name,
       communityIcon: comm.icon,
@@ -172,6 +174,32 @@ export class DebateService {
 
     store.debates.set(newDebate.id, newDebate);
     comm.activeDebateCount++;
+
+    // Persist to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        `INSERT INTO debates (id, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, side_a, side_b, category, created_at, ends_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newDebate.id,
+          newDebate.title,
+          newDebate.description,
+          newDebate.imageUrl || null,
+          newDebate.communityId,
+          newDebate.communityName,
+          newDebate.communityIcon,
+          newDebate.authorId,
+          newDebate.authorUsername,
+          newDebate.authorAvatar,
+          newDebate.authorRole,
+          newDebate.sideA,
+          newDebate.sideB,
+          newDebate.category,
+          newDebate.createdAt,
+          newDebate.endsAt,
+        ]
+      ).catch(err => console.warn('Debate MySQL insert error:', err.message));
+    });
 
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_DEBATE'), `Hosted debate: ${data.title.slice(0, 30)}...`, 'DEBATE');
     return { debate: newDebate, xpResult };

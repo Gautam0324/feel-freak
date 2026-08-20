@@ -138,6 +138,11 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
                 <h4 className="text-base font-bold text-neutral-100 hover:text-amber-400 transition-colors">
                   {deb.title}
                 </h4>
+                {deb.imageUrl && (
+                  <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-64 bg-neutral-950/80 flex items-center justify-center">
+                    <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-64 object-contain" />
+                  </div>
+                )}
                 <p className="text-xs text-neutral-400 line-clamp-2">
                   {deb.description}
                 </p>

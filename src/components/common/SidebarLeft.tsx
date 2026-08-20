@@ -7,7 +7,6 @@ import {
   Users,
   Trophy,
   User,
-  ShieldCheck,
   HelpCircle,
   TrendingUp,
 } from 'lucide-react';
@@ -16,13 +15,12 @@ import { Role } from '../../types';
 interface SidebarLeftProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
-  userRole: Role;
+  userRole?: Role;
 }
 
 export const SidebarLeft: React.FC<SidebarLeftProps> = ({
   activeTab,
   setActiveTab,
-  userRole,
 }) => {
   const navItems = [
     { id: 'hq', label: 'Freak HQ', icon: Flame, badge: 'LOBBY' },
@@ -81,30 +79,6 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
             </button>
           );
         })}
-      </div>
-
-      {/* Admin / Moderator Section */}
-      <div className="mt-8 pt-4 border-t border-zinc-800/80 space-y-1">
-        <p className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500 font-mono">
-          GOVERNANCE
-        </p>
-        <button
-          id="nav-item-admin"
-          onClick={() => setActiveTab('admin')}
-          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-sm transition-all cursor-pointer ${
-            activeTab === 'admin'
-              ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold'
-              : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60 border border-transparent'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="w-4 h-4 text-amber-400" />
-            <span>Admin Console</span>
-          </div>
-          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
-            {userRole}
-          </span>
-        </button>
       </div>
 
       {/* Tribe Quick Banner */}

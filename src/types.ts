@@ -8,6 +8,7 @@ export interface User {
   email: string;
   avatar: string;
   bio: string;
+  stanceTag?: string;
   role: Role;
   title: string;
   frame: string;
@@ -58,10 +59,22 @@ export interface Community {
   isVerified?: boolean;
 }
 
+export type PostReactionType = 'LIKE' | 'LOVE' | 'FIRE' | 'MIND_BLOWN' | 'LAUGH' | 'INSIGHTFUL';
+
+export interface PostReactions {
+  LIKE?: number;
+  LOVE?: number;
+  FIRE?: number;
+  MIND_BLOWN?: number;
+  LAUGH?: number;
+  INSIGHTFUL?: number;
+}
+
 export interface Question {
   id: string;
   title: string;
   description?: string;
+  imageUrl?: string;
   communityId: string;
   communityName: string;
   communityIcon: string;
@@ -74,6 +87,8 @@ export interface Question {
   votesNo: number;
   totalVotes: number;
   userVote?: 'YES' | 'NO';
+  reactions?: PostReactions;
+  userReaction?: PostReactionType;
   commentsCount: number;
   isDailyGlobal?: boolean;
   isDailyCommunity?: boolean;
@@ -100,6 +115,7 @@ export interface Debate {
   id: string;
   title: string;
   description: string;
+  imageUrl?: string;
   communityId: string;
   communityName: string;
   communityIcon: string;
@@ -113,6 +129,8 @@ export interface Debate {
   votesB: number;
   totalVotes: number;
   userVote?: 'A' | 'B';
+  reactions?: PostReactions;
+  userReaction?: PostReactionType;
   topArgumentA?: DebateArgument;
   topArgumentB?: DebateArgument;
   verdict?: {
@@ -139,12 +157,15 @@ export interface HotTake {
   authorRole: Role;
   authorLevel: number;
   content: string;
+  imageUrl?: string;
   topic: string;
   reactions: {
     agree: number;
     maybe: number;
     disagree: number;
   };
+  socialReactions?: PostReactions;
+  userSocialReaction?: PostReactionType;
   userReaction?: 'AGREE' | 'MAYBE' | 'DISAGREE';
   commentsCount: number;
   fpEarned: number;
@@ -155,6 +176,7 @@ export interface Prediction {
   id: string;
   title: string;
   description: string;
+  imageUrl?: string;
   category: string;
   closesAt: string;
   resolutionDate: string;

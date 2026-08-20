@@ -80,38 +80,25 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
           Rising Freaks
         </h3>
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-neutral-800 border border-neutral-700 overflow-hidden flex items-center justify-center font-bold text-xs text-white">
-              R
+          {user ? (
+            <div
+              onClick={() => setActiveTab('profile')}
+              className="flex items-center gap-3 p-2 rounded-xl bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700 cursor-pointer transition-colors"
+            >
+              <img
+                src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+                alt={user.username}
+                className="w-8 h-8 rounded-full border border-amber-500/50 object-cover"
+              />
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-bold text-white truncate">@{user.username}</div>
+                <div className="text-[10px] text-neutral-400 font-mono">+{user.fp} FP • {user.streakDays}d streak</div>
+              </div>
+              <div className="text-[10px] font-bold text-amber-500 font-mono">Lvl {user.level}</div>
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-bold text-white truncate">@StartupRon</div>
-              <div className="text-[10px] text-neutral-500 font-mono">+420 FP Today</div>
-            </div>
-            <div className="text-[10px] font-bold text-amber-500 font-mono">Lvl 24</div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-neutral-800 border border-neutral-700 overflow-hidden flex items-center justify-center font-bold text-xs text-white">
-              M
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-bold text-white truncate">@MovieMind</div>
-              <div className="text-[10px] text-neutral-500 font-mono">+385 FP Today</div>
-            </div>
-            <div className="text-[10px] font-bold text-amber-500 font-mono">Lvl 19</div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-neutral-800 border border-neutral-700 overflow-hidden flex items-center justify-center font-bold text-xs text-white">
-              T
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-bold text-white truncate">@TechSage</div>
-              <div className="text-[10px] text-neutral-500 font-mono">+310 FP Today</div>
-            </div>
-            <div className="text-[10px] font-bold text-amber-500 font-mono">Lvl 19</div>
-          </div>
+          ) : (
+            <p className="text-xs text-neutral-500 font-mono">Sign in to track ranking</p>
+          )}
         </div>
       </div>
     </aside>

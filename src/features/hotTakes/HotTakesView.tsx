@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { HotTake, User } from '../../types';
+import { api } from '../../lib/api';
+import { ReactionBar } from '../../components/common/ReactionBar';
 import { Flame, Plus, Share2 } from 'lucide-react';
 
 interface HotTakesViewProps {
@@ -154,37 +156,57 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
               "{take.content}"
             </p>
 
-            <div className="flex items-center gap-2 pt-2 border-t border-neutral-800/80">
-              <button
-                onClick={() => onReact(take.id, 'AGREE')}
-                className={`flex-1 py-2 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                  take.userReaction === 'AGREE'
-                    ? 'bg-amber-500 text-black'
-                    : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
-                }`}
-              >
-                🔥 AGREE ({take.reactions.agree})
-              </button>
-              <button
-                onClick={() => onReact(take.id, 'MAYBE')}
-                className={`flex-1 py-2 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                  take.userReaction === 'MAYBE'
-                    ? 'bg-amber-500 text-black'
-                    : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
-                }`}
-              >
-                🤔 MAYBE ({take.reactions.maybe})
-              </button>
-              <button
-                onClick={() => onReact(take.id, 'DISAGREE')}
-                className={`flex-1 py-2 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                  take.userReaction === 'DISAGREE'
-                    ? 'bg-amber-500 text-black'
-                    : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
-                }`}
-              >
-                💀 DISAGREE ({take.reactions.disagree})
-              </button>
+            {take.imageUrl && (
+              <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                <img src={take.imageUrl} alt="Hot Take Attachment" className="w-full max-h-80 object-contain" />
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-neutral-800/80">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <button
+                  onClick={() => onReact(take.id, 'AGREE')}
+                  className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                    take.userReaction === 'AGREE'
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  🔥 AGREE ({take.reactions.agree})
+                </button>
+                <button
+                  onClick={() => onReact(take.id, 'MAYBE')}
+                  className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                    take.userReaction === 'MAYBE'
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  🤔 MAYBE ({take.reactions.maybe})
+                </button>
+                <button
+                  onClick={() => onReact(take.id, 'DISAGREE')}
+                  className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                    take.userReaction === 'DISAGREE'
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  💀 DISAGREE ({take.reactions.disagree})
+                </button>
+              </div>
+
+              {/* Rich Social Reactions */}
+              <ReactionBar
+                reactions={take.socialReactions}
+                userReaction={take.userSocialReaction}
+                onReact={(r) => {
+                  take.userSocialReaction = r;
+                  if (!take.socialReactions) take.socialReactions = {};
+                  take.socialReactions[r] = (take.socialReactions[r] || 0) + 1;
+                  api.socialReactHotTake(take.id, r).catch(console.error);
+                }}
+              />
             </div>
           </div>
         ))}

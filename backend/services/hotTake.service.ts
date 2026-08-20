@@ -49,7 +49,8 @@ export class HotTakeService {
   public static create(
     userId: string,
     content: string,
-    topic: string
+    topic: string,
+    imageUrl?: string
   ): { hotTake: HotTake; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
     const user = store.users.get(userId);
     if (!user) throw new Error('User not found');
@@ -62,6 +63,7 @@ export class HotTakeService {
       authorRole: user.role,
       authorLevel: user.level,
       content,
+      imageUrl,
       topic: topic || 'Unfiltered Opinion',
       reactions: { agree: 1, maybe: 0, disagree: 0 },
       commentsCount: 0,
@@ -71,6 +73,26 @@ export class HotTakeService {
 
     store.hotTakes.set(newTake.id, newTake);
     user.stats.hotTakesCreated++;
+
+    // Persist to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        `INSERT INTO hot_takes (id, author_id, author_username, author_avatar, author_role, author_level, content, image_url, topic, reactions_agree, fp_earned, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 15, ?)`,
+        [
+          newTake.id,
+          newTake.authorId,
+          newTake.authorUsername,
+          newTake.authorAvatar,
+          newTake.authorRole,
+          newTake.authorLevel,
+          newTake.content,
+          newTake.imageUrl || null,
+          newTake.topic,
+          newTake.createdAt,
+        ]
+      ).catch(err => console.warn('HotTake MySQL insert error:', err.message));
+    });
 
     // Check achievement
     AchievementEngine.checkAndAward(userId, 'HOT_TAKE');

@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { User } from '../../types';
+import { api } from '../../lib/api';
 import {
   Trophy,
   Edit3,
   Share2,
   Lock,
+  Camera,
+  Upload,
 } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -22,6 +25,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [bio, setBio] = useState(user.bio || '');
   const [title, setTitle] = useState(user.title);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setUploadingAvatar(true);
+      const res = await api.uploadImage(file, 'avatar');
+      await onUpdateProfile({ avatar: res.url });
+    } catch (err) {
+      console.error('Failed to upload avatar:', err);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,11 +64,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="p-6 sm:p-8 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="relative">
+            <div className="relative group">
               <img
-                src={user.avatar}
+                src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
                 alt={user.username}
                 className="w-20 h-20 rounded-full object-cover border-2 border-amber-500"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingAvatar}
+                title="Change Avatar"
+                className="absolute inset-0 bg-black/60 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-white"
+              >
+                {uploadingAvatar ? (
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <Camera className="w-5 h-5 mb-0.5 text-amber-400" />
+                    <span className="text-[9px] font-bold uppercase font-mono">Upload</span>
+                  </>
+                )}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarChange}
+                className="hidden"
               />
               <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-amber-500 text-black font-mono font-black text-[10px]">
                 LVL {user.level}

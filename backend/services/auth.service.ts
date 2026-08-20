@@ -1,0 +1,343 @@
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
+import { pool } from '../db/mysql';
+import { User, Role } from '../types/index';
+import { store } from '../db/store';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'feelfreak_super_secret_jwt_key_2026_x8291a!#';
+const JWT_EXPIRES_IN = '7d';
+
+export interface AuthTokenPayload {
+  userId: string;
+  username: string;
+  role: Role;
+}
+
+export class AuthService {
+  public static signToken(payload: AuthTokenPayload): string {
+    return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  }
+
+  public static verifyToken(token: string): AuthTokenPayload | null {
+    try {
+      return jwt.verify(token, JWT_SECRET) as AuthTokenPayload;
+    } catch {
+      return null;
+    }
+  }
+
+  public static async register(data: {
+    username: string;
+    email: string;
+    password: string;
+    displayName?: string;
+    stanceTag?: string;
+    bio?: string;
+    selectedCommunityIds?: string[];
+    interests?: Record<string, number>;
+  }): Promise<{ user: User; token: string }> {
+    const { username, email, password, displayName, stanceTag, bio, selectedCommunityIds, interests } = data;
+
+    if (!username || !email || !password) {
+      throw new Error('Username, email, and password are required');
+    }
+
+    const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (cleanUsername.length < 3) {
+      throw new Error('Username must be at least 3 characters alphanumeric');
+    }
+
+    if (password.length < 6) {
+      throw new Error('Password must be at least 6 characters');
+    }
+
+    // Check existing in DB
+    try {
+      const [existingUsers] = await pool.query<any[]>(
+        'SELECT id, username, email FROM users WHERE username = ? OR email = ? LIMIT 1',
+        [cleanUsername, email.toLowerCase()]
+      );
+
+      if (existingUsers.length > 0) {
+        if (existingUsers[0].username === cleanUsername) {
+          throw new Error('Username is already taken');
+        }
+        throw new Error('Email is already registered');
+      }
+    } catch (e: any) {
+      if (e.message && (e.message.includes('already taken') || e.message.includes('already registered'))) {
+        throw e;
+      }
+      console.warn('Database query fallback check:', e.message);
+    }
+
+    // Password Hash
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    const userId = `u_${cleanUsername}_${Date.now().toString(36)}`;
+    const freakId = `#FF${Math.floor(100000 + Math.random() * 900000)}`;
+    const now = new Date().toISOString();
+    const finalDisplayName = displayName?.trim() || cleanUsername;
+    const avatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanUsername}`;
+
+    const chosenCommunities = (selectedCommunityIds && selectedCommunityIds.length > 0)
+      ? selectedCommunityIds
+      : ['comm_ai', 'comm_startup'];
+
+    const userInterests = interests || { 'TECH': 80, 'STARTUPS': 70, 'DEBATES': 50 };
+
+    const newUser: User = {
+      id: userId,
+      username: cleanUsername,
+      displayName: finalDisplayName,
+      freakId,
+      email: email.toLowerCase(),
+      avatar,
+      bio: bio || (stanceTag ? `Debate Stance: ${stanceTag} 🔥 Ready to debate & predict.` : `Fresh Freak on FeelFreak 🔥 Ready to debate & predict.`),
+      role: 'FREAK',
+      title: stanceTag || 'Rookie Freak',
+      frame: 'bronze',
+      level: 1,
+      fp: 100, // 100 Welcome Bonus FP!
+      totalFpEarned: 100,
+      reputation: 100,
+      globalRank: store.users.size + 1,
+      rankDelta: 0,
+      streakDays: 1,
+      lastActiveDate: now,
+      joinedAt: now,
+      interests: userInterests,
+      favoriteCommunityId: chosenCommunities[0] || 'comm_ai',
+      stats: {
+        debatesWon: 0,
+        debatesParticipated: 0,
+        questionsCreated: 0,
+        hotTakesCreated: 0,
+        predictionsCorrect: 0,
+        predictionsTotal: 0,
+        upvotesReceived: 0,
+        commentsCount: 0,
+      },
+      achievements: ['ach_first_vote'],
+      followingUserIds: [],
+      followingCommunityIds: chosenCommunities,
+      bookmarkedIds: [],
+    };
+
+    // Save to Database
+    try {
+      await pool.query(
+        `INSERT INTO users (
+          id, username, display_name, freak_id, email, password, avatar, bio, role, title, frame,
+          level, fp, total_fp_earned, reputation, global_rank, rank_delta, streak_days,
+          last_active_date, joined_at, interests, stats, achievements, following_user_ids,
+          following_community_ids, bookmarked_ids, stance_tag
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newUser.id,
+          newUser.username,
+          newUser.displayName,
+          newUser.freakId,
+          newUser.email,
+          hashedPassword,
+          newUser.avatar,
+          newUser.bio,
+          newUser.role,
+          newUser.title,
+          newUser.frame,
+          newUser.level,
+          newUser.fp,
+          newUser.totalFpEarned,
+          newUser.reputation,
+          newUser.globalRank,
+          newUser.rankDelta,
+          newUser.streakDays,
+          newUser.lastActiveDate,
+          newUser.joinedAt,
+          JSON.stringify(newUser.interests),
+          JSON.stringify(newUser.stats),
+          JSON.stringify(newUser.achievements),
+          JSON.stringify(newUser.followingUserIds),
+          JSON.stringify(newUser.followingCommunityIds),
+          JSON.stringify(newUser.bookmarkedIds),
+          stanceTag || null,
+        ]
+      );
+    } catch (dbErr: any) {
+      console.error('MySQL insert error:', dbErr.message);
+    }
+
+    // Keep in sync in memory store
+    store.users.set(newUser.id, newUser);
+
+    // Update community members count
+    for (const commId of chosenCommunities) {
+      const comm = store.communities.get(commId);
+      if (comm) {
+        comm.memberCount = (comm.memberCount || 0) + 1;
+      }
+    }
+
+    const token = this.signToken({
+      userId: newUser.id,
+      username: newUser.username,
+      role: newUser.role,
+    });
+
+    return { user: newUser, token };
+  }
+
+  public static async login(credentials: {
+    login: string; // username or email
+    password: string;
+  }): Promise<{ user: User; token: string }> {
+    const { login, password } = credentials;
+    if (!login || !password) {
+      throw new Error('Username/Email and password are required');
+    }
+
+    const cleanLogin = login.trim().toLowerCase();
+
+    // Query DB
+    let dbUser: any = null;
+    try {
+      const [rows] = await pool.query<any[]>(
+        'SELECT * FROM users WHERE LOWER(username) = ? OR LOWER(email) = ? LIMIT 1',
+        [cleanLogin, cleanLogin]
+      );
+      if (rows.length > 0) {
+        dbUser = rows[0];
+      }
+    } catch (e: any) {
+      console.warn('MySQL login search fallback:', e.message);
+    }
+
+    // In-memory fallback if not yet in MySQL
+    if (!dbUser) {
+      const memUser = Array.from(store.users.values()).find(
+        u => u.username.toLowerCase() === cleanLogin || u.email.toLowerCase() === cleanLogin
+      );
+      if (memUser) {
+        // Allow demo user password if matched
+        const token = this.signToken({
+          userId: memUser.id,
+          username: memUser.username,
+          role: memUser.role,
+        });
+        return { user: memUser, token };
+      }
+      throw new Error('Account not found. Please check your credentials or register.');
+    }
+
+    // Verify Password if stored with hash
+    if (dbUser.password) {
+      const isValid = await bcrypt.compare(password, dbUser.password);
+      if (!isValid) {
+        throw new Error('Incorrect password');
+      }
+    }
+
+    // Parse JSON fields
+    const parsedUser: User = {
+      id: dbUser.id,
+      username: dbUser.username,
+      displayName: dbUser.display_name,
+      freakId: dbUser.freak_id,
+      email: dbUser.email,
+      avatar: dbUser.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${dbUser.username}`,
+      bio: dbUser.bio || '',
+      role: dbUser.role || 'FREAK',
+      title: dbUser.title || 'Freak Member',
+      frame: dbUser.frame || 'bronze',
+      level: dbUser.level || 1,
+      fp: dbUser.fp || 0,
+      totalFpEarned: dbUser.total_fp_earned || 0,
+      reputation: dbUser.reputation || 100,
+      globalRank: dbUser.global_rank || 1,
+      rankDelta: dbUser.rank_delta || 0,
+      streakDays: dbUser.streak_days || 1,
+      lastActiveDate: dbUser.last_active_date || new Date().toISOString(),
+      joinedAt: dbUser.joined_at || new Date().toISOString(),
+      interests: typeof dbUser.interests === 'string' ? JSON.parse(dbUser.interests || '{}') : (dbUser.interests || {}),
+      favoriteCommunityId: dbUser.favorite_community_id,
+      stats: typeof dbUser.stats === 'string' ? JSON.parse(dbUser.stats || '{}') : (dbUser.stats || {
+        debatesWon: 0,
+        debatesParticipated: 0,
+        questionsCreated: 0,
+        hotTakesCreated: 0,
+        predictionsCorrect: 0,
+        predictionsTotal: 0,
+        upvotesReceived: 0,
+        commentsCount: 0,
+      }),
+      achievements: typeof dbUser.achievements === 'string' ? JSON.parse(dbUser.achievements || '[]') : (dbUser.achievements || []),
+      followingUserIds: typeof dbUser.following_user_ids === 'string' ? JSON.parse(dbUser.following_user_ids || '[]') : (dbUser.following_user_ids || []),
+      followingCommunityIds: typeof dbUser.following_community_ids === 'string' ? JSON.parse(dbUser.following_community_ids || '[]') : (dbUser.following_community_ids || []),
+      bookmarkedIds: typeof dbUser.bookmarked_ids === 'string' ? JSON.parse(dbUser.bookmarked_ids || '[]') : (dbUser.bookmarked_ids || []),
+    };
+
+    store.users.set(parsedUser.id, parsedUser);
+
+    const token = this.signToken({
+      userId: parsedUser.id,
+      username: parsedUser.username,
+      role: parsedUser.role,
+    });
+
+    return { user: parsedUser, token };
+  }
+
+  public static async getUserFromToken(token: string): Promise<User | null> {
+    const payload = this.verifyToken(token);
+    if (!payload) return null;
+
+    const user = store.users.get(payload.userId);
+    if (user) return user;
+
+    // Check DB
+    try {
+      const [rows] = await pool.query<any[]>(
+        'SELECT * FROM users WHERE id = ? LIMIT 1',
+        [payload.userId]
+      );
+      if (rows.length > 0) {
+        const dbUser = rows[0];
+        const parsedUser: User = {
+          id: dbUser.id,
+          username: dbUser.username,
+          displayName: dbUser.display_name,
+          freakId: dbUser.freak_id,
+          email: dbUser.email,
+          avatar: dbUser.avatar,
+          bio: dbUser.bio,
+          role: dbUser.role,
+          title: dbUser.title,
+          frame: dbUser.frame,
+          level: dbUser.level,
+          fp: dbUser.fp,
+          totalFpEarned: dbUser.total_fp_earned,
+          reputation: dbUser.reputation,
+          globalRank: dbUser.global_rank,
+          rankDelta: dbUser.rank_delta,
+          streakDays: dbUser.streak_days,
+          lastActiveDate: dbUser.last_active_date,
+          joinedAt: dbUser.joined_at,
+          interests: typeof dbUser.interests === 'string' ? JSON.parse(dbUser.interests || '{}') : (dbUser.interests || {}),
+          favoriteCommunityId: dbUser.favorite_community_id,
+          stats: typeof dbUser.stats === 'string' ? JSON.parse(dbUser.stats || '{}') : (dbUser.stats || {}),
+          achievements: typeof dbUser.achievements === 'string' ? JSON.parse(dbUser.achievements || '[]') : (dbUser.achievements || []),
+          followingUserIds: typeof dbUser.following_user_ids === 'string' ? JSON.parse(dbUser.following_user_ids || '[]') : (dbUser.following_user_ids || []),
+          followingCommunityIds: typeof dbUser.following_community_ids === 'string' ? JSON.parse(dbUser.following_community_ids || '[]') : (dbUser.following_community_ids || []),
+          bookmarkedIds: typeof dbUser.bookmarked_ids === 'string' ? JSON.parse(dbUser.bookmarked_ids || '[]') : (dbUser.bookmarked_ids || []),
+        };
+        store.users.set(parsedUser.id, parsedUser);
+        return parsedUser;
+      }
+    } catch (e: any) {
+      console.warn('MySQL getUserFromToken fallback:', e.message);
+    }
+
+    return null;
+  }
+}

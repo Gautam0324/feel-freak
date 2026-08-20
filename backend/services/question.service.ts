@@ -55,6 +55,7 @@ export class QuestionService {
     communityId: string;
     category: string;
     tags?: string[];
+    imageUrl?: string;
   }): { question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
     const user = store.users.get(userId);
     const comm = store.communities.get(data.communityId);
@@ -64,6 +65,7 @@ export class QuestionService {
       id: `q_${Date.now()}`,
       title: data.title,
       description: data.description,
+      imageUrl: data.imageUrl,
       communityId: comm.id,
       communityName: comm.name,
       communityIcon: comm.icon,
@@ -82,6 +84,30 @@ export class QuestionService {
 
     store.questions.set(newQ.id, newQ);
     user.stats.questionsCreated++;
+
+    // Persist to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        `INSERT INTO questions (id, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, category, tags, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newQ.id,
+          newQ.title,
+          newQ.description || null,
+          newQ.imageUrl || null,
+          newQ.communityId,
+          newQ.communityName,
+          newQ.communityIcon,
+          newQ.authorId,
+          newQ.authorUsername,
+          newQ.authorAvatar,
+          newQ.authorRole,
+          newQ.category,
+          JSON.stringify(newQ.tags),
+          newQ.createdAt,
+        ]
+      ).catch(err => console.warn('Question MySQL insert error:', err.message));
+    });
 
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_QUESTION'), `Asked question: ${data.title.slice(0, 30)}...`, 'QUESTION');
     return { question: newQ, xpResult };
