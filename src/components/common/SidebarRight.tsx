@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   User,
   DailyMission,
   FreakBattle,
+  LeaderboardEntry,
 } from '../../types';
+import { api } from '../../lib/api';
 
 interface SidebarRightProps {
   user: User;
@@ -20,6 +22,22 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
   onClaimMission,
   setActiveTab,
 }) => {
+  const [risingFreaks, setRisingFreaks] = useState<LeaderboardEntry[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    api.getLeaderboards('GLOBAL')
+      .then((data) => {
+        if (isMounted && data && Array.isArray(data)) {
+          setRisingFreaks(data.slice(0, 5));
+        }
+      })
+      .catch((err) => console.warn('Sidebar leaderboards fetch:', err));
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
+
   return (
     <aside className="w-72 shrink-0 hidden xl:flex flex-col sticky top-16 h-[calc(100vh-64px)] overflow-y-auto p-6 border-l border-neutral-800 bg-[#0A0A0A] gap-8">
       {/* Global Rank */}
@@ -32,7 +50,7 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
             #{user.globalRank.toLocaleString()}
           </div>
           <div className="text-green-500 text-sm font-bold">
-            ↑ {user.rankDelta}
+            ↑ {user.rankDelta || 0}
           </div>
         </div>
         <div className="text-[10px] text-neutral-600 uppercase font-bold tracking-wider">
@@ -45,17 +63,15 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
         <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-neutral-500 mb-4 font-sans">
           Daily Challenge
         </h3>
-        <div className="space-y-3">
-          {missions.map((m) => (
+        <div className="flex flex-col gap-3">
+          {missions.slice(0, 2).map((m) => (
             <div
               key={m.id}
-              className="p-4 border border-amber-900/30 bg-amber-900/10 rounded-xl space-y-2.5"
+              className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex flex-col gap-2"
             >
-              <p className="text-sm font-medium text-neutral-200 leading-snug">
-                {m.title}
-              </p>
-              <div className="flex justify-between items-center text-[10px] font-bold text-amber-400 font-mono">
-                <span>PROG: {m.progress}/{m.target}</span>
+              <div className="text-xs font-bold text-neutral-200">{m.title}</div>
+              <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
+                <span className="text-amber-500">{m.progress}/{m.target}</span>
                 {m.claimed ? (
                   <span className="text-neutral-500">CLAIMED</span>
                 ) : m.isCompleted ? (
@@ -76,14 +92,63 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
 
       {/* Rising Freaks */}
       <div>
-        <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-neutral-500 mb-4 font-sans">
-          Rising Freaks
-        </h3>
-        <div className="flex flex-col gap-4">
-          {user ? (
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-neutral-500 font-sans">
+            Rising Freaks ({risingFreaks.length || 1})
+          </h3>
+          <button
+            onClick={() => setActiveTab('leaderboards')}
+            className="text-[10px] font-mono font-bold text-amber-500 hover:text-amber-400 cursor-pointer"
+          >
+            All Rankings →
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          {risingFreaks.length > 0 ? (
+            risingFreaks.map((entry) => (
+              <div
+                key={entry.user.id}
+                onClick={() => setActiveTab('leaderboards')}
+                className={`flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer ${
+                  entry.user.username === user.username
+                    ? 'bg-neutral-900 border-amber-500/60 shadow-sm'
+                    : 'bg-neutral-900/40 border-neutral-800 hover:border-neutral-700 hover:bg-neutral-900/70'
+                }`}
+              >
+                <div className="relative">
+                  <img
+                    src={entry.user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${entry.user.username}`}
+                    alt={entry.user.username}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" fill="%236366f1"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="%23ffffff">${(entry.user.username[0] || 'F').toUpperCase()}</text></svg>`;
+                    }}
+                    className="w-8 h-8 rounded-full border border-amber-500/50 object-cover"
+                  />
+                  <span className="absolute -bottom-1 -right-1 text-[8px] font-mono font-black px-1 rounded bg-neutral-950 text-amber-400 border border-neutral-800">
+                    #{entry.rank}
+                  </span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-bold text-white truncate flex items-center gap-1.5">
+                    <span>@{entry.user.username}</span>
+                    {entry.user.username === user.username && (
+                      <span className="text-[9px] px-1 rounded bg-amber-500/20 text-amber-400 font-mono">YOU</span>
+                    )}
+                  </div>
+                  <div className="text-[10px] text-neutral-400 font-mono">
+                    +{entry.user.fp || 0} FP • {entry.user.streakDays || 1}d streak
+                  </div>
+                </div>
+                <div className="text-[10px] font-bold text-amber-500 font-mono">
+                  Lvl {entry.user.level || 1}
+                </div>
+              </div>
+            ))
+          ) : (
             <div
               onClick={() => setActiveTab('profile')}
-              className="flex items-center gap-3 p-2 rounded-xl bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700 cursor-pointer transition-colors"
+              className="flex items-center gap-3 p-2 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 cursor-pointer transition-colors"
             >
               <img
                 src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
@@ -99,8 +164,6 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
               </div>
               <div className="text-[10px] font-bold text-amber-500 font-mono">Lvl {user.level}</div>
             </div>
-          ) : (
-            <p className="text-xs text-neutral-500 font-mono">Sign in to track ranking</p>
           )}
         </div>
       </div>
