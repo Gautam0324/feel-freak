@@ -167,8 +167,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"
           >
             <img
-              src={user.avatar}
+              src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
               alt={user.username}
+              onError={(e) => {
+                // Fallback to inline SVG avatar if external image fails
+                (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" fill="%236366f1"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="%23ffffff">${(user.username[0] || 'F').toUpperCase()}</text></svg>`;
+              }}
               className="w-7 h-7 rounded-lg object-cover ring-1 ring-indigo-500/50"
             />
             <span className="text-xs font-semibold text-zinc-200 hidden sm:inline truncate max-w-[90px]">

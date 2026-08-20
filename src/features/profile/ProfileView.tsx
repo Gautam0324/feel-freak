@@ -34,8 +34,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
     try {
       setUploadingAvatar(true);
-      const res = await api.uploadImage(file, 'avatar');
-      await onUpdateProfile({ avatar: res.url });
+      try {
+        const res = await api.uploadImage(file, 'avatar');
+        if (res && res.url) {
+          await onUpdateProfile({ avatar: res.url });
+          return;
+        }
+      } catch (uploadErr) {
+        console.warn('API avatar upload fallback to data URL:', uploadErr);
+      }
+
+      // Fallback to data URL
+      const reader = new FileReader();
+      reader.onload = async () => {
+        if (typeof reader.result === 'string') {
+          await onUpdateProfile({ avatar: reader.result });
+        }
+      };
+      reader.readAsDataURL(file);
     } catch (err) {
       console.error('Failed to upload avatar:', err);
     } finally {
@@ -68,7 +84,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <img
                 src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
                 alt={user.username}
-                className="w-20 h-20 rounded-full object-cover border-2 border-amber-500"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="%23f59e0b"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="black" font-size="32" fill="%23000000">${(user.username[0] || 'F').toUpperCase()}</text></svg>`;
+                }}
+                className="w-20 h-20 rounded-full object-cover border-2 border-amber-500 bg-neutral-950"
               />
               <button
                 type="button"

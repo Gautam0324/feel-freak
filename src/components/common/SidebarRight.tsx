@@ -88,6 +88,9 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
               <img
                 src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
                 alt={user.username}
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" fill="%236366f1"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="%23ffffff">${(user.username[0] || 'F').toUpperCase()}</text></svg>`;
+                }}
                 className="w-8 h-8 rounded-full border border-amber-500/50 object-cover"
               />
               <div className="flex-1 min-w-0">
