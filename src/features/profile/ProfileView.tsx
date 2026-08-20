@@ -87,32 +87,40 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="%23f59e0b"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="black" font-size="32" fill="%23000000">${(user.username[0] || 'F').toUpperCase()}</text></svg>`;
                 }}
-                className="w-20 h-20 rounded-full object-cover border-2 border-amber-500 bg-neutral-950"
+                className="w-20 h-20 rounded-full object-cover border-2 border-amber-500 bg-neutral-950 shadow-lg"
               />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingAvatar}
                 title="Change Avatar"
-                className="absolute inset-0 bg-black/60 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-white"
+                className="absolute inset-0 bg-black/60 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer text-white backdrop-blur-[2px]"
               >
                 {uploadingAvatar ? (
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
                     <Camera className="w-5 h-5 mb-0.5 text-amber-400" />
-                    <span className="text-[9px] font-bold uppercase font-mono">Upload</span>
+                    <span className="text-[9px] font-bold uppercase font-mono tracking-wider">Change</span>
                   </>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="absolute -top-1 -left-1 p-1.5 rounded-full bg-neutral-900 border border-neutral-700 text-amber-400 hover:bg-neutral-800 hover:scale-110 transition-all shadow-md cursor-pointer sm:hidden"
+                title="Upload Photo"
+              >
+                <Camera className="w-3.5 h-3.5" />
               </button>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/jpg,image/webp,image/gif,image/svg+xml,image/*"
                 onChange={handleAvatarChange}
                 className="hidden"
               />
-              <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-amber-500 text-black font-mono font-black text-[10px]">
+              <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-amber-500 text-black font-mono font-black text-[10px] shadow">
                 LVL {user.level}
               </span>
             </div>
