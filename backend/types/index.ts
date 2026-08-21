@@ -37,6 +37,7 @@ export interface User {
   followingUserIds: string[];
   followingCommunityIds: string[];
   bookmarkedIds: string[];
+  usernameChangedAt?: string;
 }
 
 export interface Community {

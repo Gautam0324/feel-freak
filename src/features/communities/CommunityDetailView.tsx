@@ -97,12 +97,14 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
           <button
             onClick={() => onToggleJoin(community.id)}
             className={`px-5 py-2 rounded-full text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
-              community.isJoined
+              currentUser?.followingCommunityIds?.includes(community.id) || community.isJoined
                 ? 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
                 : 'bg-white text-black hover:bg-amber-500'
             }`}
           >
-            {community.isJoined ? 'Joined Tribe' : 'Join Tribe (+15 FP)'}
+            {currentUser?.followingCommunityIds?.includes(community.id) || community.isJoined
+              ? 'Joined Tribe'
+              : 'Join Tribe (+15 FP)'}
           </button>
         </div>
 

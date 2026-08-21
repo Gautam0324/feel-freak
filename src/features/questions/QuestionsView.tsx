@@ -136,28 +136,34 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
               </div>
 
               {/* Voting buttons */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <button
-                  onClick={() => onVoteQuestion(q.id, 'YES')}
-                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
-                    q.userVote === 'YES'
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
-                  }`}
-                >
-                  YES ({q.votesYes})
-                </button>
-                <button
-                  onClick={() => onVoteQuestion(q.id, 'NO')}
-                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
-                    q.userVote === 'NO'
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
-                  }`}
-                >
-                  NO ({q.votesNo})
-                </button>
-              </div>
+              {q.authorId === currentUser?.id || q.authorUsername === currentUser?.username ? (
+                <div className="py-2.5 px-4 rounded-xl text-center text-xs font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                  ✍️ You authored this poll ({q.votesYes} YES vs {q.votesNo} NO)
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <button
+                    onClick={() => onVoteQuestion(q.id, 'YES')}
+                    className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
+                      q.userVote === 'YES'
+                        ? 'bg-amber-500 text-black'
+                        : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
+                    }`}
+                  >
+                    YES ({q.votesYes})
+                  </button>
+                  <button
+                    onClick={() => onVoteQuestion(q.id, 'NO')}
+                    className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
+                      q.userVote === 'NO'
+                        ? 'bg-amber-500 text-black'
+                        : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
+                    }`}
+                  >
+                    NO ({q.votesNo})
+                  </button>
+                </div>
+              )}
 
               {/* Social Reactions */}
               <div className="pt-2 border-t border-neutral-800/80">

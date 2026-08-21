@@ -36,6 +36,26 @@ export class ChatService {
     if (current.length > 100) current.shift();
     store.chatMessages.set(key, current);
 
+    // Persist chat message to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        `INSERT INTO chat_messages (id, room_type, room_id, author_id, author_username, author_avatar, author_role, author_level, content, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newMsg.id,
+          newMsg.roomType,
+          newMsg.roomId,
+          newMsg.authorId,
+          newMsg.authorUsername,
+          newMsg.authorAvatar,
+          newMsg.authorRole,
+          newMsg.authorLevel,
+          newMsg.content,
+          newMsg.createdAt,
+        ]
+      ).catch(e => console.warn('Chat message DB insert error:', e.message));
+    });
+
     return newMsg;
   }
 }

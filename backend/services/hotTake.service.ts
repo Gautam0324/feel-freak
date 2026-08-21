@@ -18,6 +18,11 @@ export class HotTakeService {
     const take = store.hotTakes.get(takeId);
     if (!take) throw new Error('Hot take not found');
 
+    // Creator / Author cannot react on their own hot take
+    if (take.authorId === userId) {
+      throw new Error('You cannot react to your own hot take.');
+    }
+
     if (take.userReaction === reaction) {
       return {
         hotTake: take,
@@ -36,6 +41,21 @@ export class HotTakeService {
     if (reaction === 'DISAGREE') take.reactions.disagree++;
 
     take.userReaction = reaction;
+
+    // Persist hot take reactions & user interaction to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        'UPDATE hot_takes SET reactions_agree = ?, reactions_maybe = ?, reactions_disagree = ?, fp_earned = ? WHERE id = ?',
+        [take.reactions.agree, take.reactions.maybe, take.reactions.disagree, take.fpEarned, take.id]
+      ).catch(e => console.warn('Hot take reaction DB update error:', e.message));
+
+      pool.query(
+        `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
+         VALUES (?, ?, 'HOT_TAKE_REACTION', ?, ?)
+         ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
+        [`ht_${take.id}_${userId}`, userId, take.id, reaction]
+      ).catch(e => console.warn('User interaction DB error:', e.message));
+    });
 
     // Reward author with FP on reaction
     XpEngine.awardXP(take.authorId, 1, 'Reaction received on Hot Take', 'HOT_TAKE');

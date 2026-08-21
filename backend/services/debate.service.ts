@@ -31,6 +31,11 @@ export class DebateService {
     const debate = store.debates.get(debateId);
     if (!debate) throw new Error('Debate not found');
 
+    // Creator / Author cannot vote on their own debate
+    if (debate.authorId === userId) {
+      throw new Error('You cannot vote on your own debate.');
+    }
+
     if (debate.userVote === side) {
       // already voted this side
       return {
@@ -55,6 +60,21 @@ export class DebateService {
     debate.userVote = side;
 
     let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
+
+    // Persist debate vote count & user_interaction to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        'UPDATE debates SET votes_a = ?, votes_b = ?, total_votes = ? WHERE id = ?',
+        [debate.votesA, debate.votesB, debate.totalVotes, debate.id]
+      ).catch(e => console.warn('Debate vote DB update error:', e.message));
+
+      pool.query(
+        `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
+         VALUES (?, ?, 'DEBATE_VOTE', ?, ?)
+         ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
+        [`vote_${debate.id}_${userId}`, userId, debate.id, side]
+      ).catch(e => console.warn('User interaction DB error:', e.message));
+    });
 
     // Only award FP on the FIRST vote on this debate (prevent re-awarding when switching opinion)
     if (isFirstVote) {
@@ -85,6 +105,15 @@ export class DebateService {
     const user = store.users.get(userId);
     if (!debate || !user) throw new Error('Debate or user not found');
 
+    if (!debate.userVote) {
+      throw new Error('You must vote on this debate before submitting an argument');
+    }
+
+    const expectedSide = debate.userVote === 'A' ? 'PRO' : 'CON';
+    if (side !== expectedSide) {
+      throw new Error(`You can only submit arguments for your voted side (${expectedSide === 'PRO' ? debate.sideA : debate.sideB})`);
+    }
+
     const newArg: DebateArgument = {
       id: `arg_${Date.now()}`,
       debateId,
@@ -112,6 +141,32 @@ export class DebateService {
       debate.topArgumentB = newArg;
     }
 
+    // Persist argument and update debate comments count in MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        `INSERT INTO debate_arguments (id, debate_id, author_id, author_username, author_avatar, author_role, side, content, upvotes, downvotes, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newArg.id,
+          newArg.debateId,
+          newArg.authorId,
+          newArg.authorUsername,
+          newArg.authorAvatar,
+          newArg.authorRole,
+          newArg.side,
+          newArg.content,
+          newArg.upvotes,
+          newArg.downvotes,
+          newArg.createdAt,
+        ]
+      ).catch(e => console.warn('Debate argument DB insert error:', e.message));
+
+      pool.query(
+        'UPDATE debates SET comments_count = ? WHERE id = ?',
+        [debate.commentsCount, debate.id]
+      ).catch(e => console.warn('Debate comments_count DB update error:', e.message));
+    });
+
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('POST_ARGUMENT'), `Posted argument in ${debate.title.slice(0, 30)}...`, 'DEBATE');
     ReputationEngine.adjustReputation(userId, 15);
 
@@ -137,12 +192,31 @@ export class DebateService {
       // Toggle unlike (remove upvote, 0 extra XP)
       target.upvotedUserIds = target.upvotedUserIds.filter(id => id !== voterUserId);
       target.upvotes = Math.max(0, target.upvotes - 1);
+
+      import('../db/mysql').then(({ pool }) => {
+        pool.query('UPDATE debate_arguments SET upvotes = ? WHERE id = ?', [target.upvotes, target.id])
+          .catch(e => console.warn('Argument upvote decrement DB error:', e.message));
+        pool.query("DELETE FROM user_interactions WHERE user_id = ? AND target_type = 'ARGUMENT_VOTE' AND target_id = ?", [voterUserId, target.id])
+          .catch(e => console.warn('User interaction delete DB error:', e.message));
+      });
+
       return { argument: target, xpAwarded: 0 };
     }
 
     // First time upvote by this user
     target.upvotedUserIds.push(voterUserId);
     target.upvotes++;
+
+    import('../db/mysql').then(({ pool }) => {
+      pool.query('UPDATE debate_arguments SET upvotes = ? WHERE id = ?', [target.upvotes, target.id])
+        .catch(e => console.warn('Argument upvote increment DB error:', e.message));
+      pool.query(
+        `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
+         VALUES (?, ?, 'ARGUMENT_VOTE', ?, 'UP')
+         ON DUPLICATE KEY UPDATE action_value = 'UP'`,
+        [`arg_upvote_${target.id}_${voterUserId}`, voterUserId, target.id]
+      ).catch(e => console.warn('User interaction DB error:', e.message));
+    });
 
     // Reward the author (+2 FP)
     XpEngine.awardXP(target.authorId, XpEngine.getRuleAmount('UPVOTE_ARGUMENT'), 'Received argument upvote', 'DEBATE');

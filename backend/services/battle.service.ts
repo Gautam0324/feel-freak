@@ -37,6 +37,21 @@ export class BattleService {
     battle.userVotedSide = side;
     battle.spectatorCount += 1;
 
+    // Persist battle vote & user interaction to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        'UPDATE freak_battles SET user_a = ?, user_b = ?, spectator_count = ? WHERE id = ?',
+        [JSON.stringify(battle.userA), JSON.stringify(battle.userB), battle.spectatorCount, battle.id]
+      ).catch(e => console.warn('Battle vote DB update error:', e.message));
+
+      pool.query(
+        `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
+         VALUES (?, ?, 'BATTLE_VOTE', ?, ?)
+         ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
+        [`battle_vote_${battle.id}_${userId}`, userId, battle.id, side]
+      ).catch(e => console.warn('User interaction DB error:', e.message));
+    });
+
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_BATTLE'), 'Voted in Freak Battle Arena', 'DEBATE');
     return { battle, xpResult };
   }

@@ -18,6 +18,39 @@ export class UserService {
     const user = store.users.get(userId);
     if (!user) throw new Error('User not found');
 
+    // Handle username change with 3 months (90 days) cooldown
+    if (data.username && data.username.toLowerCase() !== user.username.toLowerCase()) {
+      const cleanUsername = data.username.trim().toLowerCase();
+      if (cleanUsername.length < 3 || cleanUsername.length > 20) {
+        throw new Error('Username must be between 3 and 20 characters');
+      }
+      if (!/^[a-zA-Z0-9_]+$/.test(cleanUsername)) {
+        throw new Error('Username can only contain alphanumeric characters and underscores');
+      }
+
+      // Check 3-month (90 days) cooldown rule
+      if (user.usernameChangedAt) {
+        const lastChanged = new Date(user.usernameChangedAt).getTime();
+        const ninetyDaysInMs = 90 * 24 * 60 * 60 * 1000;
+        const diff = Date.now() - lastChanged;
+        if (diff < ninetyDaysInMs) {
+          const daysLeft = Math.ceil((ninetyDaysInMs - diff) / (24 * 60 * 60 * 1000));
+          throw new Error(`Username can only be changed once every 3 months. You can change it again in ${daysLeft} day${daysLeft > 1 ? 's' : ''}.`);
+        }
+      }
+
+      // Check if username is already taken by another user
+      const existing = Array.from(store.users.values()).find(
+        u => u.id !== user.id && u.username.toLowerCase() === cleanUsername
+      );
+      if (existing) {
+        throw new Error('This username is already taken. Please choose another one.');
+      }
+
+      user.username = cleanUsername;
+      user.usernameChangedAt = new Date().toISOString();
+    }
+
     if (data.displayName !== undefined) user.displayName = data.displayName;
     if (data.bio !== undefined) user.bio = data.bio;
     if (data.avatar !== undefined) user.avatar = data.avatar;
@@ -29,8 +62,10 @@ export class UserService {
     try {
       const { pool } = await import('../db/mysql');
       await pool.query(
-        'UPDATE users SET display_name = ?, bio = ?, avatar = ?, frame = ?, favorite_community_id = ?, interests = ? WHERE id = ?',
+        'UPDATE users SET username = ?, username_changed_at = ?, display_name = ?, bio = ?, avatar = ?, frame = ?, favorite_community_id = ?, interests = ? WHERE id = ?',
         [
+          user.username,
+          user.usernameChangedAt || null,
           user.displayName,
           user.bio,
           user.avatar,

@@ -8,7 +8,6 @@ import {
   Trophy,
   User,
   HelpCircle,
-  TrendingUp,
 } from 'lucide-react';
 import { Role } from '../../types';
 
@@ -27,7 +26,6 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
     { id: 'debates', label: 'Debates', icon: Scale, badge: 'LIVE' },
     { id: 'hot-takes', label: 'Hot Takes', icon: Sparkles },
     { id: 'battles', label: '1v1 Battles', icon: Swords, badge: 'ARENA' },
-    { id: 'predictions', label: 'Predictions', icon: TrendingUp },
     { id: 'communities', label: 'Tribes', icon: Users },
     { id: 'questions', label: 'Daily & Polls', icon: HelpCircle },
     { id: 'leaderboards', label: 'Leaderboards', icon: Trophy },

@@ -243,10 +243,23 @@ export default function App() {
     try {
       const res = await api.toggleJoinCommunity(communityId);
       setCommunities(prev => prev.map(c => c.id === communityId ? res.community : c));
-      if (res.newFp && currentUser) {
-        setCurrentUser({ ...currentUser, fp: res.newFp });
-        triggerRewardConfetti();
-        showToast(`Joined ${res.community.name}!`, '+15 FP Welcome Bonus');
+      if (currentUser) {
+        const nextFollowing = res.isJoined
+          ? [...(currentUser.followingCommunityIds || []).filter(id => id !== communityId), communityId]
+          : (currentUser.followingCommunityIds || []).filter(id => id !== communityId);
+
+        setCurrentUser({
+          ...currentUser,
+          followingCommunityIds: nextFollowing,
+          fp: res.newFp ?? currentUser.fp,
+        });
+
+        if (res.isJoined) {
+          triggerRewardConfetti();
+          showToast(`Joined ${res.community.name}!`, '+15 FP Welcome Bonus');
+        } else {
+          showToast(`Left ${res.community.name}`, 'You left the tribe');
+        }
       }
     } catch (e) {
       console.error(e);
@@ -417,6 +430,7 @@ export default function App() {
               debates={debates}
               questions={questions}
               hotTakes={hotTakes}
+              communities={communities}
               predictions={predictions}
               dailyQuestion={dailyQuestion}
               liveBattle={liveBattle}
@@ -424,6 +438,7 @@ export default function App() {
               onVoteDebate={handleVoteDebate}
               onVoteQuestion={handleVoteQuestion}
               onReactHotTake={handleReactHotTake}
+              onToggleJoinCommunity={handleToggleJoinCommunity}
               onSelectDebate={(id) => setSelectedDebateId(id)}
               onClaimMission={handleClaimMission}
               onOpenCreate={() => setShowCreateModal(true)}
@@ -433,6 +448,7 @@ export default function App() {
           ) : activeTab === 'debates' ? (
             <DebatesView
               debates={debates}
+              currentUser={currentUser}
               onSelectDebate={(id) => setSelectedDebateId(id)}
               onVoteDebate={handleVoteDebate}
               onOpenCreate={() => setShowCreateModal(true)}
@@ -486,6 +502,13 @@ export default function App() {
           ) : activeTab === 'profile' ? (
             <ProfileView
               user={currentUser}
+              debates={debates}
+              hotTakes={hotTakes}
+              onSelectDebate={(id) => {
+                setSelectedDebateId(id);
+                setActiveTab('debates');
+              }}
+              onReactHotTake={handleReactHotTake}
               onUpdateProfile={handleUpdateProfile}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
             />

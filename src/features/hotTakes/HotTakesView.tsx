@@ -164,36 +164,44 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-neutral-800/80">
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <button
-                  onClick={() => onReact(take.id, 'AGREE')}
-                  className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                    take.userReaction === 'AGREE'
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
-                  }`}
-                >
-                  🔥 AGREE ({take.reactions.agree})
-                </button>
-                <button
-                  onClick={() => onReact(take.id, 'MAYBE')}
-                  className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                    take.userReaction === 'MAYBE'
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
-                  }`}
-                >
-                  🤔 MAYBE ({take.reactions.maybe})
-                </button>
-                <button
-                  onClick={() => onReact(take.id, 'DISAGREE')}
-                  className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                    take.userReaction === 'DISAGREE'
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
-                  }`}
-                >
-                  💀 DISAGREE ({take.reactions.disagree})
-                </button>
+                {take.authorId === currentUser?.id || take.authorUsername === currentUser?.username ? (
+                  <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                    ✍️ Your Hot Take ({take.reactions.agree} Agree • {take.reactions.disagree} Disagree)
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => onReact(take.id, 'AGREE')}
+                      className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                        take.userReaction === 'AGREE'
+                          ? 'bg-amber-500 text-black'
+                          : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      🔥 AGREE ({take.reactions.agree})
+                    </button>
+                    <button
+                      onClick={() => onReact(take.id, 'MAYBE')}
+                      className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                        take.userReaction === 'MAYBE'
+                          ? 'bg-amber-500 text-black'
+                          : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      🤔 MAYBE ({take.reactions.maybe})
+                    </button>
+                    <button
+                      onClick={() => onReact(take.id, 'DISAGREE')}
+                      className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                        take.userReaction === 'DISAGREE'
+                          ? 'bg-amber-500 text-black'
+                          : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      💀 DISAGREE ({take.reactions.disagree})
+                    </button>
+                  </>
+                )}
               </div>
 
               {/* Rich Social Reactions */}

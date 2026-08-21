@@ -7,19 +7,29 @@ import {
   Prediction,
   FreakBattle,
   DailyMission,
+  Community,
 } from '../../types';
 import {
   Share2,
   MessageSquare,
   Zap,
-  ArrowRight,
+  Flame,
+  Scale,
+  HelpCircle,
+  Users,
+  Check,
+  Plus,
+  Compass,
 } from 'lucide-react';
+import { ReactionBar } from '../../components/common/ReactionBar';
+import { api } from '../../lib/api';
 
 interface FreakHQViewProps {
   user: User;
   debates: Debate[];
   questions: Question[];
   hotTakes: HotTake[];
+  communities?: Community[];
   predictions: Prediction[];
   dailyQuestion?: Question;
   liveBattle?: FreakBattle;
@@ -27,6 +37,7 @@ interface FreakHQViewProps {
   onVoteDebate: (debateId: string, side: 'A' | 'B') => void;
   onVoteQuestion: (questionId: string, vote: 'YES' | 'NO') => void;
   onReactHotTake: (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => void;
+  onToggleJoinCommunity?: (communityId: string) => void;
   onSelectDebate: (id: string) => void;
   onClaimMission: (id: string) => void;
   onOpenCreate: () => void;
@@ -39,6 +50,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   debates,
   questions,
   hotTakes,
+  communities = [],
   predictions,
   dailyQuestion,
   liveBattle,
@@ -46,24 +58,59 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   onVoteDebate,
   onVoteQuestion,
   onReactHotTake,
+  onToggleJoinCommunity,
   onSelectDebate,
   onClaimMission,
   onOpenCreate,
   onOpenShare,
   setActiveTab,
 }) => {
-  const [feedFilter, setFeedFilter] = useState<'FOR_YOU' | 'DEBATES' | 'HOT_TAKES' | 'PREDICTIONS'>('FOR_YOU');
+  const [feedFilter, setFeedFilter] = useState<'ALL' | 'HOT_TAKES' | 'DEBATES' | 'POLLS' | 'TRIBES' | 'MY_TRIBES'>('ALL');
 
   const levelProgress = Math.min(100, Math.max(15, (user.fp % 500) / 5));
   const activeMission = missions.find(m => !m.claimed) || missions[0];
 
+  // Unify everything into a single chronological feed, sorted latest first
+  const unifiedFeed = [
+    ...debates.map((d) => ({ ...d, feedItemType: 'DEBATE' as const, sortDate: new Date(d.createdAt).getTime() })),
+    ...hotTakes.map((h) => ({ ...h, feedItemType: 'HOT_TAKE' as const, sortDate: new Date(h.createdAt).getTime() })),
+    ...questions.map((q) => ({ ...q, feedItemType: 'QUESTION' as const, sortDate: new Date(q.createdAt).getTime() })),
+    ...communities.map((c) => ({ ...c, feedItemType: 'TRIBE' as const, sortDate: new Date((c as any).createdAt || 0).getTime() || 1000 })),
+  ].sort((a, b) => b.sortDate - a.sortDate);
+
+  // Filter based on active selection
+  const filteredFeed = unifiedFeed.filter((item) => {
+    if (feedFilter === 'ALL') return true;
+    if (feedFilter === 'DEBATES') return item.feedItemType === 'DEBATE';
+    if (feedFilter === 'HOT_TAKES') return item.feedItemType === 'HOT_TAKE';
+    if (feedFilter === 'POLLS') return item.feedItemType === 'QUESTION';
+    if (feedFilter === 'TRIBES') return item.feedItemType === 'TRIBE';
+    if (feedFilter === 'MY_TRIBES') {
+      if (item.feedItemType === 'DEBATE') return user.followingCommunityIds?.includes((item as Debate).communityId);
+      if (item.feedItemType === 'QUESTION') return user.followingCommunityIds?.includes((item as Question).communityId);
+      if (item.feedItemType === 'TRIBE') return user.followingCommunityIds?.includes((item as Community).id);
+      return true;
+    }
+    return true;
+  });
+
   return (
-    <div className="flex flex-col gap-8 pb-12">
+    <div className="flex flex-col gap-8 pb-16">
       {/* 1. Header / Level Status Row */}
       <div>
-        <h1 className="text-3xl sm:text-4xl font-black italic uppercase tracking-tighter text-white mb-4">
-          Your Freak HQ
-        </h1>
+        <div className="flex items-center justify-between mb-4">
+          <h1 className="text-3xl sm:text-4xl font-black italic uppercase tracking-tighter text-white">
+            Freak HQ Feed
+          </h1>
+          <button
+            onClick={onOpenCreate}
+            className="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-black font-black uppercase text-xs font-mono transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[3]" />
+            <span>Create Post</span>
+          </button>
+        </div>
+
         <div className="flex flex-col sm:flex-row gap-6 sm:gap-12 sm:items-end p-6 bg-neutral-900/40 border border-neutral-800 rounded-2xl">
           <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold">
@@ -141,7 +188,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
             <div>
               <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-red-500 mb-4 flex items-center gap-2 font-sans">
                 <span className="block w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                Live Battle
+                Live Battle Arena
               </h3>
               <div className="flex items-center justify-between mt-2 px-4">
                 <div className="text-center">
@@ -170,7 +217,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
               onClick={() => setActiveTab('battles')}
               className="w-full mt-4 border border-neutral-700 py-2.5 rounded-lg text-xs font-bold uppercase hover:bg-neutral-800 hover:text-white transition-colors cursor-pointer text-neutral-300"
             >
-              Watch & Vote
+              Watch & Vote Live
             </button>
           </div>
         )}
@@ -194,114 +241,144 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           </h3>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
-            <button
-              onClick={() => onVoteQuestion(dailyQuestion.id, 'YES')}
-              className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer ${
-                dailyQuestion.userVote === 'YES'
-                  ? 'bg-amber-500 text-black font-black'
-                  : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
-              }`}
-            >
-              YES ({dailyQuestion.votesYes})
-            </button>
-            <button
-              onClick={() => onVoteQuestion(dailyQuestion.id, 'NO')}
-              className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer ${
-                dailyQuestion.userVote === 'NO'
-                  ? 'bg-amber-500 text-black font-black'
-                  : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
-              }`}
-            >
-              NO ({dailyQuestion.votesNo})
-            </button>
+            {dailyQuestion.authorId === user?.id || dailyQuestion.authorUsername === user?.username ? (
+              <div className="col-span-2 py-2.5 px-4 rounded-xl text-center text-xs font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                ✍️ You authored this poll ({dailyQuestion.votesYes} YES vs {dailyQuestion.votesNo} NO)
+              </div>
+            ) : (
+              <>
+                <button
+                  onClick={() => onVoteQuestion(dailyQuestion.id, 'YES')}
+                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer ${
+                    dailyQuestion.userVote === 'YES'
+                      ? 'bg-amber-500 text-black font-black'
+                      : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                  }`}
+                >
+                  YES ({dailyQuestion.votesYes})
+                </button>
+                <button
+                  onClick={() => onVoteQuestion(dailyQuestion.id, 'NO')}
+                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer ${
+                    dailyQuestion.userVote === 'NO'
+                      ? 'bg-amber-500 text-black font-black'
+                      : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                  }`}
+                >
+                  NO ({dailyQuestion.votesNo})
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
 
-      {/* 4. Stream & Debates Section */}
-      <div>
-        <div className="flex items-center justify-between mb-4 border-b border-neutral-800 pb-2 flex-wrap gap-2">
-          <div className="flex items-center gap-2">
+      {/* 4. Complete Unified Stream (For You, Debates, Takes, Polls, Tribes) */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between border-b border-neutral-800 pb-3 flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <button
-              onClick={() => setFeedFilter('FOR_YOU')}
-              className={`text-[10px] uppercase font-bold tracking-[0.2em] py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
-                feedFilter === 'FOR_YOU' ? 'text-amber-500 bg-neutral-900' : 'text-neutral-500 hover:text-neutral-300'
+              onClick={() => setFeedFilter('ALL')}
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'ALL' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
               }`}
             >
-              For You
+              <Compass className="w-3.5 h-3.5" />
+              <span>For You (Everything)</span>
             </button>
-            <button
-              onClick={() => setFeedFilter('DEBATES')}
-              className={`text-[10px] uppercase font-bold tracking-[0.2em] py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
-                feedFilter === 'DEBATES' ? 'text-amber-500 bg-neutral-900' : 'text-neutral-500 hover:text-neutral-300'
-              }`}
-            >
-              My Tribes ({user.followingCommunityIds?.length || 0})
-            </button>
+
             <button
               onClick={() => setFeedFilter('HOT_TAKES')}
-              className={`text-[10px] uppercase font-bold tracking-[0.2em] py-1 px-2.5 rounded-lg transition-colors cursor-pointer ${
-                feedFilter === 'HOT_TAKES' ? 'text-amber-500 bg-neutral-900' : 'text-neutral-500 hover:text-neutral-300'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'HOT_TAKES' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
               }`}
             >
-              Hot Takes
+              <Flame className="w-3.5 h-3.5" />
+              <span>Hot Takes ({hotTakes.length})</span>
+            </button>
+
+            <button
+              onClick={() => setFeedFilter('DEBATES')}
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'DEBATES' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
+              }`}
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>Debates ({debates.length})</span>
+            </button>
+
+            <button
+              onClick={() => setFeedFilter('POLLS')}
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'POLLS' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
+              }`}
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>Polls ({questions.length})</span>
+            </button>
+
+            <button
+              onClick={() => setFeedFilter('TRIBES')}
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'TRIBES' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>New Tribes ({communities.length})</span>
             </button>
           </div>
 
-          <button
-            onClick={onOpenCreate}
-            className="text-xs font-bold text-amber-500 hover:text-amber-400 font-mono cursor-pointer"
-          >
-            + Post Debate
-          </button>
+          <span className="text-[11px] font-mono text-neutral-500">
+            {filteredFeed.length} Latest Items
+          </span>
         </div>
 
-        {/* Hot Debates Minimal High-Contrast List */}
-        {(feedFilter === 'FOR_YOU' || feedFilter === 'DEBATES') && (
-          <div className="flex flex-col gap-3">
-            {(() => {
-              const displayedDebates = feedFilter === 'DEBATES'
-                ? debates.filter(d => user.followingCommunityIds?.includes(d.communityId))
-                : [...debates].sort((a, b) => {
-                    const aFollowed = user.followingCommunityIds?.includes(a.communityId) ? 1 : 0;
-                    const bFollowed = user.followingCommunityIds?.includes(b.communityId) ? 1 : 0;
-                    return bFollowed - aFollowed;
-                  });
-
-              if (displayedDebates.length === 0) {
-                return (
-                  <div className="p-8 bg-neutral-900/30 border border-dashed border-neutral-800 rounded-2xl text-center">
-                    <p className="text-sm text-neutral-400">No debates found for your selected tribes yet.</p>
-                    <button
-                      onClick={() => setActiveTab('communities')}
-                      className="mt-3 px-4 py-1.5 bg-amber-500 text-black rounded-lg text-xs font-bold font-mono uppercase hover:bg-amber-400 transition-colors cursor-pointer"
-                    >
-                      Explore & Join Tribes
-                    </button>
-                  </div>
-                );
-              }
-
-              return displayedDebates.map((deb) => {
+        {/* FEED STREAM - Chronological & Latest First */}
+        <div className="flex flex-col gap-4">
+          {filteredFeed.length === 0 ? (
+            <div className="p-12 bg-neutral-900/30 border border-dashed border-neutral-800 rounded-2xl text-center space-y-3">
+              <p className="text-sm text-neutral-400">No items found for this feed filter.</p>
+              <button
+                onClick={() => setFeedFilter('ALL')}
+                className="px-4 py-2 bg-amber-500 text-black rounded-full text-xs font-bold font-mono uppercase hover:bg-amber-400 transition-colors cursor-pointer"
+              >
+                Reset to For You Feed
+              </button>
+            </div>
+          ) : (
+            filteredFeed.map((item: any) => {
+              /* ---------------- A. DEBATE ITEM ---------------- */
+              if (item.feedItemType === 'DEBATE') {
+                const deb = item as Debate;
                 const total = deb.votesA + deb.votesB || 1;
                 const pctA = Math.round((deb.votesA / total) * 100);
                 const pctB = Math.round((deb.votesB / total) * 100);
-                const isMyTribe = user.followingCommunityIds?.includes(deb.communityId);
+                const isAuthor = deb.authorId === user?.id || deb.authorUsername === user?.username;
 
-              return (
-                <div
-                  key={deb.id}
-                  className="p-5 bg-neutral-900/40 border border-neutral-800/80 rounded-xl hover:bg-neutral-900/70 transition-all space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-4">
+                return (
+                  <div
+                    key={`deb_${deb.id}`}
+                    className="p-5 bg-neutral-900/50 border border-neutral-800/90 rounded-2xl hover:border-neutral-700 transition-all space-y-3 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between text-xs font-mono">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase flex items-center gap-1">
+                          <Scale className="w-3 h-3" /> DEBATE
+                        </span>
+                        <span className="text-neutral-400 font-bold uppercase">{deb.communityName}</span>
+                        <span className="text-neutral-600">•</span>
+                        <span className="text-neutral-400">@{deb.authorUsername}</span>
+                      </div>
+                      <span className="text-[10px] text-neutral-500">
+                        {new Date(deb.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+
                     <div
                       onClick={() => onSelectDebate(deb.id)}
-                      className="cursor-pointer group flex-1"
+                      className="cursor-pointer group"
                     >
-                      <span className="text-[10px] text-amber-400 font-bold uppercase mb-1 block tracking-wider font-mono">
-                        {deb.communityName}
-                      </span>
-                      <h4 className="text-base font-bold text-neutral-100 group-hover:text-amber-400 transition-colors">
+                      <h4 className="text-base sm:text-lg font-bold text-neutral-100 group-hover:text-amber-400 transition-colors">
                         {deb.title}
                       </h4>
                       {deb.imageUrl && (
@@ -309,142 +386,308 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-80 object-contain" />
                         </div>
                       )}
-                      <p className="text-xs text-neutral-400 mt-1 line-clamp-2">
+                      <p className="text-xs text-neutral-400 mt-1 leading-relaxed line-clamp-2">
                         {deb.description}
                       </p>
                     </div>
 
-                    <div className="text-right shrink-0 font-mono">
-                      <div className="text-lg font-black text-white leading-none">
-                        {(deb.totalVotes / 1000 >= 1 ? `${(deb.totalVotes / 1000).toFixed(1)}k` : deb.totalVotes)}
+                    {/* Progress Bar */}
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] font-mono font-bold text-neutral-300">
+                        <span className="text-amber-400">{deb.sideA}: {pctA}% ({deb.votesA})</span>
+                        <span className="text-neutral-400">{deb.sideB}: {pctB}% ({deb.votesB})</span>
                       </div>
-                      <div className="text-[10px] uppercase text-neutral-500 mt-1">Votes</div>
+                      <div className="h-2 w-full bg-neutral-950 rounded-full flex overflow-hidden border border-neutral-800">
+                        <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctA}%` }} />
+                        <div className="h-full bg-neutral-700 transition-all duration-500" style={{ width: `${pctB}%` }} />
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex items-center justify-between pt-1 text-xs">
+                      {isAuthor ? (
+                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                          ✍️ Your Debate
+                        </div>
+                      ) : (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => onVoteDebate(deb.id, 'A')}
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                              deb.userVote === 'A'
+                                ? 'bg-amber-500 text-black'
+                                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                            }`}
+                          >
+                            Vote {deb.sideA}
+                          </button>
+                          <button
+                            onClick={() => onVoteDebate(deb.id, 'B')}
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                              deb.userVote === 'B'
+                                ? 'bg-amber-500 text-black'
+                                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                            }`}
+                          >
+                            Vote {deb.sideB}
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-3 text-neutral-500 font-mono text-xs">
+                        <button
+                          onClick={() => onSelectDebate(deb.id)}
+                          className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>{deb.commentsCount} Arena Args</span>
+                        </button>
+                        <button
+                          onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
+                          className="hover:text-white transition-colors cursor-pointer"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
+                );
+              }
 
-                  {/* Vote Bars */}
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] font-mono font-bold text-neutral-400">
-                      <span className="text-neutral-200">{deb.sideA}: {pctA}%</span>
-                      <span className="text-neutral-200">{deb.sideB}: {pctB}%</span>
-                    </div>
-                    <div className="h-2 w-full bg-neutral-950 rounded-full flex overflow-hidden border border-neutral-800">
-                      <div className="h-full bg-amber-500" style={{ width: `${pctA}%` }} />
-                      <div className="h-full bg-neutral-700" style={{ width: `${pctB}%` }} />
-                    </div>
-                  </div>
+              /* ---------------- B. HOT TAKE ITEM ---------------- */
+              if (item.feedItemType === 'HOT_TAKE') {
+                const take = item as HotTake;
+                const isAuthor = take.authorId === user?.id || take.authorUsername === user?.username;
 
-                  {/* Actions */}
-                  <div className="flex items-center justify-between pt-1 text-xs">
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => onVoteDebate(deb.id, 'A')}
-                        className={`px-3 py-1 rounded-md text-[11px] font-mono font-bold transition-colors cursor-pointer ${
-                          deb.userVote === 'A'
-                            ? 'bg-amber-500 text-black'
-                            : 'bg-neutral-900 border border-neutral-800 text-neutral-300 hover:border-amber-500'
-                        }`}
-                      >
-                        {deb.sideA}
-                      </button>
-                      <button
-                        onClick={() => onVoteDebate(deb.id, 'B')}
-                        className={`px-3 py-1 rounded-md text-[11px] font-mono font-bold transition-colors cursor-pointer ${
-                          deb.userVote === 'B'
-                            ? 'bg-amber-500 text-black'
-                            : 'bg-neutral-900 border border-neutral-800 text-neutral-300 hover:border-amber-500'
-                        }`}
-                      >
-                        {deb.sideB}
-                      </button>
+                return (
+                  <div
+                    key={`take_${take.id}`}
+                    className="p-5 bg-neutral-900/50 border border-neutral-800/90 rounded-2xl hover:border-neutral-700 transition-all space-y-3 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between text-xs font-mono">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-500/10 text-orange-400 border border-orange-500/20 uppercase flex items-center gap-1">
+                          <Flame className="w-3 h-3 text-orange-400" /> HOT TAKE
+                        </span>
+                        <img
+                          src={take.authorAvatar}
+                          alt={take.authorUsername}
+                          className="w-5 h-5 rounded-full object-cover border border-neutral-700"
+                        />
+                        <span className="font-bold text-white">@{take.authorUsername}</span>
+                        <span className="text-[10px] text-amber-500">LVL {take.authorLevel}</span>
+                      </div>
+                      <span className="text-[10px] uppercase text-neutral-500 font-mono">
+                        #{take.topic}
+                      </span>
                     </div>
 
-                    <div className="flex items-center gap-3 text-neutral-500">
+                    <p className="text-base font-semibold text-neutral-100 leading-snug">
+                      "{take.content}"
+                    </p>
+
+                    {take.imageUrl && (
+                      <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                        <img src={take.imageUrl} alt="Attachment" className="w-full max-h-80 object-contain" />
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-2 border-t border-neutral-800/80">
+                      {isAuthor ? (
+                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                          ✍️ Your Hot Take ({take.reactions.agree} Agree • {take.reactions.disagree} Disagree)
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => onReactHotTake(take.id, 'AGREE')}
+                            className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                              take.userReaction === 'AGREE'
+                                ? 'bg-amber-500 text-black'
+                                : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                            }`}
+                          >
+                            🔥 AGREE ({take.reactions.agree})
+                          </button>
+                          <button
+                            onClick={() => onReactHotTake(take.id, 'MAYBE')}
+                            className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                              take.userReaction === 'MAYBE'
+                                ? 'bg-amber-500 text-black'
+                                : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                            }`}
+                          >
+                            🤔 MAYBE ({take.reactions.maybe})
+                          </button>
+                          <button
+                            onClick={() => onReactHotTake(take.id, 'DISAGREE')}
+                            className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                              take.userReaction === 'DISAGREE'
+                                ? 'bg-amber-500 text-black'
+                                : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                            }`}
+                          >
+                            💀 DISAGREE ({take.reactions.disagree})
+                          </button>
+                        </div>
+                      )}
+
                       <button
-                        onClick={() => onSelectDebate(deb.id)}
-                        className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer font-mono text-[11px]"
-                      >
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        <span>{deb.commentsCount} Arguments</span>
-                      </button>
-                      <button
-                        onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
-                        className="hover:text-white transition-colors cursor-pointer"
+                        onClick={() => onOpenShare(take.content, `Hot Take by @${take.authorUsername}`, 'DEBATE', { votesA: take.reactions.agree, votesB: take.reactions.disagree, sideA: 'AGREE', sideB: 'DISAGREE' })}
+                        className="text-neutral-500 hover:text-white transition-colors cursor-pointer p-1"
                       >
                         <Share2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                </div>
-              );
-            });
-          })()}
-        </div>
-      )}
+                );
+              }
 
-        {/* Hot Takes Stream */}
-        {feedFilter === 'HOT_TAKES' && (
-          <div className="flex flex-col gap-3">
-            {hotTakes.map((take) => (
-              <div
-                key={take.id}
-                className="p-5 bg-neutral-900/40 border border-neutral-800/80 rounded-xl space-y-3"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <img
-                      src={take.authorAvatar}
-                      alt={take.authorUsername}
-                      className="w-7 h-7 rounded-full object-cover border border-neutral-700"
-                    />
-                    <span className="font-bold text-white">@{take.authorUsername}</span>
-                    <span className="text-[10px] text-amber-500 font-mono">LVL {take.authorLevel}</span>
+              /* ---------------- C. QUESTION / POLL ITEM ---------------- */
+              if (item.feedItemType === 'QUESTION') {
+                const q = item as Question;
+                const totalQ = q.votesYes + q.votesNo || 1;
+                const pctYes = Math.round((q.votesYes / totalQ) * 100);
+                const pctNo = Math.round((q.votesNo / totalQ) * 100);
+                const isAuthor = q.authorId === user?.id || q.authorUsername === user?.username;
+
+                return (
+                  <div
+                    key={`q_${q.id}`}
+                    className="p-5 bg-neutral-900/50 border border-neutral-800/90 rounded-2xl hover:border-neutral-700 transition-all space-y-3 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between text-xs font-mono">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 uppercase flex items-center gap-1">
+                          <HelpCircle className="w-3 h-3 text-cyan-400" /> POLL
+                        </span>
+                        <span className="text-neutral-400 font-bold uppercase">{q.communityName}</span>
+                        <span className="text-neutral-600">•</span>
+                        <span className="text-neutral-400">@{q.authorUsername}</span>
+                      </div>
+                      <span className="text-[10px] text-neutral-500">
+                        {q.totalVotes.toLocaleString()} Votes
+                      </span>
+                    </div>
+
+                    <h4 className="text-base sm:text-lg font-bold text-neutral-100">
+                      {q.title}
+                    </h4>
+
+                    {q.imageUrl && (
+                      <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                        <img src={q.imageUrl} alt="Poll Attachment" className="w-full max-h-80 object-contain" />
+                      </div>
+                    )}
+
+                    {/* Poll Meter */}
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] font-mono font-bold text-neutral-300">
+                        <span className="text-amber-400">YES: {pctYes}% ({q.votesYes})</span>
+                        <span className="text-neutral-400">NO: {pctNo}% ({q.votesNo})</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-neutral-950 flex overflow-hidden border border-neutral-800">
+                        <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctYes}%` }} />
+                        <div className="h-full bg-neutral-700 transition-all duration-500" style={{ width: `${pctNo}%` }} />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      {isAuthor ? (
+                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                          ✍️ Your Poll ({q.votesYes} YES • {q.votesNo} NO)
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
+                          <button
+                            onClick={() => onVoteQuestion(q.id, 'YES')}
+                            className={`py-1.5 px-4 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                              q.userVote === 'YES'
+                                ? 'bg-amber-500 text-black'
+                                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                            }`}
+                          >
+                            YES ({q.votesYes})
+                          </button>
+                          <button
+                            onClick={() => onVoteQuestion(q.id, 'NO')}
+                            className={`py-1.5 px-4 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                              q.userVote === 'NO'
+                                ? 'bg-amber-500 text-black'
+                                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                            }`}
+                          >
+                            NO ({q.votesNo})
+                          </button>
+                        </div>
+                      )}
+
+                      <button
+                        onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'DEBATE', { votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
+                        className="text-neutral-500 hover:text-white transition-colors cursor-pointer p-1"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <span className="text-[10px] uppercase font-mono text-neutral-500">
-                    #{take.topic}
-                  </span>
-                </div>
+                );
+              }
 
-                <p className="text-sm font-semibold text-neutral-200">
-                  "{take.content}"
-                </p>
+              /* ---------------- D. TRIBE SPOTLIGHT ITEM ---------------- */
+              if (item.feedItemType === 'TRIBE') {
+                const comm = item as Community;
+                const isJoined = user.followingCommunityIds?.includes(comm.id);
 
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    onClick={() => onReactHotTake(take.id, 'AGREE')}
-                    className={`px-3 py-1 rounded-md text-xs font-mono font-bold transition-colors cursor-pointer ${
-                      take.userReaction === 'AGREE'
-                        ? 'bg-amber-500 text-black'
-                        : 'bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white'
-                    }`}
+                return (
+                  <div
+                    key={`comm_${comm.id}`}
+                    className="p-5 bg-gradient-to-r from-neutral-900/70 to-neutral-950 border border-neutral-800/90 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm"
                   >
-                    🔥 AGREE ({take.reactions.agree})
-                  </button>
-                  <button
-                    onClick={() => onReactHotTake(take.id, 'MAYBE')}
-                    className={`px-3 py-1 rounded-md text-xs font-mono font-bold transition-colors cursor-pointer ${
-                      take.userReaction === 'MAYBE'
-                        ? 'bg-amber-500 text-black'
-                        : 'bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    🤔 MAYBE ({take.reactions.maybe})
-                  </button>
-                  <button
-                    onClick={() => onReactHotTake(take.id, 'DISAGREE')}
-                    className={`px-3 py-1 rounded-md text-xs font-mono font-bold transition-colors cursor-pointer ${
-                      take.userReaction === 'DISAGREE'
-                        ? 'bg-amber-500 text-black'
-                        : 'bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    💀 DISAGREE ({take.reactions.disagree})
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-2xl">
+                        {comm.icon || '⚔️'}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 uppercase font-mono">
+                            TRIBE
+                          </span>
+                          <h4 className="text-base font-bold text-white">{comm.name}</h4>
+                        </div>
+                        <p className="text-xs text-neutral-400 mt-1 max-w-md line-clamp-1">
+                          {comm.description}
+                        </p>
+                        <span className="text-[10px] font-mono text-neutral-500 mt-1 block">
+                          {(comm.memberCount || 0).toLocaleString()} Freaks Active
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => onToggleJoinCommunity && onToggleJoinCommunity(comm.id)}
+                      className={`px-5 py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                        isJoined
+                          ? 'bg-neutral-800 text-neutral-300 border border-neutral-700 hover:border-red-500 hover:text-red-400'
+                          : 'bg-white text-black hover:bg-amber-500 shadow'
+                      }`}
+                    >
+                      {isJoined ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Joined</span>
+                        </>
+                      ) : (
+                        <span>Join Tribe</span>
+                      )}
+                    </button>
+                  </div>
+                );
+              }
+
+              return null;
+            })
+          )}
+        </div>
       </div>
     </div>
   );

@@ -8,25 +8,65 @@ import {
   Lock,
   Camera,
   Upload,
+  Grid,
+  List,
+  Bookmark,
+  Heart,
+  MessageSquare,
 } from 'lucide-react';
 
 interface ProfileViewProps {
   user: User;
   onUpdateProfile: (data: Partial<User>) => Promise<void>;
   onOpenShare: (title: string, subtitle: string, type: 'PROFILE', data: any) => void;
+  debates?: any[];
+  hotTakes?: any[];
+  onSelectDebate?: (id: string) => void;
+  onReactHotTake?: (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
   onUpdateProfile,
   onOpenShare,
+  debates = [],
+  hotTakes = [],
+  onSelectDebate,
+  onReactHotTake,
 }) => {
+  const [activeSubTab, setActiveSubTab] = useState<'POSTS' | 'SAVED' | 'BADGES'>('POSTS');
+  const [postViewMode, setPostViewMode] = useState<'GRID' | 'FEED'>('GRID');
+  const [usernameInput, setUsernameInput] = useState(user.username || '');
   const [editing, setEditing] = useState(false);
   const [bio, setBio] = useState(user.bio || '');
   const [title, setTitle] = useState(user.title);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [selectedPostModal, setSelectedPostModal] = useState<any | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Calculate 3-month (90 days) cooldown
+  const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+  const lastChangedMs = user.usernameChangedAt ? new Date(user.usernameChangedAt).getTime() : 0;
+  const isUsernameLocked = lastChangedMs > 0 && (Date.now() - lastChangedMs) < ninetyDaysMs;
+  const daysUntilUsernameChange = isUsernameLocked
+    ? Math.ceil((ninetyDaysMs - (Date.now() - lastChangedMs)) / (24 * 60 * 60 * 1000))
+    : 0;
+
+  // Filter posts authored by this user
+  const myDebates = debates.filter((d: any) => d.authorId === user.id || d.authorUsername === user.username);
+  const myHotTakes = hotTakes.filter((h: any) => h.authorId === user.id || h.authorUsername === user.username);
+  const allMyPosts = [
+    ...myDebates.map(d => ({ ...d, postType: 'DEBATE' })),
+    ...myHotTakes.map(h => ({ ...h, postType: 'HOT_TAKE' })),
+  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  // Filter saved / bookmarked posts
+  const bookmarkedIds = user.bookmarkedIds || [];
+  const mySavedPosts = [
+    ...debates.filter(d => bookmarkedIds.includes(d.id)).map(d => ({ ...d, postType: 'DEBATE' })),
+    ...hotTakes.filter(h => bookmarkedIds.includes(h.id)).map(h => ({ ...h, postType: 'HOT_TAKE' })),
+  ];
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -63,7 +103,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     e.preventDefault();
     setSaving(true);
     try {
-      await onUpdateProfile({ bio, title });
+      const payload: Partial<User> = { bio, title };
+      if (usernameInput && usernameInput.trim() !== user.username) {
+        payload.username = usernameInput.trim().toLowerCase();
+      }
+      await onUpdateProfile(payload);
       setEditing(false);
     } catch (e) {
       console.error(e);
@@ -178,7 +222,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {/* METRICS ROW */}
-        <div className={`grid gap-3 pt-2 ${(user.stats?.debatesWon || 0) > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
+            <span className="text-[10px] font-mono uppercase text-neutral-500 block">POSTS</span>
+            <span className="text-lg font-black text-white font-mono">{allMyPosts.length}</span>
+          </div>
           <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
             <span className="text-[10px] font-mono uppercase text-neutral-500 block">GLOBAL RANK</span>
             <span className="text-lg font-black text-white font-mono">#{user.globalRank || 1}</span>
@@ -191,80 +239,479 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="text-[10px] font-mono uppercase text-neutral-400 block">STREAK</span>
             <span className="text-lg font-black text-white font-mono">{user.streakDays || 1} Days</span>
           </div>
-          {(user.stats?.debatesWon || 0) > 0 && (
-            <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-              <span className="text-[10px] font-mono uppercase text-neutral-400 block">BATTLES WON</span>
-              <span className="text-lg font-black text-white font-mono">{user.stats?.debatesWon} Wins</span>
+        </div>
+      </div>
+
+      {/* INSTAGRAM-STYLE PROFILE NAVIGATION TABS */}
+      <div className="flex items-center justify-between border-b border-neutral-800 pb-px">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setActiveSubTab('POSTS')}
+            className={`flex items-center gap-2 px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
+              activeSubTab === 'POSTS'
+                ? 'border-amber-500 text-amber-400 bg-amber-500/5'
+                : 'border-transparent text-neutral-400 hover:text-white'
+            }`}
+          >
+            <Grid className="w-4 h-4" />
+            <span>My Posts ({allMyPosts.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('SAVED')}
+            className={`flex items-center gap-2 px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
+              activeSubTab === 'SAVED'
+                ? 'border-amber-500 text-amber-400 bg-amber-500/5'
+                : 'border-transparent text-neutral-400 hover:text-white'
+            }`}
+          >
+            <Bookmark className="w-4 h-4" />
+            <span>Saved ({mySavedPosts.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('BADGES')}
+            className={`flex items-center gap-2 px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
+              activeSubTab === 'BADGES'
+                ? 'border-amber-500 text-amber-400 bg-amber-500/5'
+                : 'border-transparent text-neutral-400 hover:text-white'
+            }`}
+          >
+            <Trophy className="w-4 h-4" />
+            <span>Trophy Case ({(user.achievements || []).length})</span>
+          </button>
+        </div>
+
+        {activeSubTab === 'POSTS' && (
+          <div className="hidden sm:flex items-center gap-1 bg-neutral-900 border border-neutral-800 p-1 rounded-xl">
+            <button
+              onClick={() => setPostViewMode('GRID')}
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                postViewMode === 'GRID' ? 'bg-neutral-800 text-amber-400' : 'text-neutral-500 hover:text-neutral-300'
+              }`}
+              title="Grid View"
+            >
+              <Grid className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setPostViewMode('FEED')}
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                postViewMode === 'FEED' ? 'bg-neutral-800 text-amber-400' : 'text-neutral-500 hover:text-neutral-300'
+              }`}
+              title="Feed View"
+            >
+              <List className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* MY POSTS TAB CONTENT */}
+      {activeSubTab === 'POSTS' && (
+        <div>
+          {allMyPosts.length === 0 ? (
+            <div className="text-center py-16 px-4 rounded-2xl bg-neutral-900/40 border border-dashed border-neutral-800 space-y-3">
+              <div className="w-12 h-12 rounded-full bg-neutral-950 border border-neutral-800 flex items-center justify-center mx-auto text-xl text-neutral-500">
+                ✍️
+              </div>
+              <h3 className="text-sm font-bold text-neutral-300 font-mono uppercase">No Posts Published Yet</h3>
+              <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                Create hot takes or publish high-conviction debates to showcase them directly on your profile.
+              </p>
+            </div>
+          ) : postViewMode === 'GRID' ? (
+            /* INSTAGRAM 3-COLUMN GRID */
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+              {allMyPosts.map((post: any) => {
+                const totalVotes = post.postType === 'DEBATE'
+                  ? (post.totalVotes || 0)
+                  : ((post.reactions?.agree || 0) + (post.reactions?.maybe || 0) + (post.reactions?.disagree || 0));
+                const commentsCount = post.commentsCount || 0;
+
+                return (
+                  <div
+                    key={post.id}
+                    onClick={() => {
+                      if (post.postType === 'DEBATE' && onSelectDebate) {
+                        onSelectDebate(post.id);
+                      } else {
+                        setSelectedPostModal(post);
+                      }
+                    }}
+                    className="group relative aspect-square rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-800 hover:border-amber-500/60 transition-all cursor-pointer shadow-sm"
+                  >
+                    {post.imageUrl ? (
+                      <img
+                        src={post.imageUrl}
+                        alt={post.title || post.topic}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-neutral-900 to-neutral-950">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-neutral-800 text-amber-400">
+                            {post.postType === 'DEBATE' ? '⚖️ DEBATE' : '🔥 TAKE'}
+                          </span>
+                          <span className="text-[10px] text-neutral-500 font-mono">
+                            {new Date(post.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm font-bold text-neutral-200 line-clamp-3 leading-snug">
+                          {post.title || post.content}
+                        </p>
+                        <div className="text-[10px] font-mono text-neutral-500">
+                          {post.category || post.topic || 'General'}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Instagram Hover Overlay with Heart / Votes and Comments */}
+                    <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-6 text-white font-mono font-bold text-sm backdrop-blur-[2px]">
+                      <div className="flex items-center gap-1.5 text-amber-400">
+                        <Heart className="w-5 h-5 fill-amber-400" />
+                        <span>{totalVotes}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-neutral-300">
+                        <MessageSquare className="w-5 h-5 fill-neutral-300" />
+                        <span>{commentsCount}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            /* FEED VIEW */
+            <div className="space-y-4 max-w-2xl mx-auto">
+              {allMyPosts.map((post: any) => (
+                <div key={post.id} className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+                        alt={user.username}
+                        className="w-10 h-10 rounded-full border border-amber-500 object-cover"
+                      />
+                      <div>
+                        <h4 className="text-sm font-bold text-white">@{user.username}</h4>
+                        <span className="text-[11px] font-mono text-neutral-500">
+                          {post.category || post.topic} • {new Date(post.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-neutral-950 text-amber-400 border border-neutral-800 uppercase">
+                      {post.postType}
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-neutral-200 leading-relaxed font-medium">
+                    {post.title || post.content}
+                  </p>
+
+                  {post.imageUrl && (
+                    <img
+                      src={post.imageUrl}
+                      alt="Post attachment"
+                      className="w-full max-h-80 object-cover rounded-xl border border-neutral-800"
+                    />
+                  )}
+
+                  <div className="flex items-center justify-between pt-2 border-t border-neutral-800 text-xs font-mono text-neutral-400">
+                    <div className="flex items-center gap-4">
+                      <span className="flex items-center gap-1 text-amber-400">
+                        <Heart className="w-4 h-4" />
+                        {post.postType === 'DEBATE' ? `${post.totalVotes || 0} Votes` : `${(post.reactions?.agree || 0) + (post.reactions?.maybe || 0) + (post.reactions?.disagree || 0)} Reactions`}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MessageSquare className="w-4 h-4" />
+                        {post.commentsCount || 0} Comments
+                      </span>
+                    </div>
+
+                    {post.postType === 'DEBATE' && onSelectDebate && (
+                      <button
+                        onClick={() => onSelectDebate(post.id)}
+                        className="text-amber-400 hover:underline font-bold"
+                      >
+                        View Arena →
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      {/* ACHIEVEMENTS & TROPHY CASE */}
-      <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-amber-400" />
-            <h3 className="text-base font-bold text-white font-mono uppercase">TROPHY CASE & BADGES</h3>
-          </div>
-          <span className="text-xs font-mono text-neutral-400">
-            {user.achievements.length} Badges Unlocked
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          {user.achievements.map((ach: any) => (
-            <div
-              key={ach.id || ach}
-              className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center text-xl">
-                  {ach.icon}
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-white leading-none">{ach.title}</h4>
-                  <span className="text-[10px] font-mono text-amber-400 mt-1 inline-block">
-                    +{ach.rewardFp} FP Earned
-                  </span>
-                </div>
-              </div>
-              <p className="text-[11px] text-neutral-400 leading-relaxed">
-                {ach.description}
+      {/* SAVED / BOOKMARKS TAB */}
+      {activeSubTab === 'SAVED' && (
+        <div>
+          {mySavedPosts.length === 0 ? (
+            <div className="text-center py-16 px-4 rounded-2xl bg-neutral-900/40 border border-dashed border-neutral-800 space-y-3">
+              <Bookmark className="w-10 h-10 text-neutral-600 mx-auto" />
+              <h3 className="text-sm font-bold text-neutral-300 font-mono uppercase">No Saved Posts</h3>
+              <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                Bookmark debates, takes, and questions across FeelFreak to access them instantly from your profile.
               </p>
             </div>
-          ))}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {mySavedPosts.map((post: any) => (
+                <div
+                  key={post.id}
+                  onClick={() => post.postType === 'DEBATE' && onSelectDebate ? onSelectDebate(post.id) : setSelectedPostModal(post)}
+                  className="p-5 rounded-2xl bg-neutral-900 border border-neutral-800 hover:border-amber-500/50 transition-all cursor-pointer space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono text-amber-400 uppercase font-bold px-2 py-0.5 rounded bg-neutral-950 border border-neutral-800">
+                      {post.postType}
+                    </span>
+                    <span className="text-xs text-neutral-500 font-mono">@{post.authorUsername}</span>
+                  </div>
+                  <h4 className="text-sm font-bold text-white line-clamp-2">
+                    {post.title || post.content}
+                  </h4>
+                  <div className="flex items-center justify-between text-xs font-mono text-neutral-400 pt-2 border-t border-neutral-800">
+                    <span>{post.category || post.topic}</span>
+                    <span className="text-amber-400 font-bold">Open Post →</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
-          {/* Locked Badge */}
-          <div className="p-4 rounded-xl bg-neutral-950/40 border border-neutral-800/60 space-y-2 opacity-50">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-neutral-900 flex items-center justify-center text-neutral-600">
-                <Lock className="w-4 h-4" />
+      {/* ACHIEVEMENTS & TROPHY CASE */}
+      {activeSubTab === 'BADGES' && (
+        <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
+                <Trophy className="w-4 h-4 text-amber-400" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-neutral-400">Tribe Sovereign</h4>
-                <span className="text-[10px] font-mono text-neutral-600 mt-1 inline-block">
-                  Unlock at Level 20
-                </span>
+                <h3 className="text-base font-bold text-white font-mono uppercase tracking-tight">TROPHY CASE & BADGES</h3>
+                <p className="text-[11px] text-neutral-400">Complete challenges, win debates and rank up to collect badges.</p>
               </div>
             </div>
-            <p className="text-[11px] text-neutral-500 leading-relaxed">
-              Found and govern a tribe of 500+ active debating freaks.
-            </p>
+            <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
+              {(user.achievements || []).length} Unlocked
+            </span>
+          </div>
+
+          {(() => {
+            const ALL_CATALOGUE = [
+              {
+                id: 'early_freak',
+                name: 'Early Freak',
+                title: 'Early Freak',
+                description: 'Joined the platform during the Genesis phase.',
+                icon: '🏆',
+                rarity: 'COMMON',
+                rewardFp: 100,
+              },
+              {
+                id: 'ach_first_vote',
+                name: 'First Vote Cast',
+                title: 'First Vote Cast',
+                description: 'Participated and voted in your first community debate or daily poll.',
+                icon: '🗳️',
+                rarity: 'COMMON',
+                rewardFp: 50,
+              },
+              {
+                id: 'debate_beast',
+                name: 'Debate Beast',
+                title: 'Debate Beast',
+                description: 'Won 5 structured community debates with top steelmanned arguments.',
+                icon: '⚔️',
+                rarity: 'EPIC',
+                rewardFp: 400,
+              },
+              {
+                id: 'thought_leader',
+                name: 'Thought Leader',
+                title: 'Thought Leader',
+                description: 'Authored an argument that reached 100+ community upvotes.',
+                icon: '💡',
+                rarity: 'RARE',
+                rewardFp: 250,
+              },
+              {
+                id: 'streak_30',
+                name: '30-Day Streak',
+                title: '30-Day Streak',
+                description: 'Maintained an unbroken 30-day active streak in FeelFreak.',
+                icon: '🔥',
+                rarity: 'LEGENDARY',
+                rewardFp: 1000,
+              },
+              {
+                id: 'tribe_sovereign',
+                name: 'Tribe Sovereign',
+                title: 'Tribe Sovereign',
+                description: 'Found and govern a tribe of 500+ active debating freaks.',
+                icon: '👑',
+                rarity: 'LEGENDARY',
+                rewardFp: 1500,
+              },
+            ];
+
+            const userAchIds: string[] = (user.achievements || []).map((a: any) => typeof a === 'string' ? a : (a.id || a.name));
+
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {ALL_CATALOGUE.map((badge) => {
+                  const isUnlocked = userAchIds.includes(badge.id) || userAchIds.includes(badge.name);
+
+                  return (
+                    <div
+                      key={badge.id}
+                      className={`p-4 rounded-xl border transition-all relative overflow-hidden flex flex-col justify-between ${
+                        isUnlocked
+                          ? 'bg-neutral-950/90 border-amber-500/30 hover:border-amber-500 shadow-md shadow-amber-500/5'
+                          : 'bg-neutral-950/40 border-neutral-800/60 opacity-60'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-3 mb-2.5">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl border ${
+                              isUnlocked
+                                ? 'bg-amber-500/10 border-amber-500/30 shadow-inner'
+                                : 'bg-neutral-900 border-neutral-800 text-neutral-600'
+                            }`}>
+                              {isUnlocked ? badge.icon : <Lock className="w-5 h-5 text-neutral-600" />}
+                            </div>
+                            <div>
+                              <h4 className={`text-xs font-bold leading-tight ${isUnlocked ? 'text-white' : 'text-neutral-400'}`}>
+                                {badge.title}
+                              </h4>
+                              <span className={`text-[10px] font-mono mt-0.5 inline-block ${isUnlocked ? 'text-amber-400 font-semibold' : 'text-neutral-600'}`}>
+                                +{badge.rewardFp} FP {isUnlocked ? 'Earned' : 'Reward'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-bold uppercase ${
+                            badge.rarity === 'LEGENDARY'
+                              ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                              : badge.rarity === 'EPIC'
+                              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                              : badge.rarity === 'RARE'
+                              ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
+                              : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
+                          }`}>
+                            {badge.rarity}
+                          </span>
+                        </div>
+
+                        <p className="text-[11px] text-neutral-400 leading-relaxed">
+                          {badge.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-3 pt-2.5 border-t border-neutral-900 flex items-center justify-between text-[10px] font-mono">
+                        <span className={isUnlocked ? 'text-emerald-400 font-bold' : 'text-neutral-600'}>
+                          {isUnlocked ? '✓ UNLOCKED' : '🔒 LOCKED'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* POST DETAIL MODAL */}
+      {selectedPostModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#0A0A0A] border border-neutral-800 rounded-2xl w-full max-w-lg p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+              <span className="text-xs font-mono font-bold text-amber-400 uppercase">
+                {selectedPostModal.postType} DETAILS
+              </span>
+              <button onClick={() => setSelectedPostModal(null)} className="text-neutral-400 hover:text-white cursor-pointer">✕</button>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-white">
+                {selectedPostModal.title || selectedPostModal.topic}
+              </h3>
+              <p className="text-sm text-neutral-300 leading-relaxed">
+                {selectedPostModal.content || selectedPostModal.description}
+              </p>
+              {selectedPostModal.imageUrl && (
+                <img
+                  src={selectedPostModal.imageUrl}
+                  alt="Attachment"
+                  className="w-full rounded-xl border border-neutral-800 object-cover max-h-72"
+                />
+              )}
+            </div>
+
+            <div className="pt-3 border-t border-neutral-800 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedPostModal(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-neutral-800 text-neutral-300 hover:bg-neutral-700 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* EDIT PROFILE MODAL */}
       {editing && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div className="bg-[#0A0A0A] border border-neutral-800 rounded-2xl w-full max-w-md p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
-              <h3 className="text-sm font-bold text-white font-mono uppercase">CUSTOMIZE PROFILE</h3>
-              <button onClick={() => setEditing(false)} className="text-neutral-400 hover:text-white">✕</button>
+              <h3 className="text-sm font-bold text-white font-mono uppercase">EDIT PROFILE</h3>
+              <button onClick={() => setEditing(false)} className="text-neutral-400 hover:text-white cursor-pointer">✕</button>
             </div>
 
             <form onSubmit={handleSave} className="space-y-3">
+              {/* Username with 3-month cooldown restriction */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-neutral-400 font-mono uppercase">
+                    USERNAME (@)
+                  </label>
+                  <span className="text-[10px] font-mono text-amber-500">
+                    Once in 3 months
+                  </span>
+                </div>
+                <div className="relative">
+                  <span className="absolute left-3 top-2 text-xs font-mono text-neutral-500">@</span>
+                  <input
+                    type="text"
+                    value={usernameInput}
+                    disabled={isUsernameLocked}
+                    onChange={(e) => setUsernameInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                    className={`w-full bg-neutral-950 border rounded-xl pl-7 pr-3 py-2 text-xs text-white ${
+                      isUsernameLocked
+                        ? 'border-neutral-800/60 opacity-60 cursor-not-allowed text-neutral-400'
+                        : 'border-neutral-800 focus:border-amber-500'
+                    }`}
+                  />
+                </div>
+                {isUsernameLocked ? (
+                  <p className="text-[10px] text-amber-500/90 font-mono mt-1">
+                    🔒 Username changed recently. Available in {daysUntilUsernameChange} days.
+                  </p>
+                ) : (
+                  <p className="text-[10px] text-neutral-500 font-mono mt-1">
+                    Changing your username will lock it for the next 90 days (3 months).
+                  </p>
+                )}
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-neutral-400 mb-1 font-mono uppercase">
                   CUSTOM TITLE
@@ -273,7 +720,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white focus:border-amber-500"
                 />
               </div>
 
@@ -285,7 +732,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   rows={3}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white focus:border-amber-500"
                 />
               </div>
 
@@ -293,14 +740,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-400"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-400 hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-full bg-white text-black hover:bg-amber-500 text-xs font-black uppercase font-mono"
+                  className="px-5 py-2 rounded-full bg-white text-black hover:bg-amber-500 text-xs font-black uppercase font-mono cursor-pointer disabled:opacity-50"
                 >
                   {saving ? 'SAVING...' : 'SAVE CHANGES'}
                 </button>

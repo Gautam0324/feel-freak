@@ -35,6 +35,9 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
       setLoading(true);
       const res = await api.getDebateById(debateId);
       setData(res);
+      if (res?.debate?.userVote) {
+        setArgSide(res.debate.userVote === 'A' ? 'PRO' : 'CON');
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -46,12 +49,21 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
     loadDetail();
   }, [debateId]);
 
+  // Keep argSide in sync whenever userVote updates
+  useEffect(() => {
+    if (data?.debate?.userVote) {
+      setArgSide(data.debate.userVote === 'A' ? 'PRO' : 'CON');
+    }
+  }, [data?.debate?.userVote]);
+
   const handleAddArgument = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!argContent.trim()) return;
+    if (!data?.debate?.userVote) return;
     setSubmitting(true);
     try {
-      const res = await api.addArgument(debateId, argSide, argContent);
+      const activeSide = data.debate.userVote === 'A' ? 'PRO' : 'CON';
+      const res = await api.addArgument(debateId, activeSide, argContent);
       setData(prev => {
         if (!prev) return prev;
         return {
@@ -154,34 +166,80 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
         </div>
 
         {/* Voting Action Buttons */}
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <button
-            onClick={() => {
-              onVoteDebate(debate.id, 'A');
-              setData(prev => prev ? { ...prev, debate: { ...prev.debate, userVote: 'A', votesA: prev.debate.votesA + 1 } } : prev);
-            }}
-            className={`py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
-              debate.userVote === 'A'
-                ? 'bg-amber-500 text-black'
-                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
-            }`}
-          >
-            Vote {debate.sideA}
-          </button>
-          <button
-            onClick={() => {
-              onVoteDebate(debate.id, 'B');
-              setData(prev => prev ? { ...prev, debate: { ...prev.debate, userVote: 'B', votesB: prev.debate.votesB + 1 } } : prev);
-            }}
-            className={`py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
-              debate.userVote === 'B'
-                ? 'bg-amber-500 text-black'
-                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
-            }`}
-          >
-            Vote {debate.sideB}
-          </button>
-        </div>
+        {debate.authorId === currentUser?.id || debate.authorUsername === currentUser?.username ? (
+          <div className="py-3 px-4 rounded-xl text-center text-xs font-mono text-neutral-400 bg-neutral-950 border border-neutral-800">
+            ✍️ You are the creator of this debate. As the creator, you cannot vote or take sides on your own topic.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <button
+              onClick={async () => {
+                if (debate.userVote === 'A') return;
+                const prevVote = debate.userVote;
+                setData(prev => {
+                  if (!prev) return prev;
+                  return {
+                    ...prev,
+                    debate: {
+                      ...prev.debate,
+                      userVote: 'A',
+                      votesA: prev.debate.votesA + 1,
+                      votesB: prevVote === 'B' ? Math.max(0, prev.debate.votesB - 1) : prev.debate.votesB,
+                      totalVotes: prevVote ? prev.debate.totalVotes : prev.debate.totalVotes + 1,
+                    },
+                  };
+                });
+                try {
+                  const res = await api.voteDebate(debate.id, 'A');
+                  setData(prev => prev ? { ...prev, debate: res.debate } : prev);
+                  onVoteDebate(debate.id, 'A');
+                } catch (e) {
+                  console.error(e);
+                }
+              }}
+              className={`py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                debate.userVote === 'A'
+                  ? 'bg-amber-500 text-black'
+                  : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+              }`}
+            >
+              Vote {debate.sideA}
+            </button>
+            <button
+              onClick={async () => {
+                if (debate.userVote === 'B') return;
+                const prevVote = debate.userVote;
+                setData(prev => {
+                  if (!prev) return prev;
+                  return {
+                    ...prev,
+                    debate: {
+                      ...prev.debate,
+                      userVote: 'B',
+                      votesB: prev.debate.votesB + 1,
+                      votesA: prevVote === 'A' ? Math.max(0, prev.debate.votesA - 1) : prev.debate.votesA,
+                      totalVotes: prevVote ? prev.debate.totalVotes : prev.debate.totalVotes + 1,
+                    },
+                  };
+                });
+                try {
+                  const res = await api.voteDebate(debate.id, 'B');
+                  setData(prev => prev ? { ...prev, debate: res.debate } : prev);
+                  onVoteDebate(debate.id, 'B');
+                } catch (e) {
+                  console.error(e);
+                }
+              }}
+              className={`py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                debate.userVote === 'B'
+                  ? 'bg-amber-500 text-black'
+                  : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+              }`}
+            >
+              Vote {debate.sideB}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Freak Verdict Card if resolved */}
@@ -211,47 +269,50 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
           <h4 className="text-[10px] uppercase font-bold tracking-[0.2em] text-neutral-400 font-sans">
             Submit Argument (+25 FP)
           </h4>
-          <div className="flex items-center gap-1 p-0.5 bg-neutral-950 rounded-lg border border-neutral-800">
-            <button
-              type="button"
-              onClick={() => setArgSide('PRO')}
-              className={`px-3 py-1 rounded-md text-xs font-mono font-bold transition-colors cursor-pointer ${
-                argSide === 'PRO' ? 'bg-amber-500 text-black' : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              PRO
-            </button>
-            <button
-              type="button"
-              onClick={() => setArgSide('CON')}
-              className={`px-3 py-1 rounded-md text-xs font-mono font-bold transition-colors cursor-pointer ${
-                argSide === 'CON' ? 'bg-amber-500 text-black' : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              CON
-            </button>
-          </div>
+          {debate.userVote ? (
+            <div className="flex items-center gap-1.5 px-3 py-1 bg-neutral-950 rounded-lg border border-neutral-800">
+              <span className="text-[11px] font-mono text-neutral-400">Locked to:</span>
+              <span className="text-xs font-mono font-black text-amber-400 uppercase">
+                {debate.userVote === 'A' ? `PRO (${debate.sideA})` : `CON (${debate.sideB})`}
+              </span>
+            </div>
+          ) : (
+            <span className="text-xs font-mono text-amber-500/90 font-medium">
+              ⚠️ Cast your vote above first
+            </span>
+          )}
         </div>
 
-        <form onSubmit={handleAddArgument} className="space-y-3">
-          <textarea
-            rows={3}
-            required
-            placeholder={`Defend ${argSide === 'PRO' ? debate.sideA : debate.sideB} with empirical reasoning...`}
-            value={argContent}
-            onChange={(e) => setArgContent(e.target.value)}
-            className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-          />
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-5 py-2 rounded-full bg-white text-black hover:bg-amber-500 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {submitting ? 'Publishing...' : 'Post Argument'}
-            </button>
+        {debate.userVote ? (
+          <form onSubmit={handleAddArgument} className="space-y-3">
+            <textarea
+              rows={3}
+              required
+              placeholder={`Defend ${debate.userVote === 'A' ? debate.sideA : debate.sideB} with empirical reasoning...`}
+              value={argContent}
+              onChange={(e) => setArgContent(e.target.value)}
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+            />
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-mono text-neutral-500">
+                You are arguing for <span className="text-amber-400 font-bold">{debate.userVote === 'A' ? debate.sideA : debate.sideB}</span> based on your vote.
+              </p>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-5 py-2 rounded-full bg-white text-black hover:bg-amber-500 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {submitting ? 'Publishing...' : 'Post Argument'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="py-4 px-4 rounded-xl bg-neutral-950/70 border border-dashed border-neutral-800 text-center">
+            <p className="text-xs text-neutral-400">
+              You must vote for <strong className="text-neutral-200">{debate.sideA}</strong> or <strong className="text-neutral-200">{debate.sideB}</strong> before you can submit an argument.
+            </p>
           </div>
-        </form>
+        )}
       </div>
 
       {/* 2-Column Split Arguments */}

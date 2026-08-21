@@ -25,16 +25,35 @@ export class CommunityService {
 
     const isJoined = user.followingCommunityIds.includes(communityId);
 
+    let isNowJoined = false;
+    let newFp: number | undefined;
+
     if (isJoined) {
       user.followingCommunityIds = user.followingCommunityIds.filter(id => id !== communityId);
       comm.memberCount = Math.max(1, comm.memberCount - 1);
-      return { community: comm, isJoined: false };
+      isNowJoined = false;
     } else {
       user.followingCommunityIds.push(communityId);
       comm.memberCount++;
       const xpRes = XpEngine.awardXP(userId, XpEngine.getRuleAmount('JOIN_COMMUNITY'), `Joined ${comm.name} Tribe`, 'COMMUNITY');
-      return { community: comm, isJoined: true, newFp: xpRes.newTotalFp };
+      isNowJoined = true;
+      newFp = xpRes.newTotalFp;
     }
+
+    // Persist to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        'UPDATE users SET following_community_ids = ?, fp = ? WHERE id = ?',
+        [JSON.stringify(user.followingCommunityIds), user.fp, user.id]
+      ).catch(e => console.warn('User following_community_ids DB update error:', e.message));
+
+      pool.query(
+        'UPDATE communities SET member_count = ? WHERE id = ?',
+        [comm.memberCount, comm.id]
+      ).catch(e => console.warn('Community member_count DB update error:', e.message));
+    });
+
+    return { community: comm, isJoined: isNowJoined, newFp };
   }
 
   public static create(userId: string, data: {

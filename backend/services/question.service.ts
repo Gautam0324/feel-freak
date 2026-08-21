@@ -24,6 +24,11 @@ export class QuestionService {
     const question = store.questions.get(questionId);
     if (!question) throw new Error('Question not found');
 
+    // Creator / Author cannot vote on their own question
+    if (question.authorId === userId) {
+      throw new Error('You cannot vote on your own question.');
+    }
+
     if (question.userVote === vote) {
       return {
         question,
@@ -46,6 +51,21 @@ export class QuestionService {
     question.userVote = vote;
 
     let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
+
+    // Persist question vote & user interaction to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        'UPDATE questions SET votes_yes = ?, votes_no = ?, total_votes = ? WHERE id = ?',
+        [question.votesYes, question.votesNo, question.totalVotes, question.id]
+      ).catch(e => console.warn('Question vote DB update error:', e.message));
+
+      pool.query(
+        `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
+         VALUES (?, ?, 'QUESTION_VOTE', ?, ?)
+         ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
+        [`qvote_${question.id}_${userId}`, userId, question.id, vote]
+      ).catch(e => console.warn('User interaction DB error:', e.message));
+    });
 
     // Only award FP on the FIRST vote on this question
     if (isFirstVote) {

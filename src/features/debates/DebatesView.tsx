@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Debate } from '../../types';
+import { Debate, User } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { Scale, MessageSquare, Share2 } from 'lucide-react';
 
 interface DebatesViewProps {
   debates: Debate[];
+  currentUser?: User;
   onSelectDebate: (id: string) => void;
   onVoteDebate: (id: string, side: 'A' | 'B') => void;
   onOpenCreate: () => void;
@@ -14,6 +15,7 @@ interface DebatesViewProps {
 
 export const DebatesView: React.FC<DebatesViewProps> = ({
   debates,
+  currentUser,
   onSelectDebate,
   onVoteDebate,
   onOpenCreate,
@@ -156,28 +158,34 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
               </div>
 
               {/* Vote Actions */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <button
-                  onClick={() => onVoteDebate(deb.id, 'A')}
-                  className={`py-2 px-3 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
-                    deb.userVote === 'A'
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
-                  }`}
-                >
-                  Vote {deb.sideA} ({deb.votesA.toLocaleString()})
-                </button>
-                <button
-                  onClick={() => onVoteDebate(deb.id, 'B')}
-                  className={`py-2 px-3 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
-                    deb.userVote === 'B'
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
-                  }`}
-                >
-                  Vote {deb.sideB} ({deb.votesB.toLocaleString()})
-                </button>
-              </div>
+              {deb.authorId === currentUser?.id || deb.authorUsername === currentUser?.username ? (
+                <div className="py-2.5 px-4 rounded-xl text-center text-xs font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                  ✍️ You authored this debate ({deb.votesA.toLocaleString()} {deb.sideA} vs {deb.votesB.toLocaleString()} {deb.sideB})
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <button
+                    onClick={() => onVoteDebate(deb.id, 'A')}
+                    className={`py-2 px-3 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                      deb.userVote === 'A'
+                        ? 'bg-amber-500 text-black'
+                        : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                    }`}
+                  >
+                    Vote {deb.sideA} ({deb.votesA.toLocaleString()})
+                  </button>
+                  <button
+                    onClick={() => onVoteDebate(deb.id, 'B')}
+                    className={`py-2 px-3 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                      deb.userVote === 'B'
+                        ? 'bg-amber-500 text-black'
+                        : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                    }`}
+                  >
+                    Vote {deb.sideB} ({deb.votesB.toLocaleString()})
+                  </button>
+                </div>
+              )}
 
               {/* Social Reactions & Footer */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-neutral-800/80">

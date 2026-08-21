@@ -84,6 +84,7 @@ class DataStore {
           followingUserIds: typeof u.following_user_ids === 'string' ? JSON.parse(u.following_user_ids || '[]') : (u.following_user_ids || []),
           followingCommunityIds: typeof u.following_community_ids === 'string' ? JSON.parse(u.following_community_ids || '[]') : (u.following_community_ids || []),
           bookmarkedIds: typeof u.bookmarked_ids === 'string' ? JSON.parse(u.bookmarked_ids || '[]') : (u.bookmarked_ids || []),
+          usernameChangedAt: u.username_changed_at || undefined,
         };
         this.users.set(parsed.id, parsed);
       }
@@ -234,6 +235,53 @@ class DataStore {
           isSecret: Boolean(a.is_secret),
         };
         this.achievements.set(parsedAch.id, parsedAch);
+      }
+
+      // 8. Load debate arguments from MySQL
+      const [argRows] = await pool.query<any[]>('SELECT * FROM debate_arguments ORDER BY created_timestamp DESC');
+      this.debateArguments.clear();
+      for (const arg of argRows) {
+        const parsedArg: DebateArgument = {
+          id: arg.id,
+          debateId: arg.debate_id,
+          authorId: arg.author_id,
+          authorUsername: arg.author_username,
+          authorAvatar: arg.author_avatar,
+          authorRole: arg.author_role,
+          side: arg.side,
+          content: arg.content,
+          upvotes: arg.upvotes || 0,
+          downvotes: arg.downvotes || 0,
+          isStrongest: Boolean(arg.is_strongest),
+          createdAt: arg.created_at || new Date().toISOString(),
+          upvotedUserIds: [],
+        };
+        const list = this.debateArguments.get(parsedArg.debateId) || [];
+        list.push(parsedArg);
+        this.debateArguments.set(parsedArg.debateId, list);
+      }
+
+      // 10. Load recent chat messages from MySQL
+      const [chatRows] = await pool.query<any[]>('SELECT * FROM chat_messages ORDER BY created_timestamp ASC');
+      this.chatMessages.clear();
+      for (const msg of chatRows) {
+        const key = `${msg.room_type}_${msg.room_id}`;
+        const parsedMsg: ChatMessage = {
+          id: msg.id,
+          roomType: msg.room_type,
+          roomId: msg.room_id,
+          authorId: msg.author_id,
+          authorUsername: msg.author_username,
+          authorAvatar: msg.author_avatar,
+          authorRole: msg.author_role,
+          authorLevel: msg.author_level || 1,
+          content: msg.content,
+          createdAt: msg.created_at || new Date().toISOString(),
+        };
+        const list = this.chatMessages.get(key) || [];
+        list.push(parsedMsg);
+        if (list.length > 100) list.shift();
+        this.chatMessages.set(key, list);
       }
 
       this.isLoaded = true;
