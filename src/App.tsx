@@ -19,6 +19,7 @@ import { SidebarRight } from './components/common/SidebarRight';
 import { BottomNav } from './components/common/BottomNav';
 import { CreateModal } from './components/common/CreateModal';
 import { ShareModal } from './components/common/ShareModal';
+import { UserProfileModal } from './components/common/UserProfileModal';
 import { Preloader } from './components/common/Preloader';
 import { AuthModal } from './components/common/AuthModal';
 import { FreakHQView } from './features/hq/FreakHQView';
@@ -56,6 +57,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<string>('hq');
   const [selectedDebateId, setSelectedDebateId] = useState<string | null>(null);
   const [selectedCommunitySlug, setSelectedCommunitySlug] = useState<string | null>(null);
+  const [inspectedUsername, setInspectedUsername] = useState<string | null>(null);
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -570,6 +572,7 @@ export default function App() {
               onOpenCreate={() => setShowCreateModal(true)}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
               setActiveTab={setActiveTab}
+              onSelectUser={(username) => setInspectedUsername(username)}
             />
           ) : activeTab === 'debates' ? (
             <DebatesView
@@ -640,7 +643,10 @@ export default function App() {
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
             />
           ) : activeTab === 'leaderboards' ? (
-            <LeaderboardsView currentUser={currentUser} />
+            <LeaderboardsView 
+              currentUser={currentUser} 
+              onSelectUser={(username) => setInspectedUsername(username)}
+            />
           ) : activeTab === 'profile' ? (
             <ProfileView
               user={currentUser}
@@ -704,6 +710,47 @@ export default function App() {
           type={shareData.type}
           data={shareData.data}
           onClose={() => setShareData(null)}
+        />
+      )}
+
+      {/* User Profile Modal (LinkedIn & Instagram style) */}
+      {inspectedUsername && (
+        <UserProfileModal
+          username={inspectedUsername}
+          currentUser={currentUser}
+          debates={debates}
+          hotTakes={hotTakes}
+          questions={questions}
+          onClose={() => setInspectedUsername(null)}
+          onSelectDebate={(id) => {
+            setSelectedDebateId(id);
+            setActiveTab('debates');
+            setInspectedUsername(null);
+          }}
+          onChallengeUser={async (opponentUsername, topic) => {
+            try {
+              const b = await api.createBattle({
+                opponentUsername,
+                topic,
+                userStance: 'CON',
+                opponentStance: 'PRO',
+              });
+              setBattles(prev => [b, ...prev]);
+              showToast(`⚔️ Challenge issued to @${opponentUsername}!`, '1v1 Battle Arena is Live');
+              setActiveTab('battles');
+            } catch (err: any) {
+              showToast('Failed to issue challenge', err.message || 'Error');
+            }
+          }}
+          onFollowToggle={(targetUserId, isNowFollowing) => {
+            if (currentUser) {
+              const nextFollowing = isNowFollowing
+                ? [...(currentUser.followingUserIds || []).filter(id => id !== targetUserId), targetUserId]
+                : (currentUser.followingUserIds || []).filter(id => id !== targetUserId);
+              setCurrentUser({ ...currentUser, followingUserIds: nextFollowing });
+              showToast(isNowFollowing ? `Following @${inspectedUsername}` : `Unfollowed @${inspectedUsername}`);
+            }
+          }}
         />
       )}
 

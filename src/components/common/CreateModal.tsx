@@ -7,14 +7,16 @@ import {
   Loader2, 
   Flame, 
   HelpCircle, 
+  BarChart2,
   Swords, 
-  TrendingUp, 
   Users, 
   Sparkles, 
   CheckCircle2, 
   UploadCloud,
   ChevronRight,
-  Info
+  Info,
+  MessageCircleQuestion,
+  MessagesSquare
 } from 'lucide-react';
 
 interface CreateModalProps {
@@ -27,7 +29,7 @@ interface CreateModalProps {
   onSubmitCommunity: (data: any) => Promise<void>;
 }
 
-type TabType = 'DEBATE' | 'QUESTION' | 'HOT_TAKE';
+type TabType = 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE';
 
 interface TabConfig {
   id: TabType;
@@ -45,30 +47,56 @@ interface TabConfig {
 
 const TABS: TabConfig[] = [
   {
+    id: 'QUESTION',
+    label: 'Q&A',
+    badge: 'Inquiry',
+    icon: <MessageCircleQuestion className="w-4 h-4" />,
+    color: '#06b6d4',
+    gradient: 'from-cyan-500 to-blue-600',
+    bgGlow: 'rgba(6, 182, 212, 0.15)',
+    titlePlaceholder: 'e.g. How do senior engineers architect zero-downtime database migrations?',
+    descLabel: 'QUESTION DETAILS & BACKGROUND',
+    descPlaceholder: 'Provide context, technical stack, or specific constraints to get high-quality answers...',
+    rewardFp: 20,
+  },
+  {
+    id: 'POLL',
+    label: 'Poll',
+    badge: 'Sentiment',
+    icon: <BarChart2 className="w-4 h-4" />,
+    color: '#3b82f6',
+    gradient: 'from-blue-500 to-indigo-600',
+    bgGlow: 'rgba(59, 130, 246, 0.15)',
+    titlePlaceholder: 'e.g. Is remote work permanently superior to office culture?',
+    descLabel: 'POLL CONTEXT & PARAMETERS',
+    descPlaceholder: 'Add optional background details to help the community vote YES or NO...',
+    rewardFp: 15,
+  },
+  {
     id: 'DEBATE',
-    label: 'Debate',
+    label: 'Debate & Argument',
     badge: 'Arena',
     icon: <Swords className="w-4 h-4" />,
     color: '#f59e0b',
     gradient: 'from-amber-500 to-orange-600',
     bgGlow: 'rgba(245, 158, 11, 0.15)',
     titlePlaceholder: 'e.g. Will AI fully automate junior software engineering by 2027?',
-    descLabel: 'THESIS & CONTEXT (STEELMANNED)',
+    descLabel: 'THESIS & OPENING ARGUMENT (STEELMANNED)',
     descPlaceholder: 'Provide the context, key assumptions, and boundaries of this clash...',
     rewardFp: 25,
   },
   {
-    id: 'QUESTION',
-    label: 'Poll',
-    badge: 'Consensus',
-    icon: <HelpCircle className="w-4 h-4" />,
-    color: '#3b82f6',
-    gradient: 'from-blue-500 to-cyan-500',
-    bgGlow: 'rgba(59, 130, 246, 0.15)',
-    titlePlaceholder: 'e.g. Is remote work permanently superior to office culture?',
-    descLabel: 'POLL DESCRIPTION & ELABORATION',
-    descPlaceholder: 'Add optional reasoning or specifics to help people vote...',
-    rewardFp: 15,
+    id: 'DISCUSSION',
+    label: 'Open Discussion',
+    badge: 'Forum',
+    icon: <MessagesSquare className="w-4 h-4" />,
+    color: '#10b981',
+    gradient: 'from-emerald-500 to-teal-500',
+    bgGlow: 'rgba(16, 185, 129, 0.15)',
+    titlePlaceholder: 'e.g. What is the most underrated habit for long-term deep focus?',
+    descLabel: 'DISCUSSION PROMPT & SEED THOUGHT',
+    descPlaceholder: 'Lay out your core question or perspective to start a nuanced community dialogue...',
+    rewardFp: 20,
   },
   {
     id: 'HOT_TAKE',
@@ -85,7 +113,7 @@ const TABS: TabConfig[] = [
   },
 ];
 
-const PRESET_TOPICS = ['Technology', 'AI & Agents', 'Crypto & Web3', 'Philosophy', 'Culture', 'Startups'];
+const PRESET_TOPICS = ['Technology', 'AI & Agents', 'Crypto & Web3', 'Philosophy', 'Culture', 'Startups', 'Workplace'];
 
 export const CreateModal: React.FC<CreateModalProps> = ({
   communities,
@@ -96,9 +124,10 @@ export const CreateModal: React.FC<CreateModalProps> = ({
   onSubmitPrediction,
   onSubmitCommunity,
 }) => {
-  const [contentType, setContentType] = useState<TabType>('DEBATE');
+  const [contentType, setContentType] = useState<TabType>('QUESTION');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [initialAnswer, setInitialAnswer] = useState('');
   const [sideA, setSideA] = useState('PRO');
   const [sideB, setSideB] = useState('CON');
   const [communityId, setCommunityId] = useState(communities[0]?.id || 'comm_ai');
@@ -148,8 +177,34 @@ export const CreateModal: React.FC<CreateModalProps> = ({
     e.preventDefault();
     setLoading(true);
     try {
-      if (contentType === 'DEBATE') {
-        const comm = communities.find((c) => c.id === communityId) || communities[0];
+      const comm = communities.find((c) => c.id === communityId) || communities[0];
+
+      if (contentType === 'QUESTION') {
+        // Dedicated Question & Answer post
+        await onSubmitQuestion({
+          title: title.trim(),
+          description: initialAnswer.trim() 
+            ? `${description.trim()}\n\n💡 Author's Answer: ${initialAnswer.trim()}` 
+            : description.trim(),
+          communityId: comm?.id || 'comm_ai',
+          communityName: comm?.name || 'AI Freaks',
+          communityIcon: comm?.icon || '❓',
+          category: comm?.category || topic || 'Technology',
+          imageUrl: imageUrl || undefined,
+        });
+      } else if (contentType === 'POLL') {
+        // Instant Binary YES/NO Poll
+        await onSubmitQuestion({
+          title: title.trim(),
+          description: description.trim(),
+          communityId: comm?.id || 'comm_ai',
+          communityName: comm?.name || 'AI Freaks',
+          communityIcon: comm?.icon || '📊',
+          category: comm?.category || topic || 'Technology',
+          imageUrl: imageUrl || undefined,
+        });
+      } else if (contentType === 'DEBATE') {
+        // Structured Affirmative vs Opposition Debate
         await onSubmitDebate({
           title: title.trim(),
           description: description.trim(),
@@ -157,18 +212,19 @@ export const CreateModal: React.FC<CreateModalProps> = ({
           sideB: sideB.trim() || 'CON',
           communityId: comm?.id || 'comm_ai',
           communityName: comm?.name || 'AI Freaks',
-          category: comm?.category || 'Technology',
+          category: comm?.category || topic || 'Technology',
           imageUrl: imageUrl || undefined,
         });
-      } else if (contentType === 'QUESTION') {
-        const comm = communities.find((c) => c.id === communityId) || communities[0];
-        await onSubmitQuestion({
+      } else if (contentType === 'DISCUSSION') {
+        // Open Discussion Topic
+        await onSubmitDebate({
           title: title.trim(),
           description: description.trim(),
+          sideA: 'Agree / Support',
+          sideB: 'Counter / Alternative',
           communityId: comm?.id || 'comm_ai',
           communityName: comm?.name || 'AI Freaks',
-          communityIcon: comm?.icon || '🤖',
-          category: comm?.category || 'Technology',
+          category: comm?.category || topic || 'Philosophy',
           imageUrl: imageUrl || undefined,
         });
       } else if (contentType === 'HOT_TAKE') {
@@ -218,14 +274,14 @@ export const CreateModal: React.FC<CreateModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-black text-white tracking-tight">
-                  Spawn Opinion
+                  Spawn Opinion & Dialogue
                 </h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-white/10 text-neutral-300 border border-white/10">
                   {activeTabConfig.badge}
                 </span>
               </div>
               <p className="text-xs text-neutral-400">
-                Craft a high-conviction debate, community poll, or unfiltered take
+                Post questions & answers, consensus polls, structured debates, or open discussions
               </p>
             </div>
           </div>
@@ -244,9 +300,9 @@ export const CreateModal: React.FC<CreateModalProps> = ({
           </div>
         </div>
 
-        {/* Segmented Type Navigator */}
+        {/* Segmented Type Navigator - 5 Dedicated Tabs */}
         <div className="p-3 sm:px-6 bg-black/40 border-b border-white/[0.05]">
-          <div className="grid grid-cols-3 gap-2 p-1.5 bg-[#131622] rounded-2xl border border-white/5 max-w-xl">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 bg-[#131622] rounded-2xl border border-white/5">
             {TABS.map((tab) => {
               const isActive = contentType === tab.id;
               return (
@@ -254,7 +310,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setContentType(tab.id)}
-                  className={`relative py-2 px-2 rounded-xl text-xs font-medium transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`relative py-2 px-2 rounded-xl text-xs font-medium transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                     isActive
                       ? 'text-white font-bold shadow-md'
                       : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/[0.03]'
@@ -290,7 +346,15 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono flex items-center gap-1.5 uppercase">
-                      <span>Motion / Core Proposition</span>
+                      <span>
+                        {contentType === 'QUESTION'
+                          ? 'Question / Inquiry'
+                          : contentType === 'POLL'
+                          ? 'Poll Question'
+                          : contentType === 'DISCUSSION'
+                          ? 'Discussion Topic'
+                          : 'Debate Motion'}
+                      </span>
                       <span className="text-rose-500">*</span>
                     </label>
                     <span className="text-[10px] text-neutral-500 font-mono">
@@ -311,32 +375,30 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                 </div>
               )}
 
-              {/* Topic / Category Selector for Hot Takes */}
-              {contentType === 'HOT_TAKE' && (
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono uppercase">
-                    Category & Sector
-                  </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PRESET_TOPICS.map((item) => (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => setTopic(item)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                          topic === item
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm font-semibold'
-                            : 'bg-white/[0.04] text-neutral-400 hover:text-white border border-white/5 hover:border-white/10'
-                        }`}
-                      >
-                        #{item}
-                      </button>
-                    ))}
-                  </div>
+              {/* Topic / Category Selector */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono uppercase">
+                  Category & Domain Tag
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PRESET_TOPICS.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setTopic(item)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                        topic === item
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm font-semibold'
+                          : 'bg-white/[0.04] text-neutral-400 hover:text-white border border-white/5 hover:border-white/10'
+                      }`}
+                    >
+                      #{item}
+                    </button>
+                  ))}
                 </div>
-              )}
+              </div>
 
-              {/* Description or Take Body */}
+              {/* Description, Context or Take Body */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono flex items-center gap-1.5 uppercase">
@@ -360,14 +422,36 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                 </div>
               </div>
 
-              {/* Sides / Stances (Debate) */}
+              {/* Question: Author's Seed Answer / Stance */}
+              {contentType === 'QUESTION' && (
+                <div className="space-y-1.5 p-3.5 rounded-2xl bg-cyan-500/[0.04] border border-cyan-500/20">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-cyan-400 font-mono flex items-center gap-1.5 uppercase">
+                      <span>Author's Seed Answer / Initial Perspective (Optional)</span>
+                    </label>
+                    <span className="text-[10px] text-neutral-500 font-mono">
+                      {initialAnswer.length}/300
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={300}
+                    placeholder="e.g. Use Blue-Green deployments with dual schema compatibility..."
+                    value={initialAnswer}
+                    onChange={(e) => setInitialAnswer(e.target.value)}
+                    className="w-full bg-[#10131d] border border-cyan-500/30 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 font-medium placeholder-neutral-500"
+                  />
+                </div>
+              )}
+
+              {/* Sides / Stances (Debate & Arguments) */}
               {contentType === 'DEBATE' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="space-y-1.5 p-3 rounded-2xl bg-emerald-500/[0.03] border border-emerald-500/20">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-emerald-400 font-mono flex items-center gap-1.5 uppercase">
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                        SIDE A (PRO)
+                        SIDE A (PRO / AFFIRMATIVE)
                       </span>
                     </div>
                     <input
@@ -384,7 +468,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-rose-400 font-mono flex items-center gap-1.5 uppercase">
                         <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
-                        SIDE B (CON)
+                        SIDE B (CON / OPPOSITION)
                       </span>
                     </div>
                     <input
@@ -400,7 +484,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               )}
 
               {/* Tribe Host Selector */}
-              {(contentType === 'DEBATE' || contentType === 'QUESTION') && (
+              {contentType !== 'HOT_TAKE' && (
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono flex items-center gap-1.5 uppercase">
                     <span>HOST COMMUNITY / TRIBE</span>
@@ -614,34 +698,36 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   )}
                 </p>
 
-                {/* Specific Live Component Previews */}
-                {contentType === 'DEBATE' && (
-                  <div className="space-y-2 pt-1 border-t border-white/[0.05]">
-                    {/* Live Odds / Stance Progress */}
-                    <div className="flex justify-between text-[10px] font-mono font-bold text-neutral-400">
-                      <span className="text-emerald-400 truncate max-w-[120px]">{sideA || 'PRO'}: 50%</span>
-                      <span className="text-rose-400 truncate max-w-[120px]">{sideB || 'CON'}: 50%</span>
-                    </div>
-                    <div className="h-2 w-full bg-neutral-900 rounded-full flex overflow-hidden border border-white/5">
-                      <div className="h-full bg-emerald-500 w-1/2" />
-                      <div className="h-full bg-rose-500 w-1/2" />
-                    </div>
-
-                    {/* Stance Buttons Preview */}
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div className="py-1.5 px-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold text-center truncate">
-                        VOTE {sideA || 'PRO'}
+                {/* 1. Q&A PREVIEW */}
+                {contentType === 'QUESTION' && (
+                  <div className="space-y-2.5 pt-1 border-t border-white/[0.05]">
+                    {initialAnswer && (
+                      <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200">
+                        <span className="font-bold font-mono text-[10px] uppercase text-cyan-400 block mb-0.5">💡 Author's Answer</span>
+                        {initialAnswer}
                       </div>
-                      <div className="py-1.5 px-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold text-center truncate">
-                        VOTE {sideB || 'CON'}
-                      </div>
+                    )}
+                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-xs text-neutral-300">
+                      <span className="font-mono text-[11px]">💬 0 community answers</span>
+                      <button type="button" className="px-3 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold font-mono">
+                        + Answer
+                      </button>
                     </div>
                   </div>
                 )}
 
-                {contentType === 'QUESTION' && (
+                {/* 2. POLL PREVIEW */}
+                {contentType === 'POLL' && (
                   <div className="space-y-2 pt-1 border-t border-white/[0.05]">
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="flex justify-between text-[10px] font-mono font-bold text-neutral-400">
+                      <span className="text-blue-400">YES: 50%</span>
+                      <span className="text-purple-400">NO: 50%</span>
+                    </div>
+                    <div className="h-2 w-full bg-neutral-900 rounded-full flex overflow-hidden border border-white/5">
+                      <div className="h-full bg-blue-500 w-1/2" />
+                      <div className="h-full bg-purple-500 w-1/2" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pt-1">
                       <div className="py-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-bold text-center flex items-center justify-center gap-1.5">
                         <span>👍 YES</span>
                       </div>
@@ -652,6 +738,40 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   </div>
                 )}
 
+                {/* 3. DEBATE PREVIEW */}
+                {contentType === 'DEBATE' && (
+                  <div className="space-y-2 pt-1 border-t border-white/[0.05]">
+                    <div className="flex justify-between text-[10px] font-mono font-bold text-neutral-400">
+                      <span className="text-emerald-400 truncate max-w-[120px]">{sideA || 'PRO'}: 50%</span>
+                      <span className="text-rose-400 truncate max-w-[120px]">{sideB || 'CON'}: 50%</span>
+                    </div>
+                    <div className="h-2 w-full bg-neutral-900 rounded-full flex overflow-hidden border border-white/5">
+                      <div className="h-full bg-emerald-500 w-1/2" />
+                      <div className="h-full bg-rose-500 w-1/2" />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <div className="py-1.5 px-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold text-center truncate">
+                        ARGUE {sideA || 'PRO'}
+                      </div>
+                      <div className="py-1.5 px-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold text-center truncate">
+                        ARGUE {sideB || 'CON'}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 4. OPEN DISCUSSION PREVIEW */}
+                {contentType === 'DISCUSSION' && (
+                  <div className="space-y-2 pt-1 border-t border-white/[0.05]">
+                    <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-xs text-emerald-300">
+                      <span className="font-mono text-[11px] font-bold">💬 Open for community discussion</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">0 Arguments</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* 5. HOT TAKE PREVIEW */}
                 {contentType === 'HOT_TAKE' && (
                   <div className="space-y-2 pt-1 border-t border-white/[0.05]">
                     <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">

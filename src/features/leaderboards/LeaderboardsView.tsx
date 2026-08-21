@@ -13,9 +13,10 @@ import {
 
 interface LeaderboardsViewProps {
   currentUser: User | null;
+  onSelectUser?: (username: string) => void;
 }
 
-export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser }) => {
+export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser, onSelectUser }) => {
   const [activeBoard, setActiveBoard] = useState<'GLOBAL' | 'WEEKLY' | 'MONTHLY' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS'>('GLOBAL');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,12 +117,13 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser 
             return (
               <div
                 key={user.id || user.username || index}
-                className={`p-4 rounded-xl border transition-all flex items-center justify-between gap-4 ${
+                onClick={() => onSelectUser?.(user.username)}
+                className={`p-4 rounded-xl border transition-all flex items-center justify-between gap-4 cursor-pointer group ${
                   isCurrentUser
-                    ? 'bg-neutral-950 border-amber-500 shadow-lg shadow-amber-950/20'
+                    ? 'bg-neutral-950 border-amber-500 shadow-lg shadow-amber-950/20 hover:border-amber-400'
                     : isTop3
-                    ? 'bg-neutral-950/90 border-neutral-800'
-                    : 'bg-neutral-950/40 border-neutral-800/80 hover:border-neutral-700'
+                    ? 'bg-neutral-950/90 border-neutral-800 hover:border-amber-500/50'
+                    : 'bg-neutral-950/40 border-neutral-800/80 hover:border-neutral-700 hover:bg-neutral-900/40'
                 }`}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -140,14 +142,14 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser 
                   <img
                     src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
                     alt={user.username}
-                    className={`w-10 h-10 rounded-full object-cover shrink-0 ${
+                    className={`w-10 h-10 rounded-full object-cover shrink-0 group-hover:scale-105 transition-transform ${
                       isTop3 ? 'border-2 border-amber-500' : 'border border-neutral-700'
                     }`}
                   />
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-bold text-white truncate">
+                      <span className="text-sm font-bold text-white group-hover:text-amber-400 transition-colors truncate">
                         {user.displayName || user.username}
                       </span>
                       <span className="text-xs text-neutral-400 font-mono">

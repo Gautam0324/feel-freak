@@ -45,6 +45,7 @@ interface FreakHQViewProps {
   onOpenCreate: () => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
   setActiveTab: (tab: string) => void;
+  onSelectUser?: (username: string) => void;
 }
 
 export const FreakHQView: React.FC<FreakHQViewProps> = ({
@@ -67,6 +68,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   onOpenCreate,
   onOpenShare,
   setActiveTab,
+  onSelectUser,
 }) => {
   const [feedFilter, setFeedFilter] = useState<'ALL' | 'HOT_TAKES' | 'DEBATES' | 'POLLS' | 'TRIBES' | 'MY_TRIBES'>('ALL');
   const [challengeModalTake, setChallengeModalTake] = useState<HotTake | null>(null);
@@ -372,7 +374,13 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         </span>
                         <span className="text-neutral-400 font-bold uppercase">{deb.communityName}</span>
                         <span className="text-neutral-600">•</span>
-                        <span className="text-neutral-400">@{deb.authorUsername}</span>
+                        <button
+                          type="button"
+                          onClick={() => onSelectUser?.(deb.authorUsername)}
+                          className="text-neutral-400 hover:text-amber-400 transition-colors cursor-pointer"
+                        >
+                          @{deb.authorUsername}
+                        </button>
                       </div>
                       <span className="text-[10px] text-neutral-500">
                         {new Date(deb.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -477,9 +485,16 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         <img
                           src={take.authorAvatar}
                           alt={take.authorUsername}
-                          className="w-5 h-5 rounded-full object-cover border border-neutral-700"
+                          onClick={() => onSelectUser?.(take.authorUsername)}
+                          className="w-5 h-5 rounded-full object-cover border border-neutral-700 cursor-pointer hover:border-amber-400 transition-colors"
                         />
-                        <span className="font-bold text-white">@{take.authorUsername}</span>
+                        <button
+                          type="button"
+                          onClick={() => onSelectUser?.(take.authorUsername)}
+                          className="font-bold text-white hover:text-amber-400 transition-colors cursor-pointer"
+                        >
+                          @{take.authorUsername}
+                        </button>
                         <span className="text-[10px] text-amber-500">LVL {take.authorLevel}</span>
                         {!isAuthor && (
                           <button
@@ -607,7 +622,13 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         </span>
                         <span className="text-neutral-400 font-bold uppercase">{q.communityName}</span>
                         <span className="text-neutral-600">•</span>
-                        <span className="text-neutral-400">@{q.authorUsername}</span>
+                        <button
+                          type="button"
+                          onClick={() => onSelectUser?.(q.authorUsername)}
+                          className="text-neutral-400 hover:text-cyan-400 transition-colors cursor-pointer"
+                        >
+                          @{q.authorUsername}
+                        </button>
                       </div>
                       <span className="text-[10px] text-neutral-500">
                         {q.totalVotes.toLocaleString()} Votes
