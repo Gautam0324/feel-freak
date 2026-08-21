@@ -29,8 +29,12 @@ Here is a high-level overview of our project's directory structure:
 │   ├── db/               # Database connection and store
 │   ├── routes/           # Express API route definitions
 │   ├── services/         # Business logic and external service integrations
-│   └── types/            # TypeScript type definitions for the backend
-├── src/                  # React Frontend (Components, Features, Lib)
+├── mobile/               # React Native Expo Mobile App
+│   ├── src/screens/      # Mobile screens (HQ, Battles, Profile, Tribes, Debates)
+│   ├── src/components/   # Mobile components (FloatingIslandBadge, etc.)
+│   ├── src/api/          # Mobile typed API client (connected to MySQL backend)
+│   └── App.tsx           # Mobile navigation root and dynamic island poller
+├── src/                  # React Web Frontend (Components, Features, Lib)
 │   ├── components/       # Reusable React components (Navbar, Modals, etc.)
 │   ├── features/         # Feature-specific components and views (Battles, Debates, etc.)
 │   ├── lib/              # Utility functions and API client configurations
@@ -114,4 +118,18 @@ To build for production:
 
 ```bash
 npm run build
+```
+
+### 📱 Running the Mobile App (Expo):
+
+```bash
+# Navigate to mobile directory
+cd mobile
+
+# Install dependencies (if needed)
+npm install
+
+# Start Expo dev server (iOS, Android, Web)
+npm start
+# or npx expo run:ios / npx expo run:android
 ```

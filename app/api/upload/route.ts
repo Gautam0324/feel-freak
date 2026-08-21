@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   try {
-    const formData = await request.formData();
+    const formData: any = await request.formData();
     const file = formData.get('file') as File | null;
     const type = (formData.get('type') as string) || 'general'; // 'avatar' | 'post' | 'general'
 

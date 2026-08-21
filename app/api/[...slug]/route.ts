@@ -49,6 +49,7 @@ const ROUTES: RouteEntry[] = [
   { method: 'POST',  segments: ['auth', 'login'],                                 handler: AppController.login },
   { method: 'GET',   segments: ['auth', 'me'],                                    handler: AppController.getMe },
   { method: 'PATCH', segments: ['users', 'me'],                                   handler: AppController.updateProfile },
+  { method: 'POST',  segments: ['users', ':targetUserId', 'follow'],              handler: AppController.toggleFollowUser },
   { method: 'POST',  segments: ['streaks', 'checkin'],                            handler: AppController.streakCheckIn },
   { method: 'POST',  segments: ['missions', ':missionId', 'claim'],               handler: AppController.claimMission },
   { method: 'GET',   segments: ['users', ':username'],                            handler: AppController.getUserProfile },

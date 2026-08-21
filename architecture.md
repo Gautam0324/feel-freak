@@ -16,6 +16,7 @@ Modern social platforms reward mindless doomscrolling, echo chambers, rage-baiti
 
 ### Technology Stack
 - **Frontend Core**: Next.js 15 (App Router + Turbopack), React 19, TypeScript, Vanilla CSS + Tailwind, Three.js (3D Interactive Nexus), GSAP, Lucide Icons, Canvas Confetti.
+- **Mobile Client**: React Native + Expo SDK 52 (`/mobile`), React Navigation, Lucide React Native, Expo Linear Gradient, Vivo Dynamic Island Capsule.
 - **Backend Architecture**: REST API routed through Next.js Dynamic Catch-All Route (`app/api/[...slug]/route.ts`) executing controller/service domain layers.
 - **Database Persistence**: MySQL 8.x (`mysql2/promise` connection pool) with synchronized in-memory fallback stores for sub-millisecond response caching.
 - **Authentication**: JWT (JSON Web Tokens) with standard Bearer Authentication + bcrypt password hashing.
