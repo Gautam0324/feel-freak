@@ -35,6 +35,9 @@ export interface User {
   };
   achievements: string[]; // achievement IDs
   followingUserIds: string[];
+  followerIds?: string[];
+  followersCount?: number;
+  followingCount?: number;
   followingCommunityIds: string[];
   bookmarkedIds: string[];
   usernameChangedAt?: string;

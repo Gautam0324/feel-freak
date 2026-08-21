@@ -9,6 +9,7 @@ router.patch('/users/me', AppController.updateProfile);
 router.post('/streaks/checkin', AppController.streakCheckIn);
 router.post('/missions/:missionId/claim', AppController.claimMission);
 router.get('/users/:username', AppController.getUserProfile);
+router.post('/users/:targetUserId/follow', AppController.toggleFollowUser);
 
 // Debates
 router.get('/debates', AppController.getDebates);

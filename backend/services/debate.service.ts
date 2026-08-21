@@ -105,13 +105,17 @@ export class DebateService {
     const user = store.users.get(userId);
     if (!debate || !user) throw new Error('Debate or user not found');
 
-    if (!debate.userVote) {
-      throw new Error('You must vote on this debate before submitting an argument');
-    }
+    const isAuthor = debate.authorId === user.id || debate.authorUsername === user.username;
 
-    const expectedSide = debate.userVote === 'A' ? 'PRO' : 'CON';
-    if (side !== expectedSide) {
-      throw new Error(`You can only submit arguments for your voted side (${expectedSide === 'PRO' ? debate.sideA : debate.sideB})`);
+    if (!isAuthor) {
+      if (!debate.userVote) {
+        throw new Error('You must vote on this debate before submitting an argument');
+      }
+
+      const expectedSide = debate.userVote === 'A' ? 'PRO' : 'CON';
+      if (side !== expectedSide) {
+        throw new Error(`You can only submit arguments for your voted side (${expectedSide === 'PRO' ? debate.sideA : debate.sideB})`);
+      }
     }
 
     const newArg: DebateArgument = {

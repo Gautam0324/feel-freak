@@ -481,6 +481,32 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         />
                         <span className="font-bold text-white">@{take.authorUsername}</span>
                         <span className="text-[10px] text-amber-500">LVL {take.authorLevel}</span>
+                        {!isAuthor && (
+                          <button
+                            onClick={async () => {
+                              try {
+                                const isFollowing = user?.followingUserIds?.includes(take.authorId);
+                                if (isFollowing) {
+                                  user.followingUserIds = user.followingUserIds.filter(id => id !== take.authorId);
+                                } else {
+                                  if (!user.followingUserIds) user.followingUserIds = [];
+                                  user.followingUserIds.push(take.authorId);
+                                }
+                                user.followingCount = user.followingUserIds.length;
+                                await api.toggleFollowUser(take.authorId);
+                              } catch (e) {
+                                console.error('Follow error:', e);
+                              }
+                            }}
+                            className={`ml-1.5 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase transition-all cursor-pointer ${
+                              user?.followingUserIds?.includes(take.authorId)
+                                ? 'bg-neutral-800 text-neutral-400 border border-neutral-700 hover:text-red-400'
+                                : 'bg-amber-500 hover:bg-amber-400 text-black font-black'
+                            }`}
+                          >
+                            {user?.followingUserIds?.includes(take.authorId) ? 'Following' : '+ Follow'}
+                          </button>
+                        )}
                       </div>
                       <span className="text-[10px] uppercase text-neutral-500 font-mono">
                         #{take.topic}

@@ -166,6 +166,97 @@ export class UserService {
     return store.xpTransactions.get(userId) || [];
   }
 
+  public static toggleFollowUser(
+    currentUserId: string,
+    targetUserId: string
+  ): { currentUser: User; targetUser: User; isFollowing: boolean } {
+    if (currentUserId === targetUserId) {
+      throw new Error('You cannot follow yourself');
+    }
+
+    const current = store.users.get(currentUserId);
+    const target = store.users.get(targetUserId);
+
+    if (!current || !target) {
+      throw new Error('User not found');
+    }
+
+    if (!current.followingUserIds) current.followingUserIds = [];
+    if (!target.followerIds) target.followerIds = [];
+
+    const isAlreadyFollowing = current.followingUserIds.includes(target.id);
+    let isFollowing = false;
+
+    if (isAlreadyFollowing) {
+      // Unfollow
+      current.followingUserIds = current.followingUserIds.filter(id => id !== target.id);
+      target.followerIds = target.followerIds.filter(id => id !== current.id);
+      isFollowing = false;
+    } else {
+      // Follow
+      current.followingUserIds.push(target.id);
+      target.followerIds.push(current.id);
+      isFollowing = true;
+
+      // Award XP for expanding social graph (+15 FP)
+      XpEngine.awardXP(current.id, 15, `Followed @${target.username}`, 'DAILY');
+
+      // Send notification to target user
+      const notification: any = {
+        id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        userId: target.id,
+        type: 'XP_EARNED',
+        title: '👥 New Follower Alert!',
+        message: `@${current.username} started following your debates and hot takes.`,
+        link: `/users/${current.username}`,
+        read: false,
+        meta: {
+          followerId: current.id,
+          followerUsername: current.username,
+          followerAvatar: current.avatar,
+        },
+        createdAt: new Date().toISOString(),
+      };
+
+      const notifList = store.notifications.get(target.id) || [];
+      store.notifications.set(target.id, [notification, ...notifList]);
+
+      import('../db/mysql').then(({ pool }) => {
+        pool.query(
+          `INSERT INTO notifications (id, user_id, type, title, message, link, is_read, meta, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW())`,
+          [
+            notification.id,
+            notification.userId,
+            notification.type,
+            notification.title,
+            notification.message,
+            notification.link,
+            JSON.stringify(notification.meta),
+          ]
+        ).catch(e => console.warn('Notification DB insert error:', e.message));
+      });
+    }
+
+    current.followingCount = current.followingUserIds.length;
+    target.followersCount = target.followerIds.length;
+
+    // Persist following/follower arrays to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        'UPDATE users SET following_user_ids = ? WHERE id = ?',
+        [JSON.stringify(current.followingUserIds), current.id]
+      ).catch(e => console.warn('MySQL follow update error:', e.message));
+
+      pool.query(
+        'UPDATE users SET follower_ids = ? WHERE id = ?',
+        [JSON.stringify(target.followerIds), target.id]
+      ).catch(e => console.warn('MySQL follower update error:', e.message));
+    });
+
+    return { currentUser: current, targetUser: target, isFollowing };
+  }
+
   public static setUserRole(userId: string, newRole: Role): User {
     const user = store.users.get(userId);
     if (!user) throw new Error('User not found');

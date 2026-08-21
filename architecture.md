@@ -198,6 +198,23 @@ All backend requests are routed through `/api/...` and authenticated via standar
 | `POST` | `/api/battles` | Challenge any registered user by `@username` (+50 FP) | Yes |
 | `POST` | `/api/battles/:id/vote` | Cast spectator vote for side A or side B (+10 FP) | Yes |
 
+### Users & Social Graph
+| Method | Endpoint | Description | Auth Required |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/auth/me` | Fetch active user state, dynamic global rank, and follower counts | Yes |
+| `PATCH` | `/api/users/me` | Update bio, avatar, display name, and @username (90-day cooldown) | Yes |
+| `POST` | `/api/users/:targetUserId/follow` | 1-click Follow / Unfollow user (+15 FP & Instant Notification) | Yes |
+| `GET` | `/api/users/:username` | Inspect user profile with exact follower/following metrics | Optional |
+| `POST` | `/api/streaks/checkin` | Daily check-in (+25 FP) | Yes |
+| `POST` | `/api/missions/:id/claim` | Claim daily mission reward (+75 FP) | Yes |
+
+### 1v1 Arena Battles & Challenges
+| Method | Endpoint | Description | Auth Required |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/battles` | Fetch live 1v1 arena battles and active combatants | Optional |
+| `POST` | `/api/battles` | Issue a direct 1v1 challenge against any post host (+50 FP & Host Notification) | Yes |
+| `POST` | `/api/battles/:id/vote` | Cast ringside spectator vote for Side A or Side B (+10 FP) | Yes |
+
 ### Questions & Polls
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :--- |
@@ -211,6 +228,7 @@ All backend requests are routed through `/api/...` and authenticated via standar
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/hot-takes` | Fetch trending hot takes stream | Optional |
 | `POST` | `/api/hot-takes` | Drop a 280-char hot take (+15 FP) | Yes |
+| `POST` | `/api/hot-takes/:id/react` | React Agree, Maybe, or Disagree | Yes |
 | `POST` | `/api/hot-takes/:id/social-react` | Cast rich reaction (Like, Love, Fire, Mind-Blown, Laugh) | Yes |
 
 ### Tribes (Communities)
@@ -229,7 +247,23 @@ All backend requests are routed through `/api/...` and authenticated via standar
 
 ---
 
-## 5. Gamification & Tokenomics Rules
+## 5. MySQL Database Schema Reference
+
+All application data is persisted directly in MySQL 8.x (`dbfeelfreak`):
+
+- **`users`**: User identity, `username`, `username_changed_at` (90-day cooldown), `following_user_ids`, `follower_ids`, `following_community_ids`, `fp`, `reputation`, `streak_days`.
+- **`debates`**: Community debates, topic descriptions, media URLs, vote counts (`votes_a`, `votes_b`, `total_votes`), status.
+- **`debate_arguments`**: Steelmanned argument submissions by community members and creators, upvotes, downvotes.
+- **`hot_takes`**: 280-character hot takes, agree/maybe/disagree counters, topics, and attached media.
+- **`questions`**: Quick YES/NO polls, global daily polls, real-time votes.
+- **`freak_battles`**: Live 1v1 battle arena clashes, combatants (`user_a`, `user_b`), spectator votes, and topics.
+- **`communities`**: Tribes, member counts, captain IDs, rules, and categories.
+- **`notifications`**: Real-time challenge alerts (`CHALLENGE_RECEIVED`), new follower alerts (`XP_EARNED`), and level up broadcasts.
+- **`user_interactions`**: Prevents duplicate voting and tracks unique user actions per debate, question, and hot take.
+
+---
+
+## 6. Gamification & Tokenomics Rules
 
 | Action | FP (Freak Points) | Reputation Impact | Level Progression |
 | :--- | :--- | :--- | :--- |
@@ -238,6 +272,7 @@ All backend requests are routed through `/api/...` and authenticated via standar
 | **Submit Steelmanned Argument** | `+25 FP` | `+15 Rep` | Contributes to Debate Master rank |
 | **Receive Argument Upvote** | `+2 FP` (Author reward) | `+2 Rep` | Increases Rising Freak score |
 | **Vote Daily Poll** | `+5 FP` (1st vote only) | `+2 Rep` | Advances Daily Challenge |
+| **Follow Another User** | `+15 FP` | `+5 Rep` | Expands Social Graph |
 | **Daily Streak Check-In** | `+25 FP` | `+10 Rep` | 24-hr window (Breaks if skipped >48h) |
 | **7-Day Streak Milestone** | `+150 FP Bonus` | `+50 Rep` | Unlocks Streak Badges |
 | **30-Day Streak Milestone** | `+500 FP Bonus` | `+150 Rep` | Unlocks Sovereign Badges |
@@ -245,7 +280,7 @@ All backend requests are routed through `/api/...` and authenticated via standar
 
 ---
 
-## 6. How to Run & Deploy
+## 7. How to Run & Deploy
 
 ### Local Development:
 ```bash
@@ -256,7 +291,7 @@ npm install
 npm run dev
 ```
 
-### Production Build & PM2 Deployment:
+### Production Build & Deployment:
 ```bash
 # 1. Clean previous build cache
 rm -rf .next
@@ -265,5 +300,5 @@ rm -rf .next
 npm run build
 
 # 3. Start or reload with PM2
-pm2 restart <PROCESS_NAME_OR_ID>
+pm2 restart all
 ```

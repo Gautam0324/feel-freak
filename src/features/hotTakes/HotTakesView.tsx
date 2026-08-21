@@ -141,6 +141,32 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                   <span className="font-bold text-white block">@{take.authorUsername}</span>
                   <span className="text-[10px] text-amber-500">LVL {take.authorLevel}</span>
                 </div>
+                {take.authorId !== currentUser?.id && take.authorUsername !== currentUser?.username && (
+                  <button
+                    onClick={async () => {
+                      try {
+                        const isFollowing = currentUser?.followingUserIds?.includes(take.authorId);
+                        if (isFollowing) {
+                          currentUser.followingUserIds = currentUser.followingUserIds.filter(id => id !== take.authorId);
+                        } else {
+                          if (!currentUser.followingUserIds) currentUser.followingUserIds = [];
+                          currentUser.followingUserIds.push(take.authorId);
+                        }
+                        currentUser.followingCount = currentUser.followingUserIds.length;
+                        await api.toggleFollowUser(take.authorId);
+                      } catch (e) {
+                        console.error('Follow error:', e);
+                      }
+                    }}
+                    className={`ml-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase transition-all cursor-pointer ${
+                      currentUser?.followingUserIds?.includes(take.authorId)
+                        ? 'bg-neutral-800 text-neutral-400 border border-neutral-700 hover:text-red-400'
+                        : 'bg-amber-500 hover:bg-amber-400 text-black font-black'
+                    }`}
+                  >
+                    {currentUser?.followingUserIds?.includes(take.authorId) ? 'Following' : '+ Follow'}
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center gap-3">

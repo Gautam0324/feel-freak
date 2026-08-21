@@ -30,16 +30,18 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
   const activeBattle: any = battles.find(b => b.id === selectedBattleId) || battles[0];
 
-  const totalVotes = (activeBattle?.votesA || 0) + (activeBattle?.votesB || 0) || 1;
-  const pctA = Math.round(((activeBattle?.votesA || 0) / totalVotes) * 100);
-  const pctB = Math.round(((activeBattle?.votesB || 0) / totalVotes) * 100);
+  const totalVotes = ((activeBattle?.userA?.votes ?? activeBattle?.votesA) || 0) + ((activeBattle?.userB?.votes ?? activeBattle?.votesB) || 0) || 1;
+  const votesA = (activeBattle?.userA?.votes ?? activeBattle?.votesA) || 0;
+  const votesB = (activeBattle?.userB?.votes ?? activeBattle?.votesB) || 0;
+  const pctA = Math.round((votesA / totalVotes) * 100);
+  const pctB = Math.round((votesB / totalVotes) * 100);
 
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatMsg.trim()) return;
     setChatMessages(prev => [
       ...prev,
-      { id: Date.now().toString(), user: currentUser.username, text: chatMsg, side: activeBattle?.userVote === 'A' ? 'A' : 'B' },
+      { id: Date.now().toString(), user: currentUser?.username || 'Freak', text: chatMsg, side: activeBattle?.userVote === 'A' ? 'A' : 'B' },
     ]);
     setChatMsg('');
   };
@@ -50,7 +52,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
     try {
       await onCreateBattle({
         topic,
-        userBUsername: opponentUsername || 'TechSage',
+        opponentUsername: opponentUsername || 'TechSage',
       });
       setShowScheduleModal(false);
       setTopic('');
@@ -63,20 +65,14 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-6 pb-16">
+    <div className="flex flex-col gap-8 pb-12">
       {/* Header */}
-      <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] uppercase tracking-[0.2em] text-red-500 font-bold font-sans flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-              Live Battle Arena
-            </span>
-          </div>
-          <h1 className="text-3xl font-black italic uppercase tracking-tighter text-white">
-            1v1 Freak Battles
+          <h1 className="text-3xl sm:text-4xl font-black italic uppercase tracking-tighter text-white">
+            1v1 Freak Battle Arena
           </h1>
-          <p className="text-xs text-neutral-400 mt-1 max-w-xl">
+          <p className="text-sm text-neutral-400 mt-1 font-mono">
             High-stakes head-to-head clashes. Watch debaters argue live in real time and crown the winner.
           </p>
         </div>
@@ -115,12 +111,12 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               key={b.id}
               onClick={() => setSelectedBattleId(b.id)}
               className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                selectedBattleId === b.id
+                (selectedBattleId === b.id || (!selectedBattleId && activeBattle?.id === b.id))
                   ? 'bg-neutral-900 text-white border border-neutral-700'
                   : 'text-neutral-500 hover:text-white'
               }`}
             >
-              @{b.userA.username} vs @{b.userB.username}
+              @{b.userA?.username || 'Debater A'} vs @{b.userB?.username || 'Debater B'}
             </button>
           ))}
         </div>
@@ -182,23 +178,23 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           }`}>
             <div className="flex items-center gap-4 mb-4">
               <img
-                src={activeBattle.userA.avatar}
-                alt={activeBattle.userA.username}
+                src={activeBattle.userA?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${activeBattle.userA?.username || 'A'}`}
+                alt={activeBattle.userA?.username || 'Side A'}
                 className="w-14 h-14 rounded-full object-cover border-2 border-amber-500"
               />
               <div>
-                <span className="text-[10px] uppercase font-mono text-amber-400 block font-bold">SIDE A • PRO</span>
-                <h3 className="text-base font-bold text-white leading-tight">@{activeBattle.userA.username}</h3>
-                <span className="text-xs text-neutral-400 font-mono">LVL {activeBattle.userA.level} • {activeBattle.userA.title}</span>
+                <span className="text-[10px] uppercase font-mono text-amber-400 block font-bold">SIDE A • {activeBattle.userA?.stance || 'PRO'}</span>
+                <h3 className="text-base font-bold text-white leading-tight">@{activeBattle.userA?.username || 'Side A'}</h3>
+                <span className="text-xs text-neutral-400 font-mono">LVL {activeBattle.userA?.level || 1} • {activeBattle.userA?.title || 'Contender'}</span>
               </div>
             </div>
 
             <p className="text-xs text-neutral-300 italic mb-4 leading-relaxed">
-              "Remote work eliminates the physical friction required for true collaborative friction and breakthrough discoveries."
+              "{activeBattle.userA?.openingStatement || 'Ready to defend this stance with facts and conviction.'}"
             </p>
 
             <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
-              <span className="text-xs font-mono font-bold text-amber-400">{pctA}% ({activeBattle.votesA} Spectator Votes)</span>
+              <span className="text-xs font-mono font-bold text-amber-400">{pctA}% ({votesA} Spectator Votes)</span>
               <button
                 onClick={() => onVoteBattle(activeBattle.id, 'A')}
                 className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
@@ -207,7 +203,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                     : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
                 }`}
               >
-                Back @{activeBattle.userA.username}
+                Back @{activeBattle.userA?.username || 'Side A'}
               </button>
             </div>
           </div>
@@ -218,23 +214,23 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           }`}>
             <div className="flex items-center gap-4 mb-4">
               <img
-                src={activeBattle.userB.avatar}
-                alt={activeBattle.userB.username}
+                src={activeBattle.userB?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${activeBattle.userB?.username || 'B'}`}
+                alt={activeBattle.userB?.username || 'Side B'}
                 className="w-14 h-14 rounded-full object-cover border-2 border-neutral-700"
               />
               <div>
-                <span className="text-[10px] uppercase font-mono text-neutral-400 block font-bold">SIDE B • CON</span>
-                <h3 className="text-base font-bold text-white leading-tight">@{activeBattle.userB.username}</h3>
-                <span className="text-xs text-neutral-400 font-mono">LVL {activeBattle.userB.level} • {activeBattle.userB.title}</span>
+                <span className="text-[10px] uppercase font-mono text-neutral-400 block font-bold">SIDE B • {activeBattle.userB?.stance || 'CON'}</span>
+                <h3 className="text-base font-bold text-white leading-tight">@{activeBattle.userB?.username || 'Side B'}</h3>
+                <span className="text-xs text-neutral-400 font-mono">LVL {activeBattle.userB?.level || 1} • {activeBattle.userB?.title || 'Contender'}</span>
               </div>
             </div>
 
             <p className="text-xs text-neutral-300 italic mb-4 leading-relaxed">
-              "Deep asynchronous work protects high-leverage cognitive focus far more than open-office gossip and noise."
+              "{activeBattle.userB?.openingStatement || 'Challenging assumptions and bringing real-world counterarguments.'}"
             </p>
 
             <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
-              <span className="text-xs font-mono font-bold text-neutral-400">{pctB}% ({activeBattle.votesB} Spectator Votes)</span>
+              <span className="text-xs font-mono font-bold text-neutral-400">{pctB}% ({votesB} Spectator Votes)</span>
               <button
                 onClick={() => onVoteBattle(activeBattle.id, 'B')}
                 className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
@@ -243,7 +239,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                     : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
                 }`}
               >
-                Back @{activeBattle.userB.username}
+                Back @{activeBattle.userB?.username || 'Side B'}
               </button>
             </div>
           </div>

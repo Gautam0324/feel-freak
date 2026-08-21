@@ -221,23 +221,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
 
-        {/* METRICS ROW */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+        {/* METRICS ROW - POSTS, FOLLOWERS, FOLLOWING, REPUTATION, GLOBAL RANK */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
           <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 block">POSTS</span>
+            <span className="text-[10px] font-mono uppercase text-neutral-500 block font-bold">POSTS</span>
             <span className="text-lg font-black text-white font-mono">{allMyPosts.length}</span>
           </div>
           <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 block">GLOBAL RANK</span>
-            <span className="text-lg font-black text-white font-mono">#{user.globalRank || 1}</span>
+            <span className="text-[10px] font-mono uppercase text-amber-400 block font-bold">FOLLOWERS</span>
+            <span className="text-lg font-black text-amber-400 font-mono">
+              {user.followersCount ?? (user.followerIds?.length || 0)}
+            </span>
           </div>
           <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-400 block">REPUTATION</span>
+            <span className="text-[10px] font-mono uppercase text-neutral-300 block font-bold">FOLLOWING</span>
+            <span className="text-lg font-black text-white font-mono">
+              {user.followingCount ?? (user.followingUserIds?.length || 0)}
+            </span>
+          </div>
+          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
+            <span className="text-[10px] font-mono uppercase text-neutral-400 block font-bold">REPUTATION</span>
             <span className="text-lg font-black text-amber-400 font-mono">{user.reputation || 100}</span>
           </div>
-          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-400 block">STREAK</span>
-            <span className="text-lg font-black text-white font-mono">{user.streakDays || 1} Days</span>
+          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center col-span-2 sm:col-span-1">
+            <span className="text-[10px] font-mono uppercase text-neutral-400 block font-bold">GLOBAL RANK</span>
+            <span className="text-lg font-black text-white font-mono">#{user.globalRank || 1}</span>
           </div>
         </div>
       </div>

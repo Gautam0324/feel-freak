@@ -59,10 +59,11 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
   const handleAddArgument = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!argContent.trim()) return;
-    if (!data?.debate?.userVote) return;
+    const isAuthor = data?.debate?.authorId === currentUser?.id || data?.debate?.authorUsername === currentUser?.username;
+    if (!data?.debate?.userVote && !isAuthor) return;
     setSubmitting(true);
     try {
-      const activeSide = data.debate.userVote === 'A' ? 'PRO' : 'CON';
+      const activeSide = isAuthor ? argSide : (data?.debate?.userVote === 'A' ? 'PRO' : 'CON');
       const res = await api.addArgument(debateId, activeSide, argContent);
       setData(prev => {
         if (!prev) return prev;
@@ -106,6 +107,7 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
   const total = debate.votesA + debate.votesB || 1;
   const pctA = Math.round((debate.votesA / total) * 100);
   const pctB = Math.round((debate.votesB / total) * 100);
+  const isAuthor = debate.authorId === currentUser?.id || debate.authorUsername === currentUser?.username;
 
   const proArgs = args.filter(a => a.side === 'PRO' || a.side === 'OPTION_A');
   const conArgs = args.filter(a => a.side === 'CON' || a.side === 'OPTION_B');
@@ -265,11 +267,35 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
 
       {/* Submit Steelmanned Argument Form */}
       <div className="p-5 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h4 className="text-[10px] uppercase font-bold tracking-[0.2em] text-neutral-400 font-sans">
             Submit Argument (+25 FP)
           </h4>
-          {debate.userVote ? (
+          {isAuthor ? (
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono text-neutral-400">Arguing as Creator for:</span>
+              <div className="flex bg-neutral-950 p-0.5 rounded-lg border border-neutral-800">
+                <button
+                  type="button"
+                  onClick={() => setArgSide('PRO')}
+                  className={`px-2.5 py-1 rounded text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                    argSide === 'PRO' ? 'bg-amber-500 text-black' : 'text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  PRO ({debate.sideA})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setArgSide('CON')}
+                  className={`px-2.5 py-1 rounded text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                    argSide === 'CON' ? 'bg-amber-500 text-black' : 'text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  CON ({debate.sideB})
+                </button>
+              </div>
+            </div>
+          ) : debate.userVote ? (
             <div className="flex items-center gap-1.5 px-3 py-1 bg-neutral-950 rounded-lg border border-neutral-800">
               <span className="text-[11px] font-mono text-neutral-400">Locked to:</span>
               <span className="text-xs font-mono font-black text-amber-400 uppercase">
@@ -283,19 +309,19 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
           )}
         </div>
 
-        {debate.userVote ? (
+        {isAuthor || debate.userVote ? (
           <form onSubmit={handleAddArgument} className="space-y-3">
             <textarea
               rows={3}
               required
-              placeholder={`Defend ${debate.userVote === 'A' ? debate.sideA : debate.sideB} with empirical reasoning...`}
+              placeholder={`Defend ${isAuthor ? (argSide === 'PRO' ? debate.sideA : debate.sideB) : (debate.userVote === 'A' ? debate.sideA : debate.sideB)} with empirical reasoning...`}
               value={argContent}
               onChange={(e) => setArgContent(e.target.value)}
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
             />
             <div className="flex items-center justify-between">
               <p className="text-[11px] font-mono text-neutral-500">
-                You are arguing for <span className="text-amber-400 font-bold">{debate.userVote === 'A' ? debate.sideA : debate.sideB}</span> based on your vote.
+                You are arguing for <span className="text-amber-400 font-bold">{isAuthor ? (argSide === 'PRO' ? debate.sideA : debate.sideB) : (debate.userVote === 'A' ? debate.sideA : debate.sideB)}</span>.
               </p>
               <button
                 type="submit"

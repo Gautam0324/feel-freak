@@ -89,6 +89,32 @@ export class CommunityService {
     store.communities.set(newComm.id, newComm);
     user.followingCommunityIds.push(newComm.id);
 
+    // Persist newly created tribe to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query(
+        `INSERT INTO communities (id, name, slug, tagline, description, icon, banner, category, member_count, captain_id, monitor_ids, active_debate_count, total_fp_generated, rules, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, '[]', 0, 0, ?, ?)`,
+        [
+          newComm.id,
+          newComm.name,
+          newComm.slug,
+          newComm.tagline,
+          newComm.description,
+          newComm.icon,
+          newComm.banner,
+          newComm.category,
+          newComm.captainId,
+          JSON.stringify(newComm.rules),
+          newComm.createdAt,
+        ]
+      ).catch(e => console.warn('Community MySQL insert error:', e.message));
+
+      pool.query(
+        'UPDATE users SET following_community_ids = ? WHERE id = ?',
+        [JSON.stringify(user.followingCommunityIds), user.id]
+      ).catch(e => console.warn('User following_community_ids update error:', e.message));
+    });
+
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_COMMUNITY'), `Founded ${newComm.name} Tribe`, 'COMMUNITY');
     return { community: newComm, xpResult };
   }

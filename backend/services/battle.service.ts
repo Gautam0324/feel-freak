@@ -130,6 +130,24 @@ export class BattleService {
     store.battles.set(battle.id, battle);
     XpEngine.awardXP(userA.id, 50, `Launched 1v1 Battle vs @${userB.username}`, 'DEBATE');
 
+    // Persist battle to MySQL database
+    pool.query(
+      `INSERT INTO freak_battles (id, topic, user_a, user_b, status, current_round, total_rounds, spectator_count, ends_in_seconds, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        battle.id,
+        battle.topic,
+        JSON.stringify(battle.userA),
+        JSON.stringify(battle.userB),
+        battle.status,
+        battle.currentRound,
+        battle.totalRounds,
+        battle.spectatorCount,
+        battle.endsInSeconds,
+        battle.createdAt,
+      ]
+    ).catch(e => console.warn('MySQL battle insert error:', e.message));
+
     // Notify challenged opponent
     const notification: any = {
       id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,

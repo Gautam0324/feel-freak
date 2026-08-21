@@ -142,6 +142,16 @@ export const api = {
     return json.data;
   },
 
+  async toggleFollowUser(targetUserId: string): Promise<{ currentUser: User; targetUser: User; isFollowing: boolean }> {
+    const res = await fetch(`/api/users/${targetUserId}/follow`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to update follow status');
+    return json.data;
+  },
+
   // Debates
   async getDebates(category?: string, status?: string): Promise<Debate[]> {
     const params = new URLSearchParams();

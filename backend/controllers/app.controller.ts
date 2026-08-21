@@ -53,7 +53,6 @@ export class AppController {
         return res.json({ success: true, data: { user: null, missions: [], notifications: [] } });
       }
 
-      // Calculate dynamic rank based on who has more FP
       try {
         const [rankRows] = await pool.query<any[]>(
           'SELECT COUNT(*) as higherRankCount FROM users WHERE fp > ?',
@@ -63,6 +62,15 @@ export class AppController {
       } catch (e: any) {
         user.globalRank = 1;
       }
+
+      // Calculate exact followers & following counts
+      if (!user.followerIds) {
+        user.followerIds = Array.from(store.users.values())
+          .filter(u => u.followingUserIds?.includes(user.id))
+          .map(u => u.id);
+      }
+      user.followersCount = user.followerIds.length;
+      user.followingCount = user.followingUserIds?.length || 0;
 
       const missions = UserService.getMissions(user.id);
       const notifications = UserService.getNotifications(user.id);
@@ -111,10 +119,32 @@ export class AppController {
       const { username } = req.params as any;
       const user = UserService.getByUsername(username);
       if (!user) return res.status(404).json({ success: false, error: { message: 'User not found' } });
+      
+      // Calculate followers & following counts
+      if (!user.followerIds) {
+        user.followerIds = Array.from(store.users.values())
+          .filter(u => u.followingUserIds?.includes(user.id))
+          .map(u => u.id);
+      }
+      user.followersCount = user.followerIds.length;
+      user.followingCount = user.followingUserIds?.length || 0;
+
       const xpHistory = UserService.getXpHistory(user.id);
       return res.json({ success: true, data: { user, xpHistory } });
     } catch (e: unknown) {
       return res.status(500).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async toggleFollowUser(req: Request, res: Response) {
+    try {
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      const { targetUserId } = req.params as any;
+      const result = UserService.toggleFollowUser(user.id, targetUserId);
+      return res.json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
     }
   }
 

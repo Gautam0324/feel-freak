@@ -34,61 +34,58 @@ Here is a high-level overview of our project's directory structure:
 
 ## 🔌 API Endpoints
 
-The backend currently exposes **34 API endpoints** covering various features like authentication, debates, questions, hot takes, predictions, communities, and moderation. 
+The backend exposes **36+ RESTful API endpoints** covering authentication, social graph, debates, questions, hot takes, predictions, 1v1 arena battles, communities, and moderation.
 
-### Current API Overview (Total: 34)
+### Current API Overview
 
 **Authentication & Users**
-- `GET /auth/me`
-- `PATCH /users/me`
-- `POST /streaks/checkin`
-- `POST /missions/:missionId/claim`
-- `GET /users/:username`
+- `GET /auth/me` — Current user state, permissions, and dynamic global rank
+- `PATCH /users/me` — Profile update & @username change (90-day cooldown)
+- `POST /users/:targetUserId/follow` — 1-click Follow/Unfollow user (+15 FP)
+- `POST /streaks/checkin` — Daily streak check-in (+25 FP)
+- `POST /missions/:missionId/claim` — Daily mission reward (+75 FP)
+- `GET /users/:username` — Inspect profile with exact follower/following metrics
 
 **Debates**
-- `GET /debates`
-- `GET /debates/:id`
-- `POST /debates`
-- `POST /debates/:id/vote`
-- `POST /debates/:id/arguments`
-- `POST /debates/:id/arguments/:argId/upvote`
+- `GET /debates` — List active/resolved community debates
+- `GET /debates/:id` — Debate detail, votes, arguments & verdict telemetry
+- `POST /debates` — Create new debate (+150 FP)
+- `POST /debates/:id/vote` — Vote on Side A or Side B (+15 FP)
+- `POST /debates/:id/arguments` — Submit steelmanned argument (+25 FP)
+- `POST /debates/:id/arguments/:argId/upvote` — Upvote argument (+2 FP to author)
 
-**Questions**
-- `GET /questions`
-- `POST /questions`
-- `POST /questions/:id/vote`
+**Questions & Polls**
+- `GET /questions` — List quick polls & active global daily poll
+- `POST /questions` — Post quick YES/NO poll (+20 FP)
+- `POST /questions/:id/vote` — Vote YES or NO (+5 FP)
 
 **Hot Takes**
-- `GET /hot-takes`
-- `POST /hot-takes`
-- `POST /hot-takes/:id/react`
+- `GET /hot-takes` — Chronological stream of hot takes
+- `POST /hot-takes` — Drop a 280-character hot take (+15 FP)
+- `POST /hot-takes/:id/react` — React Agree, Maybe, or Disagree
+- `POST /hot-takes/:id/social-react` — Rich social reactions
 
-**Predictions**
-- `GET /predictions`
-- `POST /predictions`
-- `POST /predictions/:id/enter`
+**1v1 Freak Battle Arena**
+- `GET /battles` — Active 1v1 live battles
+- `POST /battles` — Issue direct 1v1 challenge to any host (+50 FP & Host Notification)
+- `POST /battles/:id/vote` — Vote for Side A or Side B (+10 FP)
 
-**Freak Battles**
-- `GET /battles`
-- `POST /battles`
-- `POST /battles/:id/vote`
-
-**Communities**
-- `GET /communities`
-- `GET /communities/:slug`
-- `POST /communities`
-- `POST /communities/:id/join`
+**Communities (Tribes)**
+- `GET /communities` — List all debate tribes/factions
+- `GET /communities/:slug` — Tribe detail and members
+- `POST /communities` — Found a new tribe (+100 FP)
+- `POST /communities/:id/join` — 1-click Join / Leave tribe
 
 **Leaderboards & Chat**
-- `GET /leaderboards`
-- `GET /chat/:roomType/:roomId`
-- `POST /chat/:roomType/:roomId`
+- `GET /leaderboards` — Global, weekly, monthly and tribe leaderboards
+- `GET /chat/:roomType/:roomId` — Spectator ringside chat feed
+- `POST /chat/:roomType/:roomId` — Send chat message
 
 **Admin & Moderation**
-- `GET /admin/dashboard`
-- `POST /moderation/report`
-- `PATCH /moderation/reports/:id`
-- `POST /admin/users/role`
+- `GET /admin/dashboard` — Platform telemetry and analytics
+- `POST /moderation/report` — Report inappropriate content
+- `PATCH /moderation/reports/:id` — Resolve moderation reports
+- `POST /admin/users/role` — Update user roles
 
 ## 🚀 Getting Started
 
@@ -100,3 +97,9 @@ npm run dev
 ```
 
 The application will be available at [http://localhost:3000](http://localhost:3000).
+
+To build for production:
+
+```bash
+npm run build
+```
