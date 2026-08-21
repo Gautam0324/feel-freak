@@ -439,6 +439,21 @@ export default function App() {
               onVoteQuestion={handleVoteQuestion}
               onReactHotTake={handleReactHotTake}
               onToggleJoinCommunity={handleToggleJoinCommunity}
+              onChallengeHost={async (opponentUsername, topic) => {
+                try {
+                  const b = await api.createBattle({
+                    opponentUsername,
+                    topic,
+                    userStance: 'CON',
+                    opponentStance: 'PRO',
+                  });
+                  setBattles(prev => [b, ...prev]);
+                  showToast(`⚔️ Challenge issued to @${opponentUsername}!`, '1v1 Battle Arena is Live');
+                  setActiveTab('battles');
+                } catch (err: any) {
+                  showToast('Failed to issue challenge', err.message || 'Error');
+                }
+              }}
               onSelectDebate={(id) => setSelectedDebateId(id)}
               onClaimMission={handleClaimMission}
               onOpenCreate={() => setShowCreateModal(true)}
@@ -460,6 +475,21 @@ export default function App() {
               currentUser={currentUser}
               onReact={handleReactHotTake}
               onCreateTake={handleSubmitHotTake}
+              onChallengeHost={async (opponentUsername, topic) => {
+                try {
+                  const b = await api.createBattle({
+                    opponentUsername,
+                    topic,
+                    userStance: 'CON',
+                    opponentStance: 'PRO',
+                  });
+                  setBattles(prev => [b, ...prev]);
+                  showToast(`⚔️ Challenge issued to @${opponentUsername}!`, '1v1 Battle Arena is Live');
+                  setActiveTab('battles');
+                } catch (err: any) {
+                  showToast('Failed to issue challenge', err.message || 'Error');
+                }
+              }}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
             />
           ) : activeTab === 'battles' ? (

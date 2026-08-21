@@ -130,6 +130,42 @@ export class BattleService {
     store.battles.set(battle.id, battle);
     XpEngine.awardXP(userA.id, 50, `Launched 1v1 Battle vs @${userB.username}`, 'DEBATE');
 
+    // Notify challenged opponent
+    const notification: any = {
+      id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      userId: userB.id,
+      type: 'CHALLENGE_RECEIVED',
+      title: '⚔️ 1v1 Arena Challenge Issued!',
+      message: `@${userA.username} has directly challenged your post to a 1v1 live battle on: "${topic}"!`,
+      link: `/battles/${battle.id}`,
+      read: false,
+      meta: {
+        battleId: battle.id,
+        challengerUsername: userA.username,
+        challengerAvatar: userA.avatar,
+        topic,
+      },
+      createdAt: new Date().toISOString(),
+    };
+
+    const notifList = store.notifications.get(userB.id) || [];
+    store.notifications.set(userB.id, [notification, ...notifList]);
+
+    // Persist notification to MySQL
+    pool.query(
+      `INSERT INTO notifications (id, user_id, type, title, message, link, is_read, meta, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW())`,
+      [
+        notification.id,
+        notification.userId,
+        notification.type,
+        notification.title,
+        notification.message,
+        notification.link,
+        JSON.stringify(notification.meta),
+      ]
+    ).catch(e => console.warn('Notification DB insert error:', e.message));
+
     return battle;
   }
 }

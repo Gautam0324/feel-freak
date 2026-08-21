@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { HotTake, User } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
-import { Flame, Plus, Share2 } from 'lucide-react';
+import { Flame, Plus, Share2, Swords } from 'lucide-react';
 
 interface HotTakesViewProps {
   hotTakes: HotTake[];
@@ -10,6 +10,7 @@ interface HotTakesViewProps {
   onReact: (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => void;
   onCreateTake: (content: string, topic: string) => Promise<void>;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
+  onChallengeHost?: (opponentUsername: string, topic: string) => void;
 }
 
 export const HotTakesView: React.FC<HotTakesViewProps> = ({
@@ -18,11 +19,14 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
   onReact,
   onCreateTake,
   onOpenShare,
+  onChallengeHost,
 }) => {
   const [topicFilter, setTopicFilter] = useState('All');
   const [content, setContent] = useState('');
   const [topic, setTopic] = useState('Technology');
   const [posting, setPosting] = useState(false);
+  const [challengeModalTake, setChallengeModalTake] = useState<HotTake | null>(null);
+  const [challenging, setChallenging] = useState(false);
 
   const topics = ['All', 'Technology', 'Culture', 'Workplace', 'Finance', 'Lifestyle'];
 
@@ -204,21 +208,120 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                 )}
               </div>
 
-              {/* Rich Social Reactions */}
-              <ReactionBar
-                reactions={take.socialReactions}
-                userReaction={take.userSocialReaction}
-                onReact={(r) => {
-                  take.userSocialReaction = r;
-                  if (!take.socialReactions) take.socialReactions = {};
-                  take.socialReactions[r] = (take.socialReactions[r] || 0) + 1;
-                  api.socialReactHotTake(take.id, r).catch(console.error);
-                }}
-              />
+              {/* Actions & Challenge Host */}
+              <div className="flex items-center gap-2">
+                {take.authorId !== currentUser?.id && take.authorUsername !== currentUser?.username && (
+                  <button
+                    onClick={() => setChallengeModalTake(take)}
+                    className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
+                    title="Directly challenge host to a 1v1 Arena Battle"
+                  >
+                    <Swords className="w-3.5 h-3.5" />
+                    <span>Challenge Host</span>
+                  </button>
+                )}
+
+                {/* Rich Social Reactions */}
+                <ReactionBar
+                  reactions={take.socialReactions}
+                  userReaction={take.userSocialReaction}
+                  onReact={(r) => {
+                    take.userSocialReaction = r;
+                    if (!take.socialReactions) take.socialReactions = {};
+                    take.socialReactions[r] = (take.socialReactions[r] || 0) + 1;
+                    api.socialReactHotTake(take.id, r).catch(console.error);
+                  }}
+                />
+              </div>
             </div>
           </div>
         ))}
       </div>
+
+      {/* CHALLENGE HOST CONFIRMATION MODAL */}
+      {challengeModalTake && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#0A0A0A] border border-red-500/40 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-center">
+                  <Swords className="w-4 h-4 text-red-500" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white font-mono uppercase">1v1 Direct Challenge</h3>
+                  <p className="text-[10px] text-neutral-500">Host will be immediately notified</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setChallengeModalTake(null)}
+                className="text-neutral-400 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-mono">
+                <span className="text-neutral-500">OPPONENT:</span>
+                <span className="text-amber-400 font-bold">@{challengeModalTake.authorUsername}</span>
+              </div>
+              <p className="text-xs text-neutral-300 italic font-medium leading-relaxed">
+                "{challengeModalTake.content}"
+              </p>
+            </div>
+
+            <div className="text-xs text-neutral-400 space-y-1.5 font-mono">
+              <div className="flex items-center gap-2 text-emerald-400 font-bold">
+                <span>✓ Direct notification sent to @{challengeModalTake.authorUsername}</span>
+              </div>
+              <div className="flex items-center gap-2 text-neutral-400">
+                <span>✓ Spawns live 1v1 Battle Arena for community votes</span>
+              </div>
+              <div className="flex items-center gap-2 text-neutral-400">
+                <span>✓ Win rewards: +100 FP & Reputation boost</span>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setChallengeModalTake(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={challenging}
+                onClick={async () => {
+                  try {
+                    setChallenging(true);
+                    if (onChallengeHost) {
+                      await onChallengeHost(challengeModalTake.authorUsername, challengeModalTake.content);
+                    } else {
+                      await api.createBattle({
+                        opponentUsername: challengeModalTake.authorUsername,
+                        topic: challengeModalTake.content,
+                        userStance: 'CON',
+                        opponentStance: 'PRO',
+                      });
+                    }
+                    setChallengeModalTake(null);
+                  } catch (e: any) {
+                    console.error('Challenge error:', e);
+                  } finally {
+                    setChallenging(false);
+                  }
+                }}
+                className="px-5 py-2 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs font-black uppercase font-mono transition-colors shadow-lg cursor-pointer disabled:opacity-50 flex items-center gap-2"
+              >
+                <Swords className="w-3.5 h-3.5" />
+                <span>{challenging ? 'ISSUING...' : 'ISSUE CHALLENGE'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

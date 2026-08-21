@@ -20,6 +20,7 @@ import {
   Check,
   Plus,
   Compass,
+  Swords,
 } from 'lucide-react';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { api } from '../../lib/api';
@@ -38,6 +39,7 @@ interface FreakHQViewProps {
   onVoteQuestion: (questionId: string, vote: 'YES' | 'NO') => void;
   onReactHotTake: (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => void;
   onToggleJoinCommunity?: (communityId: string) => void;
+  onChallengeHost?: (opponentUsername: string, topic: string) => void;
   onSelectDebate: (id: string) => void;
   onClaimMission: (id: string) => void;
   onOpenCreate: () => void;
@@ -59,6 +61,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   onVoteQuestion,
   onReactHotTake,
   onToggleJoinCommunity,
+  onChallengeHost,
   onSelectDebate,
   onClaimMission,
   onOpenCreate,
@@ -66,6 +69,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   setActiveTab,
 }) => {
   const [feedFilter, setFeedFilter] = useState<'ALL' | 'HOT_TAKES' | 'DEBATES' | 'POLLS' | 'TRIBES' | 'MY_TRIBES'>('ALL');
+  const [challengeModalTake, setChallengeModalTake] = useState<HotTake | null>(null);
+  const [challenging, setChallenging] = useState(false);
 
   const levelProgress = Math.min(100, Math.max(15, (user.fp % 500) / 5));
   const activeMission = missions.find(m => !m.claimed) || missions[0];
@@ -532,12 +537,25 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         </div>
                       )}
 
-                      <button
-                        onClick={() => onOpenShare(take.content, `Hot Take by @${take.authorUsername}`, 'DEBATE', { votesA: take.reactions.agree, votesB: take.reactions.disagree, sideA: 'AGREE', sideB: 'DISAGREE' })}
-                        className="text-neutral-500 hover:text-white transition-colors cursor-pointer p-1"
-                      >
-                        <Share2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {!isAuthor && (
+                          <button
+                            onClick={() => setChallengeModalTake(take)}
+                            className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
+                            title="Directly challenge host to a 1v1 Arena Battle"
+                          >
+                            <Swords className="w-3.5 h-3.5" />
+                            <span>Challenge Host</span>
+                          </button>
+                        )}
+
+                        <button
+                          onClick={() => onOpenShare(take.content, `Hot Take by @${take.authorUsername}`, 'DEBATE', { votesA: take.reactions.agree, votesB: take.reactions.disagree, sideA: 'AGREE', sideB: 'DISAGREE' })}
+                          className="text-neutral-500 hover:text-white transition-colors cursor-pointer p-1"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -689,6 +707,91 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* CHALLENGE HOST CONFIRMATION MODAL */}
+      {challengeModalTake && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#0A0A0A] border border-red-500/40 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-center">
+                  <Swords className="w-4 h-4 text-red-500" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white font-mono uppercase">1v1 Direct Challenge</h3>
+                  <p className="text-[10px] text-neutral-500">Host will be immediately notified</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setChallengeModalTake(null)}
+                className="text-neutral-400 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-mono">
+                <span className="text-neutral-500">OPPONENT:</span>
+                <span className="text-amber-400 font-bold">@{challengeModalTake.authorUsername}</span>
+              </div>
+              <p className="text-xs text-neutral-300 italic font-medium leading-relaxed">
+                "{challengeModalTake.content}"
+              </p>
+            </div>
+
+            <div className="text-xs text-neutral-400 space-y-1.5 font-mono">
+              <div className="flex items-center gap-2 text-emerald-400 font-bold">
+                <span>✓ Direct notification sent to @{challengeModalTake.authorUsername}</span>
+              </div>
+              <div className="flex items-center gap-2 text-neutral-400">
+                <span>✓ Spawns live 1v1 Battle Arena for community votes</span>
+              </div>
+              <div className="flex items-center gap-2 text-neutral-400">
+                <span>✓ Win rewards: +100 FP & Reputation boost</span>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setChallengeModalTake(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={challenging}
+                onClick={async () => {
+                  try {
+                    setChallenging(true);
+                    if (onChallengeHost) {
+                      await onChallengeHost(challengeModalTake.authorUsername, challengeModalTake.content);
+                    } else {
+                      await api.createBattle({
+                        opponentUsername: challengeModalTake.authorUsername,
+                        topic: challengeModalTake.content,
+                        userStance: 'CON',
+                        opponentStance: 'PRO',
+                      });
+                    }
+                    setChallengeModalTake(null);
+                  } catch (e: any) {
+                    console.error('Challenge error:', e);
+                  } finally {
+                    setChallenging(false);
+                  }
+                }}
+                className="px-5 py-2 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs font-black uppercase font-mono transition-colors shadow-lg cursor-pointer disabled:opacity-50 flex items-center gap-2"
+              >
+                <Swords className="w-3.5 h-3.5" />
+                <span>{challenging ? 'ISSUING...' : 'ISSUE CHALLENGE'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

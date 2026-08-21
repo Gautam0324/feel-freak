@@ -338,7 +338,7 @@ export const api = {
     return json.data;
   },
 
-  async createBattle(data: { opponentId: string; topic: string; userStance: string; opponentStance: string }): Promise<FreakBattle> {
+  async createBattle(data: { opponentId?: string; opponentUsername?: string; topic: string; userStance: string; opponentStance: string }): Promise<FreakBattle> {
     const res = await fetch('/api/battles', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },

@@ -129,14 +129,45 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
       {/* Main Active 1v1 Battle Arena */}
       {activeBattle && (
         <div className="p-6 sm:p-8 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <span className="text-xs font-mono font-bold text-red-500 uppercase tracking-widest flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-              Live Arena • Turn 4 of 6
+              Live Arena • 1v1 Direct Clash
             </span>
-            <span className="text-xs font-mono text-neutral-400">
+            <span className="text-xs font-mono text-amber-400 font-bold bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
               Pool: {(activeBattle.stakesFp || 100) * 2} FP Prize
             </span>
+          </div>
+
+          {/* High-Contrast Matchup Challenge Announcement Banner */}
+          <div className="p-4 rounded-xl bg-gradient-to-r from-red-950/60 via-neutral-950 to-amber-950/60 border border-red-500/30 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0">
+                <Swords className="w-5 h-5 animate-pulse" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-black text-amber-400 font-mono">@{activeBattle.userA?.username || 'Challenger'}</span>
+                  <span className="text-[11px] font-mono text-red-400 uppercase font-black px-2 py-0.5 bg-red-500/20 rounded-md border border-red-500/30">
+                    CHALLENGED
+                  </span>
+                  <span className="text-sm font-black text-white font-mono">@{activeBattle.userB?.username || 'Host'}</span>
+                </div>
+                <p className="text-[11px] text-neutral-400 font-mono mt-0.5">
+                  Direct confrontation spawned from a live community Hot Take / Debate.
+                </p>
+              </div>
+            </div>
+
+            {activeBattle.userB?.userId === currentUser?.id || activeBattle.userB?.username === currentUser?.username ? (
+              <span className="text-xs font-mono font-black text-red-400 bg-red-500/10 px-3 py-1.5 rounded-lg border border-red-500/30 uppercase shrink-0">
+                ⚔️ You are being challenged!
+              </span>
+            ) : activeBattle.userA?.userId === currentUser?.id || activeBattle.userA?.username === currentUser?.username ? (
+              <span className="text-xs font-mono font-black text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/30 uppercase shrink-0">
+                🎯 You issued this challenge
+              </span>
+            ) : null}
           </div>
 
         <h2 className="text-xl sm:text-2xl font-black text-center text-white italic uppercase tracking-tight">
