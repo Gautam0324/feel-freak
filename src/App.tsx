@@ -209,8 +209,12 @@ export default function App() {
           level: res.xpResult.levelUp ? currentUser.level + 1 : currentUser.level,
         });
       }
-      triggerRewardConfetti();
-      showToast(`Opinion Recorded: ${vote}`, `+${res.xpResult.fpAwarded} FP Awarded`);
+      if (res.xpResult.fpAwarded > 0) {
+        triggerRewardConfetti();
+        showToast(`Opinion Recorded: ${vote}`, `+${res.xpResult.fpAwarded} FP Awarded`);
+      } else {
+        showToast(`Vote Updated: ${vote}`, 'Your opinion on this poll has been changed');
+      }
     } catch (e) {
       console.error(e);
     }
@@ -227,7 +231,12 @@ export default function App() {
           level: res.xpResult.levelUp ? currentUser.level + 1 : currentUser.level,
         });
       }
-      showToast(`Reacted: ${reaction}`, `+${res.xpResult.fpAwarded} FP`);
+      if (res.xpResult.fpAwarded > 0) {
+        triggerRewardConfetti();
+        showToast(`Reacted: ${reaction}`, `+${res.xpResult.fpAwarded} FP`);
+      } else {
+        showToast(`Opinion Updated: ${reaction}`, 'Your stance has been changed');
+      }
     } catch (e) {
       console.error(e);
     }

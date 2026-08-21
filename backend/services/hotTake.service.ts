@@ -30,10 +30,12 @@ export class HotTakeService {
       };
     }
 
+    const isFirstTimeReaction = !take.userReaction;
+
     if (take.userReaction) {
-      if (take.userReaction === 'AGREE') take.reactions.agree--;
-      if (take.userReaction === 'MAYBE') take.reactions.maybe--;
-      if (take.userReaction === 'DISAGREE') take.reactions.disagree--;
+      if (take.userReaction === 'AGREE') take.reactions.agree = Math.max(0, take.reactions.agree - 1);
+      if (take.userReaction === 'MAYBE') take.reactions.maybe = Math.max(0, take.reactions.maybe - 1);
+      if (take.userReaction === 'DISAGREE') take.reactions.disagree = Math.max(0, take.reactions.disagree - 1);
     }
 
     if (reaction === 'AGREE') take.reactions.agree++;
@@ -57,12 +59,15 @@ export class HotTakeService {
       ).catch(e => console.warn('User interaction DB error:', e.message));
     });
 
-    // Reward author with FP on reaction
-    XpEngine.awardXP(take.authorId, 1, 'Reaction received on Hot Take', 'HOT_TAKE');
-    take.fpEarned += 1;
+    let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
 
-    // Reward reactor
-    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('REACT_HOT_TAKE'), 'Reacted to Hot Take', 'HOT_TAKE');
+    // Only award FP to reactor and author once (first time reacting)
+    if (isFirstTimeReaction) {
+      XpEngine.awardXP(take.authorId, 1, 'Reaction received on Hot Take', 'HOT_TAKE');
+      take.fpEarned += 1;
+      xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('REACT_HOT_TAKE'), 'Reacted to Hot Take', 'HOT_TAKE');
+    }
+
     return { hotTake: take, xpResult };
   }
 
