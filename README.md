@@ -1,8 +1,20 @@
-# Feel Freak
+# FeelFreak — High-Conviction Debate & Identity Platform (v2.1.0)
 
-Welcome to **Feel Freak**! This repository contains the source code for the platform, built with Next.js, Express, and React.
+Welcome to **FeelFreak**! A high-conviction, gamified social debate platform designed around digital identity, real-time live consensus, 1v1 arena clashes, and faction-based tribe governance.
 
-## 📂 Project Structure
+---
+
+## 🎯 Purpose of the Project
+
+The core purpose of **FeelFreak** is to fix online communication by replacing low-effort comment threads and toxic echo chambers with a **structured, gamified arena of ideas**:
+
+1. **High-Conviction Debates**: Arguments are steelmanned and backed by staked **Freak Points (FP)** and transparent **Reputation Scores (0–1000)**.
+2. **Direct 1v1 Arena Battles**: Users can directly **⚔️ Challenge the Host** of any hot take or debate with real-time **Accept / Decline** controls, live spectator rounds, and community ringside voting.
+3. **Faction & Tribe Culture**: Users join or found distinct debate tribes (Technology, Philosophy, Politics, Crypto, Culture) with dedicated Captains, Monitors, and leaderboards.
+4. **Authentic Digital Identity & Social Graph**: Features an Instagram-style profile feed, exact real-time follower/following counters, 1-click follow rewards (+15 FP), and a 90-day cooldown on @username changes.
+5. **Vivo OriginOS Dynamic Island Notifications**: Real-time floating capsule badge alerts users instantly when challenged to a 1v1 clash.
+
+---
 
 Here is a high-level overview of our project's directory structure:
 

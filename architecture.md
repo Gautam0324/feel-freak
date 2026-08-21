@@ -1,17 +1,26 @@
 # FeelFreak — High-Conviction Debate & Identity Platform
-## Complete Technical Architecture & Developer Guide
+## Complete Technical Architecture & Developer Guide (v2.1.0)
 
 ---
 
-## 1. Project Overview
+## 1. Purpose of the Project
 
-**FeelFreak** is a high-conviction, gamified social debate platform designed around digital identity, real-time live consensus, and faction-based tribe governance.
+### Core Mission & Vision
+Modern social platforms reward mindless doomscrolling, echo chambers, rage-baiting, and low-effort discourse without stakes or consequences. **FeelFreak** was engineered to reinvent online discussions by transforming debates into a **gamified, high-conviction arena of ideas** where:
 
-- **Stack**: Next.js 15 (App Router + Turbopack), React 19, TypeScript, Vanilla CSS + Tailwind, Three.js, GSAP.
-- **Backend Architecture**: REST API routed through Next.js Dynamic Catch-All Route (`app/api/[...slug]/route.ts`) executing standard controller/service layers.
-- **Database**: MySQL 8.x (`mysql2/promise` connection pool) with synchronized in-memory fallback stores for high-throughput caching.
+1. **Conviction Over Noise**: Opinions require skin in the game. Users stake Freak Points (FP), build mathematical Reputation (0–1000 score), and back up their arguments with steelmanned reasoning.
+2. **Direct 1v1 Battle Arena**: Eliminates vague comment bickering by allowing users to directly **Challenge the Host** of any Hot Take or Debate to a live, timed, spectator-voted showdown with real-time Accept/Decline mechanics.
+3. **Decentralized Tribe Governance**: Factions (Tribes) represent cultural and intellectual conviction circles, led by Captains and Monitors, competing on global tribe leaderboards.
+4. **Anti-Sybil Digital Identity**: Prevents astroturfing and burner accounts through level progression formulas (`100 * Level^1.25`), 90-day cooldown username policies, daily streak multipliers, and verifiable debate win-rates.
+5. **Real-time Live Consensus & Telemetry**: Dynamic live charts, instant ringside chats, and chronological "For You" HQ streams showcase the true pulse of community opinion.
+
+### Technology Stack
+- **Frontend Core**: Next.js 15 (App Router + Turbopack), React 19, TypeScript, Vanilla CSS + Tailwind, Three.js (3D Interactive Nexus), GSAP, Lucide Icons, Canvas Confetti.
+- **Backend Architecture**: REST API routed through Next.js Dynamic Catch-All Route (`app/api/[...slug]/route.ts`) executing controller/service domain layers.
+- **Database Persistence**: MySQL 8.x (`mysql2/promise` connection pool) with synchronized in-memory fallback stores for sub-millisecond response caching.
 - **Authentication**: JWT (JSON Web Tokens) with standard Bearer Authentication + bcrypt password hashing.
 - **Media Engine**: Dynamic streaming file handler (`app/uploads/[...path]/route.ts`) + client-side data URL fallbacks.
+- **Floating Island Telemetry**: Vivo OriginOS-style dynamic capsule notification system for real-time 1v1 challenge alerts.
 
 ---
 
