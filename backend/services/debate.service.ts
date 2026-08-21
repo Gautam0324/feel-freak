@@ -303,4 +303,23 @@ export class DebateService {
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_DEBATE'), `Hosted debate: ${data.title.slice(0, 30)}...`, 'DEBATE');
     return { debate: newDebate, xpResult };
   }
+
+  public static deleteDebate(userId: string, debateId: string): boolean {
+    const user = store.users.get(userId);
+    const debate = store.debates.get(debateId);
+    if (!debate) throw new Error('Debate not found');
+    if (debate.authorId !== userId && user?.role !== 'ADMIN') {
+      throw new Error('Unauthorized to delete this debate');
+    }
+
+    store.debates.delete(debateId);
+
+    // Persist delete to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query('DELETE FROM debates WHERE id = ?', [debateId]).catch(err => console.warn('Debate delete DB error:', err.message));
+      pool.query('DELETE FROM debate_arguments WHERE debate_id = ?', [debateId]).catch(err => console.warn('Debate arguments delete DB error:', err.message));
+    });
+
+    return true;
+  }
 }

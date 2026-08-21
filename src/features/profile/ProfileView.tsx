@@ -13,6 +13,8 @@ import {
   Bookmark,
   Heart,
   MessageSquare,
+  Trash2,
+  Loader2,
 } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -23,6 +25,7 @@ interface ProfileViewProps {
   hotTakes?: any[];
   onSelectDebate?: (id: string) => void;
   onReactHotTake?: (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => void;
+  onDeletePost?: (postId: string, postType: 'DEBATE' | 'HOT_TAKE' | 'QUESTION') => Promise<void>;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -33,6 +36,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   hotTakes = [],
   onSelectDebate,
   onReactHotTake,
+  onDeletePost,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'POSTS' | 'SAVED' | 'BADGES'>('POSTS');
   const [postViewMode, setPostViewMode] = useState<'GRID' | 'FEED'>('GRID');
@@ -436,14 +440,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       </span>
                     </div>
 
-                    {post.postType === 'DEBATE' && onSelectDebate && (
-                      <button
-                        onClick={() => onSelectDebate(post.id)}
-                        className="text-amber-400 hover:underline font-bold"
-                      >
-                        View Arena →
-                      </button>
-                    )}
+                    <div className="flex items-center gap-3">
+                      {post.postType === 'DEBATE' && onSelectDebate && (
+                        <button
+                          onClick={() => onSelectDebate(post.id)}
+                          className="text-amber-400 hover:underline font-bold"
+                        >
+                          View Arena →
+                        </button>
+                      )}
+
+                      {onDeletePost && (
+                        <button
+                          onClick={async () => {
+                            if (window.confirm(`Are you sure you want to delete this ${post.postType.toLowerCase()}? This action cannot be undone.`)) {
+                              await onDeletePost(post.id, post.postType);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg text-neutral-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer flex items-center gap-1 text-[11px]"
+                          title="Delete your post"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -662,7 +683,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               )}
             </div>
 
-            <div className="pt-3 border-t border-neutral-800 flex justify-end gap-3">
+            <div className="pt-3 border-t border-neutral-800 flex justify-between items-center gap-3">
+              {onDeletePost ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (window.confirm(`Are you sure you want to delete this ${selectedPostModal.postType.toLowerCase()}? This action cannot be undone.`)) {
+                      await onDeletePost(selectedPostModal.id, selectedPostModal.postType);
+                      setSelectedPostModal(null);
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/30 transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Post</span>
+                </button>
+              ) : <div />}
+
               <button
                 type="button"
                 onClick={() => setSelectedPostModal(null)}

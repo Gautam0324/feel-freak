@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Flame,
   Search,
@@ -9,9 +9,16 @@ import {
   Zap,
   TrendingUp,
   LogOut,
+  User as UserIcon,
+  Swords,
+  Users,
+  ChevronRight,
+  Loader2,
+  X
 } from 'lucide-react';
-import { User, Notification } from '../../types';
+import { User, Notification, Debate, Community } from '../../types';
 import { NotificationDropdown } from './NotificationDropdown';
+import { api } from '../../lib/api';
 
 interface NavbarProps {
   user: User;
@@ -21,9 +28,13 @@ interface NavbarProps {
   onOpenCreate: () => void;
   onStreakCheckIn: () => void;
   onSelectDebate?: (id: string) => void;
+  onSelectUser?: (username: string) => void;
+  onSelectCommunity?: (slug: string) => void;
   onLogout?: () => void;
   onOpenAuth?: () => void;
   onRespondChallenge?: (battleId: string, action: 'ACCEPT' | 'REJECT') => Promise<void>;
+  allDebates?: Debate[];
+  allCommunities?: Community[];
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -33,13 +44,22 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveTab,
   onOpenCreate,
   onStreakCheckIn,
+  onSelectDebate,
+  onSelectUser,
+  onSelectCommunity,
   onLogout,
   onOpenAuth,
   onRespondChallenge,
+  allDebates = [],
+  allCommunities = [],
 }) => {
   const [showNotifs, setShowNotifs] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [streakChecked, setStreakChecked] = useState(false);
+  const [userResults, setUserResults] = useState<User[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -49,6 +69,50 @@ export const Navbar: React.FC<NavbarProps> = ({
       onStreakCheckIn();
     }
   };
+
+  // Debounced search for Freaks
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setUserResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setIsSearching(true);
+        const users = await api.searchUsers(searchQuery);
+        setUserResults(users);
+      } catch (err) {
+        console.error('Error searching freaks:', err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Close search dropdown on click outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setIsSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const matchingDebates = searchQuery.trim()
+    ? allDebates.filter(d => d.title.toLowerCase().includes(searchQuery.toLowerCase())).slice(0, 3)
+    : [];
+
+  const matchingCommunities = searchQuery.trim()
+    ? allCommunities.filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase())).slice(0, 3)
+    : [];
+
+  const hasAnyResults = userResults.length > 0 || matchingDebates.length > 0 || matchingCommunities.length > 0;
 
   return (
     <header className="sticky top-0 z-40 w-full bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 lg:px-6 py-2.5">
@@ -71,19 +135,168 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         </div>
 
-        {/* Global Search */}
-        <div className="hidden md:flex flex-1 max-w-md mx-4 relative">
+        {/* Global Live Search */}
+        <div ref={searchRef} className="hidden md:flex flex-1 max-w-md mx-4 relative">
           <div className="relative w-full">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               id="global-search-input"
               type="text"
               placeholder="Search debates, tribes, hot takes & freaks..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-zinc-900/90 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 rounded-xl pl-9 pr-4 py-2 focus:outline-none focus:border-indigo-500/80 focus:ring-1 focus:ring-indigo-500 transition-all"
+              onFocus={() => setIsSearchOpen(true)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setIsSearchOpen(true);
+              }}
+              className="w-full bg-zinc-900/90 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 rounded-xl pl-9 pr-8 py-2 focus:outline-none focus:border-amber-500/80 focus:ring-1 focus:ring-amber-500 transition-all font-medium"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-md hover:bg-neutral-800 text-neutral-400 hover:text-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
+
+          {/* Live Search Results Popup */}
+          {isSearchOpen && searchQuery.trim().length > 0 && (
+            <div className="absolute top-full left-0 right-0 mt-2 bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[420px] overflow-y-auto custom-scrollbar">
+              {/* FREAKS / USERS SECTION */}
+              <div className="p-2 border-b border-neutral-800/80">
+                <div className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <UserIcon className="w-3 h-3" />
+                    Freaks ({userResults.length})
+                  </span>
+                  {isSearching && <Loader2 className="w-3 h-3 animate-spin text-amber-400" />}
+                </div>
+
+                {userResults.length > 0 ? (
+                  <div className="space-y-1 mt-1">
+                    {userResults.map((u) => (
+                      <div
+                        key={u.id}
+                        onClick={() => {
+                          setIsSearchOpen(false);
+                          setSearchQuery('');
+                          if (onSelectUser) onSelectUser(u.username);
+                        }}
+                        className="p-2 rounded-xl hover:bg-neutral-800/80 transition-colors flex items-center justify-between cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={u.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${u.username}`}
+                            alt={u.username}
+                            className="w-8 h-8 rounded-full border border-neutral-700 object-cover shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-bold text-white group-hover:text-amber-400 transition-colors truncate">
+                                @{u.username}
+                              </span>
+                              <span className="px-1.5 py-0.2 rounded text-[8px] font-mono bg-neutral-950 text-neutral-400 border border-neutral-800">
+                                LVL {u.level || 1}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-neutral-400 font-mono">
+                              {(u.fp || 0).toLocaleString()} FP • {(u as any).debatesWon || 0} Wins
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="text-[10px] font-mono text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity flex items-center">
+                          View Profile <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : !isSearching ? (
+                  <p className="px-2.5 py-1.5 text-xs text-neutral-500 font-mono">No Freaks found for "{searchQuery}"</p>
+                ) : null}
+              </div>
+
+              {/* TRIBES SECTION */}
+              {matchingCommunities.length > 0 && (
+                <div className="p-2 border-b border-neutral-800/80">
+                  <div className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                    <Users className="w-3 h-3" />
+                    Tribes ({matchingCommunities.length})
+                  </div>
+                  <div className="space-y-1 mt-1">
+                    {matchingCommunities.map((c) => (
+                      <div
+                        key={c.id}
+                        onClick={() => {
+                          setIsSearchOpen(false);
+                          setSearchQuery('');
+                          if (onSelectCommunity) {
+                            onSelectCommunity(c.slug);
+                          } else {
+                            setActiveTab('communities');
+                          }
+                        }}
+                        className="p-2 rounded-xl hover:bg-neutral-800/80 transition-colors flex items-center justify-between cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-lg">{c.icon || '⚔️'}</span>
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-white group-hover:text-cyan-400 transition-colors truncate block">
+                              {c.name}
+                            </span>
+                            <span className="text-[10px] text-neutral-400 font-mono">
+                              {(c.memberCount || 1).toLocaleString()} Citizens
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-3.5 h-3.5 text-neutral-600 group-hover:text-cyan-400" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* DEBATES SECTION */}
+              {matchingDebates.length > 0 && (
+                <div className="p-2">
+                  <div className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
+                    <Swords className="w-3 h-3" />
+                    Arena Debates ({matchingDebates.length})
+                  </div>
+                  <div className="space-y-1 mt-1">
+                    {matchingDebates.map((d) => (
+                      <div
+                        key={d.id}
+                        onClick={() => {
+                          setIsSearchOpen(false);
+                          setSearchQuery('');
+                          if (onSelectDebate) {
+                            onSelectDebate(d.id);
+                          } else {
+                            setActiveTab('debates');
+                          }
+                        }}
+                        className="p-2 rounded-xl hover:bg-neutral-800/80 transition-colors flex items-center justify-between cursor-pointer group"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-white group-hover:text-purple-400 transition-colors line-clamp-1">
+                            {d.title}
+                          </span>
+                          <span className="text-[10px] text-neutral-400 font-mono">
+                            {(d.totalVotes || 0).toLocaleString()} Votes • by @{d.authorUsername}
+                          </span>
+                        </div>
+                        <ChevronRight className="w-3.5 h-3.5 text-neutral-600 group-hover:text-purple-400" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Action Controls & Gamification Badges */}

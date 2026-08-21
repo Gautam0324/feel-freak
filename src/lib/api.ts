@@ -142,6 +142,14 @@ export const api = {
     return json.data;
   },
 
+  async searchUsers(query: string): Promise<User[]> {
+    const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`, {
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    return json.data || [];
+  },
+
   async toggleFollowUser(targetUserId: string): Promise<{ currentUser: User; targetUser: User; isFollowing: boolean }> {
     const res = await fetch(`/api/users/${targetUserId}/follow`, {
       method: 'POST',
@@ -221,6 +229,16 @@ export const api = {
     return json.data;
   },
 
+  async deleteDebate(debateId: string): Promise<{ id: string; deleted: boolean }> {
+    const res = await fetch(`/api/debates/${debateId}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to delete debate');
+    return json.data;
+  },
+
   // Questions
   async getQuestions(category?: string): Promise<{ questions: Question[]; daily?: Question }> {
     const res = await fetch(`/api/questions${category ? `?category=${category}` : ''}`, {
@@ -260,6 +278,16 @@ export const api = {
     return json.data;
   },
 
+  async deleteQuestion(questionId: string): Promise<{ id: string; deleted: boolean }> {
+    const res = await fetch(`/api/questions/${questionId}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to delete question');
+    return json.data;
+  },
+
   // Hot Takes
   async getHotTakes(): Promise<HotTake[]> {
     const res = await fetch('/api/hot-takes', {
@@ -296,6 +324,16 @@ export const api = {
       body: JSON.stringify({ content, topic }),
     });
     const json = await res.json();
+    return json.data;
+  },
+
+  async deleteHotTake(takeId: string): Promise<{ id: string; deleted: boolean }> {
+    const res = await fetch(`/api/hot-takes/${takeId}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to delete hot take');
     return json.data;
   },
 

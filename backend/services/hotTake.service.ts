@@ -125,4 +125,22 @@ export class HotTakeService {
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('POST_HOT_TAKE'), 'Posted Hot Take', 'HOT_TAKE');
     return { hotTake: newTake, xpResult };
   }
+
+  public static delete(userId: string, takeId: string): boolean {
+    const user = store.users.get(userId);
+    const take = store.hotTakes.get(takeId);
+    if (!take) throw new Error('Hot take not found');
+    if (take.authorId !== userId && user?.role !== 'ADMIN') {
+      throw new Error('Unauthorized to delete this hot take');
+    }
+
+    store.hotTakes.delete(takeId);
+
+    // Persist delete to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query('DELETE FROM hot_takes WHERE id = ?', [takeId]).catch(err => console.warn('HotTake delete DB error:', err.message));
+    });
+
+    return true;
+  }
 }

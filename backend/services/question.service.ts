@@ -139,4 +139,22 @@ export class QuestionService {
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_QUESTION'), `Asked question: ${data.title.slice(0, 30)}...`, 'QUESTION');
     return { question: newQ, xpResult };
   }
+
+  public static deleteQuestion(userId: string, questionId: string): boolean {
+    const user = store.users.get(userId);
+    const question = store.questions.get(questionId);
+    if (!question) throw new Error('Question not found');
+    if (question.authorId !== userId && user?.role !== 'ADMIN') {
+      throw new Error('Unauthorized to delete this question');
+    }
+
+    store.questions.delete(questionId);
+
+    // Persist delete to MySQL
+    import('../db/mysql').then(({ pool }) => {
+      pool.query('DELETE FROM questions WHERE id = ?', [questionId]).catch(err => console.warn('Question delete DB error:', err.message));
+    });
+
+    return true;
+  }
 }

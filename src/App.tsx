@@ -360,6 +360,26 @@ export default function App() {
     showToast('Freak Profile Updated!');
   };
 
+  const handleDeletePost = async (postId: string, postType: 'DEBATE' | 'HOT_TAKE' | 'QUESTION') => {
+    try {
+      if (postType === 'DEBATE') {
+        await api.deleteDebate(postId);
+        setDebates(prev => prev.filter(d => d.id !== postId));
+        showToast('Debate Deleted', 'Removed from arena');
+      } else if (postType === 'QUESTION') {
+        await api.deleteQuestion(postId);
+        setQuestions(prev => prev.filter(q => q.id !== postId));
+        showToast('Question Deleted', 'Removed from feed');
+      } else if (postType === 'HOT_TAKE') {
+        await api.deleteHotTake(postId);
+        setHotTakes(prev => prev.filter(h => h.id !== postId));
+        showToast('Hot Take Deleted', 'Removed from feed');
+      }
+    } catch (err: any) {
+      showToast('Delete Failed', err.message || 'Error deleting post');
+    }
+  };
+
   const handleLogout = () => {
     api.logout();
     setCurrentUser(null);
@@ -503,6 +523,17 @@ export default function App() {
         onLogout={handleLogout}
         onOpenAuth={() => setShowAuthModal(true)}
         onRespondChallenge={handleRespondChallenge}
+        onSelectUser={(username) => setInspectedUsername(username)}
+        onSelectDebate={(id) => {
+          setSelectedDebateId(id);
+          setActiveTab('debates');
+        }}
+        onSelectCommunity={(slug) => {
+          setSelectedCommunitySlug(slug);
+          setActiveTab('communities');
+        }}
+        allDebates={debates}
+        allCommunities={communities}
       />
 
       {/* Primary Layout Container */}
@@ -573,6 +604,7 @@ export default function App() {
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
               setActiveTab={setActiveTab}
               onSelectUser={(username) => setInspectedUsername(username)}
+              onDeletePost={handleDeletePost}
             />
           ) : activeTab === 'debates' ? (
             <DebatesView
@@ -659,6 +691,7 @@ export default function App() {
               onReactHotTake={handleReactHotTake}
               onUpdateProfile={handleUpdateProfile}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+              onDeletePost={handleDeletePost}
             />
           ) : activeTab === 'admin' ? (
             <AdminView currentUser={currentUser} />

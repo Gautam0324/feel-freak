@@ -14,6 +14,48 @@ export class UserService {
     ) || null;
   }
 
+  public static async searchUsers(query: string, limit: number = 10): Promise<User[]> {
+    if (!query || !query.trim()) return [];
+    const q = query.trim().toLowerCase();
+    
+    // First search in memory store
+    const memUsers = Array.from(store.users.values()).filter(
+      u => u.username.toLowerCase().includes(q) || (u.displayName && u.displayName.toLowerCase().includes(q))
+    );
+
+    try {
+      const { pool } = await import('../db/mysql');
+      const [rows] = await pool.query<any[]>(
+        `SELECT id, username, display_name as displayName, avatar, role, fp, level, debates_won as debatesWon, 
+                debates_total as debatesTotal, bio, follower_ids as followerIds, following_user_ids as followingUserIds
+         FROM users 
+         WHERE LOWER(username) LIKE ? OR LOWER(display_name) LIKE ? 
+         LIMIT ?`,
+        [`%${q}%`, `%${q}%`, limit]
+      );
+
+      if (rows && rows.length > 0) {
+        const dbUsers = rows.map((r: any) => ({
+          ...r,
+          followerIds: typeof r.followerIds === 'string' ? JSON.parse(r.followerIds || '[]') : (r.followerIds || []),
+          followingUserIds: typeof r.followingUserIds === 'string' ? JSON.parse(r.followingUserIds || '[]') : (r.followingUserIds || []),
+          followersCount: (r.followerIds ? JSON.parse(r.followerIds || '[]').length : 0),
+          followingCount: (r.followingUserIds ? JSON.parse(r.followingUserIds || '[]').length : 0),
+        }));
+
+        // Merge memory and DB users by ID without duplicates
+        const userMap = new Map<string, User>();
+        memUsers.forEach(u => userMap.set(u.id, u));
+        dbUsers.forEach(u => userMap.set(u.id, u as User));
+        return Array.from(userMap.values()).slice(0, limit);
+      }
+    } catch (e: any) {
+      console.warn('MySQL user search error:', e.message);
+    }
+
+    return memUsers.slice(0, limit);
+  }
+
   public static async updateProfile(userId: string, data: Partial<User>): Promise<User> {
     const user = store.users.get(userId);
     if (!user) throw new Error('User not found');

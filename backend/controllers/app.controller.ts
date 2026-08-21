@@ -136,6 +136,19 @@ export class AppController {
     }
   }
 
+  public static async searchUsers(req: Request, res: Response) {
+    try {
+      const { q } = req.query as { q?: string };
+      if (!q || !q.trim()) {
+        return res.json({ success: true, data: [] });
+      }
+      const users = await UserService.searchUsers(q.trim());
+      return res.json({ success: true, data: users });
+    } catch (e: unknown) {
+      return res.status(500).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
   public static async toggleFollowUser(req: Request, res: Response) {
     try {
       const user = await AppController.getAuthUser(req);
@@ -350,6 +363,42 @@ export class AppController {
       const { content, topic } = req.body;
       const result = HotTakeService.create(user.id, content, topic);
       return res.status(201).json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async deleteDebate(req: Request, res: Response) {
+    try {
+      const { id } = req.params as any;
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      DebateService.deleteDebate(user.id, id);
+      return res.json({ success: true, data: { id, deleted: true } });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async deleteQuestion(req: Request, res: Response) {
+    try {
+      const { id } = req.params as any;
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      QuestionService.deleteQuestion(user.id, id);
+      return res.json({ success: true, data: { id, deleted: true } });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async deleteHotTake(req: Request, res: Response) {
+    try {
+      const { id } = req.params as any;
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      HotTakeService.delete(user.id, id);
+      return res.json({ success: true, data: { id, deleted: true } });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
     }

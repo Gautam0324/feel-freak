@@ -21,6 +21,7 @@ import {
   Plus,
   Compass,
   Swords,
+  Trash2,
 } from 'lucide-react';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { api } from '../../lib/api';
@@ -46,6 +47,7 @@ interface FreakHQViewProps {
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
   setActiveTab: (tab: string) => void;
   onSelectUser?: (username: string) => void;
+  onDeletePost?: (postId: string, postType: 'DEBATE' | 'HOT_TAKE' | 'QUESTION') => Promise<void>;
 }
 
 export const FreakHQView: React.FC<FreakHQViewProps> = ({
@@ -69,6 +71,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   onOpenShare,
   setActiveTab,
   onSelectUser,
+  onDeletePost,
 }) => {
   const [feedFilter, setFeedFilter] = useState<'ALL' | 'HOT_TAKES' | 'DEBATES' | 'POLLS' | 'TRIBES' | 'MY_TRIBES'>('ALL');
   const [challengeModalTake, setChallengeModalTake] = useState<HotTake | null>(null);
@@ -458,9 +461,23 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         <button
                           onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
                           className="hover:text-white transition-colors cursor-pointer"
+                          title="Share"
                         >
                           <Share2 className="w-3.5 h-3.5" />
                         </button>
+                        {isAuthor && onDeletePost && (
+                          <button
+                            onClick={async () => {
+                              if (window.confirm('Are you sure you want to delete your debate?')) {
+                                await onDeletePost(deb.id, 'DEBATE');
+                              }
+                            }}
+                            className="text-neutral-500 hover:text-rose-400 transition-colors cursor-pointer p-0.5"
+                            title="Delete your debate"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -593,9 +610,24 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         <button
                           onClick={() => onOpenShare(take.content, `Hot Take by @${take.authorUsername}`, 'DEBATE', { votesA: take.reactions.agree, votesB: take.reactions.disagree, sideA: 'AGREE', sideB: 'DISAGREE' })}
                           className="text-neutral-500 hover:text-white transition-colors cursor-pointer p-1"
+                          title="Share"
                         >
                           <Share2 className="w-3.5 h-3.5" />
                         </button>
+
+                        {isAuthor && onDeletePost && (
+                          <button
+                            onClick={async () => {
+                              if (window.confirm('Are you sure you want to delete your hot take?')) {
+                                await onDeletePost(take.id, 'HOT_TAKE');
+                              }
+                            }}
+                            className="text-neutral-500 hover:text-rose-400 transition-colors cursor-pointer p-1"
+                            title="Delete your hot take"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -687,12 +719,29 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         </div>
                       )}
 
-                      <button
-                        onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'DEBATE', { votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
-                        className="text-neutral-500 hover:text-white transition-colors cursor-pointer p-1"
-                      >
-                        <Share2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'DEBATE', { votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
+                          className="text-neutral-500 hover:text-white transition-colors cursor-pointer p-1"
+                          title="Share"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                        </button>
+
+                        {isAuthor && onDeletePost && (
+                          <button
+                            onClick={async () => {
+                              if (window.confirm('Are you sure you want to delete your question/poll?')) {
+                                await onDeletePost(q.id, 'QUESTION');
+                              }
+                            }}
+                            className="text-neutral-500 hover:text-rose-400 transition-colors cursor-pointer p-1"
+                            title="Delete your question/poll"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
