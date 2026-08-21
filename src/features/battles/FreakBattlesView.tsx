@@ -206,22 +206,30 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                       <span>✕ Decline</span>
                     </button>
                   </>
-                ) : (
+                ) : activeBattle.status === 'LIVE' ? (
                   <span className="text-xs font-mono font-black text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/30 uppercase">
                     ⚔️ Challenge Accepted
                   </span>
-                )}
+                ) : activeBattle.status === 'REJECTED' ? (
+                  <span className="text-xs font-mono font-black text-neutral-400 bg-neutral-900 px-3 py-1.5 rounded-lg border border-neutral-800 uppercase">
+                    🛡️ Challenge Declined
+                  </span>
+                ) : null}
               </div>
             ) : activeBattle.userA?.userId === currentUser?.id || activeBattle.userA?.username === currentUser?.username ? (
               <span className="text-xs font-mono font-black text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/30 uppercase shrink-0">
-                🎯 {activeBattle.status === 'PENDING' ? '⏳ Awaiting Opponent Response' : '⚔️ Challenge Active'}
+                🎯 {activeBattle.status === 'PENDING' ? '⏳ Awaiting Opponent Response' : activeBattle.status === 'REJECTED' ? '🛡️ Challenge Declined' : '⚔️ Challenge Active'}
               </span>
             ) : (
-              activeBattle.status === 'PENDING' && (
+              activeBattle.status === 'PENDING' ? (
                 <span className="text-[11px] font-mono text-neutral-400 bg-neutral-900 px-2.5 py-1 rounded-md border border-neutral-800 shrink-0">
                   ⏳ Pending Acceptance
                 </span>
-              )
+              ) : activeBattle.status === 'REJECTED' ? (
+                <span className="text-[11px] font-mono text-neutral-500 bg-neutral-900 px-2.5 py-1 rounded-md border border-neutral-800 shrink-0">
+                  🛡️ Declined
+                </span>
+              ) : null
             )}
           </div>
 

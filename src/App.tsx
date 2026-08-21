@@ -120,6 +120,27 @@ export default function App() {
 
   useEffect(() => {
     loadAppData();
+
+    // Real-time live polling for incoming notifications & battles without manual refresh (every 4s)
+    const interval = setInterval(async () => {
+      try {
+        const [meData, battlesData] = await Promise.all([
+          api.getMe().catch(() => null),
+          api.getBattles().catch(() => []),
+        ]);
+
+        if (meData?.user) {
+          setCurrentUser(prev => prev ? { ...prev, ...meData.user } : meData.user);
+          if (meData.notifications) setNotifications(meData.notifications);
+          if (meData.missions) setMissions(meData.missions);
+        }
+        if (battlesData) setBattles(battlesData);
+      } catch (err) {
+        // silent background sync
+      }
+    }, 4000);
+
+    return () => clearInterval(interval);
   }, []);
 
   // Gamification & Action Handlers
@@ -412,10 +433,11 @@ export default function App() {
                 type="button"
                 onClick={async () => {
                   const battleId = (pendingChallenge.meta?.battleId as string) || pendingChallenge.link?.replace('/battles/', '');
+                  pendingChallenge.read = true;
+                  setNotifications(prev => prev.map(n => n.id === pendingChallenge.id ? { ...n, read: true } : n));
                   if (battleId) {
                     await handleRespondChallenge(battleId, 'ACCEPT');
                   }
-                  pendingChallenge.read = true;
                   setActiveTab('battles');
                 }}
                 className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs font-mono uppercase rounded-xl transition-all cursor-pointer shadow-md hover:scale-105"
@@ -426,10 +448,11 @@ export default function App() {
                 type="button"
                 onClick={async () => {
                   const battleId = (pendingChallenge.meta?.battleId as string) || pendingChallenge.link?.replace('/battles/', '');
+                  pendingChallenge.read = true;
+                  setNotifications(prev => prev.map(n => n.id === pendingChallenge.id ? { ...n, read: true } : n));
                   if (battleId) {
                     await handleRespondChallenge(battleId, 'REJECT');
                   }
-                  pendingChallenge.read = true;
                 }}
                 className="p-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white rounded-xl transition-all cursor-pointer"
                 title="Dismiss"

@@ -206,6 +206,15 @@ export class BattleService {
       battle.status = 'LIVE';
       const xpResult = XpEngine.awardXP(userId, 50, `Accepted 1v1 Arena Challenge vs @${battle.userA.username}`, 'DEBATE');
 
+      // Mark the challenge notification as read/resolved for the host
+      const hostNotifs = store.notifications.get(userId) || [];
+      hostNotifs.forEach(n => {
+        if (n.type === 'CHALLENGE_RECEIVED' && (n.meta?.battleId === battle.id || n.link?.includes(battle.id))) {
+          n.read = true;
+          if (n.meta) n.meta.status = 'ACCEPTED';
+        }
+      });
+
       // Notify challenger that challenge was accepted
       const notifToChallenger: any = {
         id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -215,7 +224,7 @@ export class BattleService {
         message: `@${battle.userB.username} has ACCEPTED your 1v1 battle challenge! The Arena is LIVE!`,
         link: `/battles/${battle.id}`,
         read: false,
-        meta: { battleId: battle.id },
+        meta: { battleId: battle.id, status: 'ACCEPTED' },
         createdAt: new Date().toISOString(),
       };
 
@@ -224,6 +233,9 @@ export class BattleService {
 
       pool.query('UPDATE freak_battles SET status = ? WHERE id = ?', ['LIVE', battle.id])
         .catch(e => console.warn('Battle status DB update error:', e.message));
+
+      pool.query("UPDATE notifications SET is_read = 1 WHERE user_id = ? AND type = 'CHALLENGE_RECEIVED' AND link LIKE ?", [userId, `%${battle.id}%`])
+        .catch(e => console.warn('Notification read DB update error:', e.message));
 
       pool.query(
         `INSERT INTO notifications (id, user_id, type, title, message, link, is_read, meta, created_at)
@@ -235,6 +247,15 @@ export class BattleService {
     } else {
       battle.status = 'REJECTED';
 
+      // Mark the challenge notification as read/resolved for the host
+      const hostNotifs = store.notifications.get(userId) || [];
+      hostNotifs.forEach(n => {
+        if (n.type === 'CHALLENGE_RECEIVED' && (n.meta?.battleId === battle.id || n.link?.includes(battle.id))) {
+          n.read = true;
+          if (n.meta) n.meta.status = 'REJECTED';
+        }
+      });
+
       // Notify challenger that challenge was declined
       const notifToChallenger: any = {
         id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -244,7 +265,7 @@ export class BattleService {
         message: `@${battle.userB.username} has declined the 1v1 battle challenge.`,
         link: `/battles`,
         read: false,
-        meta: { battleId: battle.id },
+        meta: { battleId: battle.id, status: 'REJECTED' },
         createdAt: new Date().toISOString(),
       };
 
@@ -253,6 +274,9 @@ export class BattleService {
 
       pool.query('UPDATE freak_battles SET status = ? WHERE id = ?', ['REJECTED', battle.id])
         .catch(e => console.warn('Battle status DB update error:', e.message));
+
+      pool.query("UPDATE notifications SET is_read = 1 WHERE user_id = ? AND type = 'CHALLENGE_RECEIVED' AND link LIKE ?", [userId, `%${battle.id}%`])
+        .catch(e => console.warn('Notification read DB update error:', e.message));
 
       pool.query(
         `INSERT INTO notifications (id, user_id, type, title, message, link, is_read, meta, created_at)
