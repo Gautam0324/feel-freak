@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FreakBattle, User } from '../../types';
+import { api } from '../../lib/api';
 import { Swords, Plus, Send } from 'lucide-react';
 
 interface FreakBattlesViewProps {
@@ -7,6 +8,7 @@ interface FreakBattlesViewProps {
   currentUser: User;
   onVoteBattle: (battleId: string, side: 'A' | 'B') => void;
   onCreateBattle: (data: any) => Promise<void>;
+  onRespondChallenge?: (battleId: string, action: 'ACCEPT' | 'REJECT') => Promise<void>;
 }
 
 export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
@@ -14,9 +16,11 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
   currentUser,
   onVoteBattle,
   onCreateBattle,
+  onRespondChallenge,
 }) => {
   const [selectedBattleId, setSelectedBattleId] = useState<string>(battles[0]?.id || '');
   const [chatMsg, setChatMsg] = useState('');
+  const [respondingId, setRespondingId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<Array<{ id: string; user: string; text: string; side?: string }>>([
     { id: '1', user: 'LunaFreak', text: 'Spontaneous brainstorming is ruined over Zoom. There is no natural cadence.', side: 'A' },
     { id: '2', user: 'TechSage', text: 'Asynchronous documentation produces deeper insights than loud extroverts in open offices.', side: 'B' },
@@ -156,14 +160,69 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
             </div>
 
             {activeBattle.userB?.userId === currentUser?.id || activeBattle.userB?.username === currentUser?.username ? (
-              <span className="text-xs font-mono font-black text-red-400 bg-red-500/10 px-3 py-1.5 rounded-lg border border-red-500/30 uppercase shrink-0">
-                ⚔️ You are being challenged!
-              </span>
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
+                {activeBattle.status === 'PENDING' ? (
+                  <>
+                    <button
+                      disabled={respondingId === activeBattle.id}
+                      onClick={async () => {
+                        try {
+                          setRespondingId(activeBattle.id);
+                          if (onRespondChallenge) {
+                            await onRespondChallenge(activeBattle.id, 'ACCEPT');
+                          } else {
+                            await api.respondToBattleChallenge(activeBattle.id, 'ACCEPT');
+                          }
+                          activeBattle.status = 'LIVE';
+                        } catch (e) {
+                          console.error(e);
+                        } finally {
+                          setRespondingId(null);
+                        }
+                      }}
+                      className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs font-mono uppercase rounded-lg transition-colors cursor-pointer shadow flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <span>✓ Accept Challenge</span>
+                    </button>
+                    <button
+                      disabled={respondingId === activeBattle.id}
+                      onClick={async () => {
+                        try {
+                          setRespondingId(activeBattle.id);
+                          if (onRespondChallenge) {
+                            await onRespondChallenge(activeBattle.id, 'REJECT');
+                          } else {
+                            await api.respondToBattleChallenge(activeBattle.id, 'REJECT');
+                          }
+                          activeBattle.status = 'REJECTED';
+                        } catch (e) {
+                          console.error(e);
+                        } finally {
+                          setRespondingId(null);
+                        }
+                      }}
+                      className="px-3.5 py-1.5 bg-neutral-900 hover:bg-red-950/60 text-red-400 border border-neutral-800 hover:border-red-500/50 font-bold text-xs font-mono uppercase rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <span>✕ Decline</span>
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs font-mono font-black text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/30 uppercase">
+                    ⚔️ Challenge Accepted
+                  </span>
+                )}
+              </div>
             ) : activeBattle.userA?.userId === currentUser?.id || activeBattle.userA?.username === currentUser?.username ? (
               <span className="text-xs font-mono font-black text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/30 uppercase shrink-0">
-                🎯 You issued this challenge
+                🎯 {activeBattle.status === 'PENDING' ? '⏳ Awaiting Opponent Response' : '⚔️ Challenge Active'}
               </span>
-            ) : null}
+            ) : (
+              activeBattle.status === 'PENDING' && (
+                <span className="text-[11px] font-mono text-neutral-400 bg-neutral-900 px-2.5 py-1 rounded-md border border-neutral-800 shrink-0">
+                  ⏳ Pending Acceptance
+                </span>
+              )
+            )}
           </div>
 
         <h2 className="text-xl sm:text-2xl font-black text-center text-white italic uppercase tracking-tight">

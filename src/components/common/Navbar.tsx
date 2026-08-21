@@ -23,6 +23,7 @@ interface NavbarProps {
   onSelectDebate?: (id: string) => void;
   onLogout?: () => void;
   onOpenAuth?: () => void;
+  onRespondChallenge?: (battleId: string, action: 'ACCEPT' | 'REJECT') => Promise<void>;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -34,6 +35,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onStreakCheckIn,
   onLogout,
   onOpenAuth,
+  onRespondChallenge,
 }) => {
   const [showNotifs, setShowNotifs] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -151,6 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <NotificationDropdown
                 notifications={notifications}
                 onClose={() => setShowNotifs(false)}
+                onRespondChallenge={onRespondChallenge}
                 onSelectNotification={(link) => {
                   setShowNotifs(false);
                   if (link?.includes('debates')) setActiveTab('debates');

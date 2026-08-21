@@ -38,6 +38,7 @@ router.post('/predictions/:id/enter', AppController.enterPrediction);
 router.get('/battles', AppController.getBattles);
 router.post('/battles', AppController.createBattle);
 router.post('/battles/:id/vote', AppController.voteBattle);
+router.post('/battles/:id/respond', AppController.respondToBattleChallenge);
 
 // Communities
 router.get('/communities', AppController.getCommunities);

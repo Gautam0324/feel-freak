@@ -12,6 +12,7 @@ import {
 } from './types';
 import { api } from './lib/api';
 import { triggerRewardConfetti, triggerLevelUpConfetti } from './lib/confetti';
+import { Zap, Swords } from 'lucide-react';
 import { Navbar } from './components/common/Navbar';
 import { SidebarLeft } from './components/common/SidebarLeft';
 import { SidebarRight } from './components/common/SidebarRight';
@@ -32,7 +33,6 @@ import { QuestionsView } from './features/questions/QuestionsView';
 import { LeaderboardsView } from './features/leaderboards/LeaderboardsView';
 import { ProfileView } from './features/profile/ProfileView';
 import { AdminView } from './features/admin/AdminView';
-import { Zap } from 'lucide-react';
 
 export default function App() {
   // Preloader & Auth Flow States
@@ -229,6 +229,22 @@ export default function App() {
     }
   };
 
+  const handleRespondChallenge = async (battleId: string, action: 'ACCEPT' | 'REJECT') => {
+    try {
+      const res = await api.respondToBattleChallenge(battleId, action);
+      setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
+      if (action === 'ACCEPT') {
+        triggerRewardConfetti();
+        showToast('⚔️ 1v1 Battle Accepted!', '+50 FP Arena Combatant Reward');
+        setActiveTab('battles');
+      } else {
+        showToast('Challenge Declined', 'The 1v1 challenge has been dismissed');
+      }
+    } catch (e: any) {
+      showToast('Action Failed', e.message || 'Error');
+    }
+  };
+
   const handleEnterPrediction = async (predictionId: string, optionId: string, amountFP: number) => {
     const res = await api.enterPrediction(predictionId, optionId, amountFP);
     setPredictions(prev => prev.map(p => p.id === predictionId ? res.prediction : p));
@@ -360,9 +376,71 @@ export default function App() {
   }
 
   const liveBattle = battles.find(b => b.status === 'LIVE') || battles[0];
+  const pendingChallenge = notifications.find(n => n.type === 'CHALLENGE_RECEIVED' && !n.read);
 
   return (
     <div className="min-h-screen bg-[#050505] text-[#FAFAFA] flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-black">
+      {/* Vivo-Style OriginOS Floating Notification Badge / Dynamic Island Pill */}
+      {pendingChallenge && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="p-3.5 rounded-2xl bg-neutral-900/95 backdrop-blur-xl border border-red-500/40 shadow-2xl shadow-red-950/40 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative shrink-0">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-red-600 to-amber-500 p-0.5 flex items-center justify-center shadow-lg shadow-red-500/20">
+                  <div className="w-full h-full bg-neutral-950 rounded-full flex items-center justify-center">
+                    <Swords className="w-5 h-5 text-red-400 animate-pulse" />
+                  </div>
+                </div>
+                <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-red-500 rounded-full border-2 border-neutral-950 animate-ping" />
+              </div>
+
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="text-[9px] font-mono font-black uppercase bg-red-500 text-black px-1.5 py-0.2 rounded-full">
+                    1v1 Challenge
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-400">Incoming Callout</span>
+                </div>
+                <p className="text-xs font-bold text-white truncate">
+                  {pendingChallenge.message}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={async () => {
+                  const battleId = (pendingChallenge.meta?.battleId as string) || pendingChallenge.link?.replace('/battles/', '');
+                  if (battleId) {
+                    await handleRespondChallenge(battleId, 'ACCEPT');
+                  }
+                  pendingChallenge.read = true;
+                  setActiveTab('battles');
+                }}
+                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs font-mono uppercase rounded-xl transition-all cursor-pointer shadow-md hover:scale-105"
+              >
+                Accept
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const battleId = (pendingChallenge.meta?.battleId as string) || pendingChallenge.link?.replace('/battles/', '');
+                  if (battleId) {
+                    await handleRespondChallenge(battleId, 'REJECT');
+                  }
+                  pendingChallenge.read = true;
+                }}
+                className="p-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                title="Dismiss"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Top Floating XP Toast */}
       {toast && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-neutral-900 border border-neutral-800 shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-200">
@@ -390,6 +468,7 @@ export default function App() {
         onStreakCheckIn={handleStreakCheckIn}
         onLogout={handleLogout}
         onOpenAuth={() => setShowAuthModal(true)}
+        onRespondChallenge={handleRespondChallenge}
       />
 
       {/* Primary Layout Container */}
@@ -497,6 +576,7 @@ export default function App() {
               battles={battles}
               currentUser={currentUser}
               onVoteBattle={handleVoteBattle}
+              onRespondChallenge={handleRespondChallenge}
               onCreateBattle={async (data) => {
                 const b = await api.createBattle(data);
                 setBattles(prev => [b, ...prev]);

@@ -1,18 +1,22 @@
 import React from 'react';
 import { Notification } from '../../types';
+import { api } from '../../lib/api';
 import { Swords, Zap, Trophy, Flame, Bell } from 'lucide-react';
 
 interface NotificationDropdownProps {
   notifications: Notification[];
   onClose: () => void;
   onSelectNotification: (link?: string) => void;
+  onRespondChallenge?: (battleId: string, action: 'ACCEPT' | 'REJECT') => Promise<void>;
 }
 
 export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   notifications,
   onClose,
   onSelectNotification,
+  onRespondChallenge,
 }) => {
+  const [actingId, setActingId] = React.useState<string | null>(null);
   return (
     <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-neutral-900 border border-neutral-800 shadow-2xl z-50 overflow-hidden text-left">
       <div className="p-4 border-b border-neutral-800 flex items-center justify-between">
@@ -88,10 +92,57 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
                     {notif.message}
                   </p>
                   {isChallenge && (
-                    <div className="mt-2 flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-red-400 font-bold bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20 flex items-center gap-1">
-                        Enter Battle Arena →
-                      </span>
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={actingId === notif.meta?.battleId}
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          const battleId = (notif.meta?.battleId as string) || notif.link?.replace('/battles/', '');
+                          if (!battleId) return;
+                          try {
+                            setActingId(battleId);
+                            if (onRespondChallenge) {
+                              await onRespondChallenge(battleId, 'ACCEPT');
+                            } else {
+                              await api.respondToBattleChallenge(battleId, 'ACCEPT');
+                            }
+                            onSelectNotification(notif.link);
+                          } catch (err) {
+                            console.error(err);
+                          } finally {
+                            setActingId(null);
+                          }
+                        }}
+                        className="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-[10px] font-mono uppercase rounded-lg transition-colors cursor-pointer shadow disabled:opacity-50"
+                      >
+                        ✓ Accept
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actingId === notif.meta?.battleId}
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          const battleId = (notif.meta?.battleId as string) || notif.link?.replace('/battles/', '');
+                          if (!battleId) return;
+                          try {
+                            setActingId(battleId);
+                            if (onRespondChallenge) {
+                              await onRespondChallenge(battleId, 'REJECT');
+                            } else {
+                              await api.respondToBattleChallenge(battleId, 'REJECT');
+                            }
+                            notif.read = true;
+                          } catch (err) {
+                            console.error(err);
+                          } finally {
+                            setActingId(null);
+                          }
+                        }}
+                        className="px-2.5 py-1 bg-neutral-900 hover:bg-red-950/60 text-red-400 border border-neutral-800 hover:border-red-500/50 font-bold text-[10px] font-mono uppercase rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        ✕ Decline
+                      </button>
                     </div>
                   )}
                 </div>

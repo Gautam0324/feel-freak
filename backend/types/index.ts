@@ -232,7 +232,7 @@ export interface FreakBattle {
     stance: string;
     votes: number;
   };
-  status: 'UPCOMING' | 'LIVE' | 'FINISHED';
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'UPCOMING' | 'LIVE' | 'FINISHED';
   currentRound: number;
   totalRounds: number;
   spectatorCount: number;

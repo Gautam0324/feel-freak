@@ -427,6 +427,25 @@ export class AppController {
     }
   }
 
+  public static async respondToBattleChallenge(req: Request, res: Response) {
+    try {
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+
+      const { id } = req.params as any;
+      const { action } = req.body as { action: 'ACCEPT' | 'REJECT' };
+
+      if (!action || (action !== 'ACCEPT' && action !== 'REJECT')) {
+        return res.status(400).json({ success: false, error: { message: 'Invalid action. Must be ACCEPT or REJECT.' } });
+      }
+
+      const result = await BattleService.respondToChallenge(user.id, id, action);
+      return res.json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
   // Communities
   public static getCommunities(req: Request, res: Response) {
     try {

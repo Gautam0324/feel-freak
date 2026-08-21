@@ -119,7 +119,7 @@ export class BattleService {
         stance: opponentStance || 'CON',
         votes: 1,
       },
-      status: 'LIVE',
+      status: 'PENDING',
       currentRound: 1,
       totalRounds: 3,
       spectatorCount: 12,
@@ -148,13 +148,13 @@ export class BattleService {
       ]
     ).catch(e => console.warn('MySQL battle insert error:', e.message));
 
-    // Notify challenged opponent
+    // Notify challenged opponent with challengeId
     const notification: any = {
       id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
       userId: userB.id,
       type: 'CHALLENGE_RECEIVED',
       title: '⚔️ 1v1 Arena Challenge Issued!',
-      message: `@${userA.username} has directly challenged your post to a 1v1 live battle on: "${topic}"!`,
+      message: `@${userA.username} challenged your post: "${topic}"!`,
       link: `/battles/${battle.id}`,
       read: false,
       meta: {
@@ -162,6 +162,7 @@ export class BattleService {
         challengerUsername: userA.username,
         challengerAvatar: userA.avatar,
         topic,
+        status: 'PENDING',
       },
       createdAt: new Date().toISOString(),
     };
@@ -185,5 +186,81 @@ export class BattleService {
     ).catch(e => console.warn('Notification DB insert error:', e.message));
 
     return battle;
+  }
+
+  public static async respondToChallenge(
+    userId: string,
+    battleId: string,
+    action: 'ACCEPT' | 'REJECT'
+  ): Promise<{ battle: FreakBattle; xpResult?: any }> {
+    const battle = store.battles.get(battleId);
+    if (!battle) throw new Error('Battle not found');
+
+    if (battle.userB.userId !== userId) {
+      throw new Error('Only the challenged host can accept or reject this challenge');
+    }
+
+    const { pool } = await import('../db/mysql');
+
+    if (action === 'ACCEPT') {
+      battle.status = 'LIVE';
+      const xpResult = XpEngine.awardXP(userId, 50, `Accepted 1v1 Arena Challenge vs @${battle.userA.username}`, 'DEBATE');
+
+      // Notify challenger that challenge was accepted
+      const notifToChallenger: any = {
+        id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        userId: battle.userA.userId,
+        type: 'BATTLE_START',
+        title: '⚔️ Challenge Accepted!',
+        message: `@${battle.userB.username} has ACCEPTED your 1v1 battle challenge! The Arena is LIVE!`,
+        link: `/battles/${battle.id}`,
+        read: false,
+        meta: { battleId: battle.id },
+        createdAt: new Date().toISOString(),
+      };
+
+      const challengerNotifs = store.notifications.get(battle.userA.userId) || [];
+      store.notifications.set(battle.userA.userId, [notifToChallenger, ...challengerNotifs]);
+
+      pool.query('UPDATE freak_battles SET status = ? WHERE id = ?', ['LIVE', battle.id])
+        .catch(e => console.warn('Battle status DB update error:', e.message));
+
+      pool.query(
+        `INSERT INTO notifications (id, user_id, type, title, message, link, is_read, meta, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW())`,
+        [notifToChallenger.id, notifToChallenger.userId, notifToChallenger.type, notifToChallenger.title, notifToChallenger.message, notifToChallenger.link, JSON.stringify(notifToChallenger.meta)]
+      ).catch(e => console.warn('Notification insert error:', e.message));
+
+      return { battle, xpResult };
+    } else {
+      battle.status = 'REJECTED';
+
+      // Notify challenger that challenge was declined
+      const notifToChallenger: any = {
+        id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        userId: battle.userA.userId,
+        type: 'DEBATE_REPLY',
+        title: '🛡️ Challenge Declined',
+        message: `@${battle.userB.username} has declined the 1v1 battle challenge.`,
+        link: `/battles`,
+        read: false,
+        meta: { battleId: battle.id },
+        createdAt: new Date().toISOString(),
+      };
+
+      const challengerNotifs = store.notifications.get(battle.userA.userId) || [];
+      store.notifications.set(battle.userA.userId, [notifToChallenger, ...challengerNotifs]);
+
+      pool.query('UPDATE freak_battles SET status = ? WHERE id = ?', ['REJECTED', battle.id])
+        .catch(e => console.warn('Battle status DB update error:', e.message));
+
+      pool.query(
+        `INSERT INTO notifications (id, user_id, type, title, message, link, is_read, meta, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW())`,
+        [notifToChallenger.id, notifToChallenger.userId, notifToChallenger.type, notifToChallenger.title, notifToChallenger.message, notifToChallenger.link, JSON.stringify(notifToChallenger.meta)]
+      ).catch(e => console.warn('Notification insert error:', e.message));
+
+      return { battle };
+    }
   }
 }

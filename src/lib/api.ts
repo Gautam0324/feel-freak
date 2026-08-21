@@ -355,6 +355,18 @@ export const api = {
       body: JSON.stringify(data),
     });
     const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to create battle');
+    return json.data;
+  },
+
+  async respondToBattleChallenge(battleId: string, action: 'ACCEPT' | 'REJECT'): Promise<{ battle: FreakBattle; xpResult?: any }> {
+    const res = await fetch(`/api/battles/${battleId}/respond`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ action }),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to respond to challenge');
     return json.data;
   },
 
