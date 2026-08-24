@@ -164,15 +164,18 @@ export default function App() {
   const handleStreakCheckIn = async () => {
     try {
       const res = await api.streakCheckIn();
-      setCurrentUser(res.user);
-      triggerRewardConfetti();
-      showToast(`Daily Streak Claimed!`, `+${res.xpResult.fpAwarded} FP • Streak: ${res.user.streakDays} Days`);
-      if (res.xpResult.levelUp) {
-        triggerLevelUpConfetti();
-        showToast(`LEVEL UP! LVL ${res.user.level}`, `You earned the title: ${res.user.title}`);
+      if (res && res.user) {
+        setCurrentUser(res.user);
+        triggerRewardConfetti();
+        showToast(`Daily Streak Claimed!`, `+${res.xpResult?.fpAwarded || 10} FP • Streak: ${res.user.streakDays} Days`);
+        if (res.xpResult?.levelUp) {
+          triggerLevelUpConfetti();
+          showToast(`LEVEL UP! LVL ${res.user.level}`, `You earned the title: ${res.user.title}`);
+        }
       }
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      console.warn('Streak checkin notice:', e?.message || e);
+      showToast('Daily Streak Notice', e?.message || 'Daily streak already checked in for today. Come back tomorrow!');
     }
   };
 

@@ -124,6 +124,9 @@ export const api = {
       headers: { ...getAuthHeaders() },
     });
     const json = await res.json();
+    if (!res.ok || !json.success || !json.data) {
+      throw new Error(json.error?.message || 'Failed to check in daily streak');
+    }
     return json.data;
   },
 

@@ -247,15 +247,17 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 lg:p-6 animate-fade-scale overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 lg:p-6 animate-fade-scale overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div 
-        className="relative bg-[#0d0f17]/95 border border-white/10 rounded-3xl w-full lg:w-[70%] max-w-[70%] shadow-[0_24px_70px_rgba(0,0,0,0.8),0_0_40px_rgba(245,158,11,0.06)] overflow-hidden my-auto backdrop-filter backdrop-blur-xl transition-all duration-300"
+        className="relative border rounded-3xl w-full lg:w-[70%] max-w-[70%] overflow-hidden my-auto backdrop-filter backdrop-blur-xl transition-all duration-300 shadow-2xl"
         style={{
-          boxShadow: `0 24px 70px rgba(0,0,0,0.85), 0 0 60px ${activeTabConfig.bgGlow}`,
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          boxShadow: `0 24px 70px rgba(0,0,0,0.25), 0 0 60px ${activeTabConfig.bgGlow}`,
         }}
       >
         {/* Ambient Top Glow Line */}
@@ -264,36 +266,47 @@ export const CreateModal: React.FC<CreateModalProps> = ({
         />
 
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-white/[0.07] flex items-center justify-between bg-white/[0.02]">
+        <div 
+          className="px-6 py-4 border-b flex items-center justify-between"
+          style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface-secondary)' }}
+        >
           <div className="flex items-center gap-3">
             <div 
-              className={`w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br ${activeTabConfig.gradient} text-black font-black shadow-lg shadow-black/40`}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br ${activeTabConfig.gradient} text-black font-black shadow-md`}
             >
               {activeTabConfig.icon}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-black text-white tracking-tight">
+                <h2 className="text-base font-bold tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
                   Spawn Opinion & Dialogue
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-white/10 text-neutral-300 border border-white/10">
+                <span 
+                  className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   {activeTabConfig.badge}
                 </span>
               </div>
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
                 Post questions & answers, consensus polls, structured debates, or open discussions
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-mono font-semibold">
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs font-semibold">
               <Sparkles className="w-3.5 h-3.5" />
               <span>+{activeTabConfig.rewardFp} FP Reward</span>
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+              style={{ color: 'var(--color-text-muted)' }}
             >
               <X className="w-4 h-4" />
             </button>
@@ -301,8 +314,14 @@ export const CreateModal: React.FC<CreateModalProps> = ({
         </div>
 
         {/* Segmented Type Navigator - 5 Dedicated Tabs */}
-        <div className="p-3 sm:px-6 bg-black/40 border-b border-white/[0.05]">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 bg-[#131622] rounded-2xl border border-white/5">
+        <div 
+          className="p-3 sm:px-6 border-b"
+          style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
+        >
+          <div 
+            className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl border"
+            style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+          >
             {TABS.map((tab) => {
               const isActive = contentType === tab.id;
               return (
@@ -310,14 +329,15 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setContentType(tab.id)}
-                  className={`relative py-2 px-2 rounded-xl text-xs font-medium transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`relative py-2 px-2 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                     isActive
-                      ? 'text-white font-bold shadow-md'
-                      : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/[0.03]'
+                      ? 'shadow-sm font-bold'
+                      : 'hover:opacity-80'
                   }`}
                   style={{
-                    backgroundColor: isActive ? 'rgba(255,255,255,0.08)' : 'transparent',
-                    border: isActive ? `1px solid ${tab.color}44` : '1px solid transparent',
+                    backgroundColor: isActive ? 'var(--color-surface-hover)' : 'transparent',
+                    border: isActive ? `1px solid ${tab.color}55` : '1px solid transparent',
+                    color: isActive ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
                   }}
                 >
                   <span style={{ color: isActive ? tab.color : 'inherit' }}>
@@ -337,7 +357,10 @@ export const CreateModal: React.FC<CreateModalProps> = ({
         </div>
 
         {/* Dual Pane: Left = Inputs Form, Right = Real-Time Desktop Live Preview */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] max-h-[72vh] overflow-y-auto">
+        <div 
+          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x max-h-[72vh] overflow-y-auto"
+          style={{ borderColor: 'var(--color-border)' }}
+        >
           {/* LEFT FORM PANE (Cols: 7) */}
           <form onSubmit={handleSubmit} className="lg:col-span-7 p-6 space-y-4.5 overflow-y-auto custom-scrollbar flex flex-col justify-between">
             <div className="space-y-4.5">
@@ -345,7 +368,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               {contentType !== 'HOT_TAKE' && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono flex items-center gap-1.5 uppercase">
+                    <label className="text-xs font-bold tracking-wider flex items-center gap-1.5 uppercase" style={{ color: 'var(--color-text-secondary)' }}>
                       <span>
                         {contentType === 'QUESTION'
                           ? 'Question / Inquiry'
@@ -357,7 +380,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                       </span>
                       <span className="text-rose-500">*</span>
                     </label>
-                    <span className="text-[10px] text-neutral-500 font-mono">
+                    <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                       {title.length}/140
                     </span>
                   </div>
@@ -369,7 +392,12 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                       placeholder={activeTabConfig.titlePlaceholder}
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      className="w-full bg-[#131622]/80 hover:bg-[#131622] border border-white/10 focus:border-amber-500/80 rounded-2xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all font-medium"
+                      className="w-full border rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all font-medium"
+                      style={{
+                        backgroundColor: 'var(--color-surface-secondary)',
+                        borderColor: 'var(--color-border)',
+                        color: 'var(--color-text-primary)',
+                      }}
                     />
                   </div>
                 </div>
@@ -377,7 +405,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
               {/* Topic / Category Selector */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono uppercase">
+                <label className="text-xs font-bold tracking-wider uppercase" style={{ color: 'var(--color-text-secondary)' }}>
                   Category & Domain Tag
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -386,11 +414,16 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                       key={item}
                       type="button"
                       onClick={() => setTopic(item)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                         topic === item
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm font-semibold'
-                          : 'bg-white/[0.04] text-neutral-400 hover:text-white border border-white/5 hover:border-white/10'
+                          ? 'bg-amber-500/15 text-amber-600 border-amber-500/40 shadow-sm font-bold'
+                          : 'hover:border-amber-500/30'
                       }`}
+                      style={{
+                        backgroundColor: topic === item ? 'rgba(245, 158, 11, 0.12)' : 'var(--color-surface-secondary)',
+                        borderColor: topic === item ? 'rgba(245, 158, 11, 0.4)' : 'var(--color-border)',
+                        color: topic === item ? '#d97706' : 'var(--color-text-secondary)',
+                      }}
                     >
                       #{item}
                     </button>
@@ -401,11 +434,11 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               {/* Description, Context or Take Body */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono flex items-center gap-1.5 uppercase">
+                  <label className="text-xs font-bold tracking-wider flex items-center gap-1.5 uppercase" style={{ color: 'var(--color-text-secondary)' }}>
                     <span>{activeTabConfig.descLabel}</span>
                     <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] text-neutral-500 font-mono">
+                  <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                     {description.length}/1000
                   </span>
                 </div>
@@ -417,19 +450,27 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                     placeholder={activeTabConfig.descPlaceholder}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full bg-[#131622]/80 hover:bg-[#131622] border border-white/10 focus:border-amber-500/80 rounded-2xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all font-medium resize-none leading-relaxed"
+                    className="w-full border rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all font-medium resize-none leading-relaxed"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-primary)',
+                    }}
                   />
                 </div>
               </div>
 
               {/* Question: Author's Seed Answer / Stance */}
               {contentType === 'QUESTION' && (
-                <div className="space-y-1.5 p-3.5 rounded-2xl bg-cyan-500/[0.04] border border-cyan-500/20">
+                <div 
+                  className="space-y-1.5 p-3.5 rounded-2xl border"
+                  style={{ backgroundColor: 'rgba(6, 182, 212, 0.05)', borderColor: 'rgba(6, 182, 212, 0.25)' }}
+                >
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-cyan-400 font-mono flex items-center gap-1.5 uppercase">
+                    <label className="text-xs font-bold text-cyan-600 flex items-center gap-1.5 uppercase">
                       <span>Author's Seed Answer / Initial Perspective (Optional)</span>
                     </label>
-                    <span className="text-[10px] text-neutral-500 font-mono">
+                    <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                       {initialAnswer.length}/300
                     </span>
                   </div>
@@ -439,7 +480,12 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                     placeholder="e.g. Use Blue-Green deployments with dual schema compatibility..."
                     value={initialAnswer}
                     onChange={(e) => setInitialAnswer(e.target.value)}
-                    className="w-full bg-[#10131d] border border-cyan-500/30 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 font-medium placeholder-neutral-500"
+                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'rgba(6, 182, 212, 0.3)',
+                      color: 'var(--color-text-primary)',
+                    }}
                   />
                 </div>
               )}
@@ -447,10 +493,13 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               {/* Sides / Stances (Debate & Arguments) */}
               {contentType === 'DEBATE' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="space-y-1.5 p-3 rounded-2xl bg-emerald-500/[0.03] border border-emerald-500/20">
+                  <div 
+                    className="space-y-1.5 p-3 rounded-2xl border"
+                    style={{ backgroundColor: 'rgba(16, 185, 129, 0.05)', borderColor: 'rgba(16, 185, 129, 0.25)' }}
+                  >
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-emerald-400 font-mono flex items-center gap-1.5 uppercase">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="text-xs font-bold text-emerald-600 flex items-center gap-1.5 uppercase">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                         SIDE A (PRO / AFFIRMATIVE)
                       </span>
                     </div>
@@ -460,14 +509,22 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                       placeholder="e.g. PRO / In Favor"
                       value={sideA}
                       onChange={(e) => setSideA(e.target.value)}
-                      className="w-full bg-[#10131d] border border-emerald-500/30 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 font-medium"
+                      className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 font-medium"
+                      style={{
+                        backgroundColor: 'var(--color-surface)',
+                        borderColor: 'rgba(16, 185, 129, 0.3)',
+                        color: 'var(--color-text-primary)',
+                      }}
                     />
                   </div>
 
-                  <div className="space-y-1.5 p-3 rounded-2xl bg-rose-500/[0.03] border border-rose-500/20">
+                  <div 
+                    className="space-y-1.5 p-3 rounded-2xl border"
+                    style={{ backgroundColor: 'rgba(244, 63, 94, 0.05)', borderColor: 'rgba(244, 63, 94, 0.25)' }}
+                  >
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-rose-400 font-mono flex items-center gap-1.5 uppercase">
-                        <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
+                      <span className="text-xs font-bold text-rose-600 flex items-center gap-1.5 uppercase">
+                        <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
                         SIDE B (CON / OPPOSITION)
                       </span>
                     </div>
@@ -477,7 +534,12 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                       placeholder="e.g. CON / Against"
                       value={sideB}
                       onChange={(e) => setSideB(e.target.value)}
-                      className="w-full bg-[#10131d] border border-rose-500/30 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 font-medium"
+                      className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/20 font-medium"
+                      style={{
+                        backgroundColor: 'var(--color-surface)',
+                        borderColor: 'rgba(244, 63, 94, 0.3)',
+                        color: 'var(--color-text-primary)',
+                      }}
                     />
                   </div>
                 </div>
@@ -486,22 +548,27 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               {/* Tribe Host Selector */}
               {contentType !== 'HOT_TAKE' && (
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono flex items-center gap-1.5 uppercase">
+                  <label className="text-xs font-bold tracking-wider flex items-center gap-1.5 uppercase" style={{ color: 'var(--color-text-secondary)' }}>
                     <span>HOST COMMUNITY / TRIBE</span>
                   </label>
                   <div className="relative">
                     <select
                       value={communityId}
                       onChange={(e) => setCommunityId(e.target.value)}
-                      className="w-full appearance-none bg-[#131622] hover:bg-[#181c2b] border border-white/10 focus:border-amber-500/80 rounded-2xl px-4 py-2.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all font-medium cursor-pointer"
+                      className="w-full appearance-none border rounded-2xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all font-medium cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--color-surface-secondary)',
+                        borderColor: 'var(--color-border)',
+                        color: 'var(--color-text-primary)',
+                      }}
                     >
                       {communities.map((c) => (
-                        <option key={c.id} value={c.id} className="bg-neutral-900 text-white py-1">
+                        <option key={c.id} value={c.id} className="py-1">
                           {c.icon} {c.name} ({c.category || 'General'})
                         </option>
                       ))}
                     </select>
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-400">
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--color-text-muted)' }}>
                       <ChevronRight className="w-4 h-4 rotate-90" />
                     </div>
                   </div>
@@ -511,7 +578,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
               {/* Media & Visual Banner Upload */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold tracking-wider text-neutral-300 font-mono uppercase flex items-center gap-1.5">
+                  <label className="text-xs font-bold tracking-wider uppercase flex items-center gap-1.5" style={{ color: 'var(--color-text-secondary)' }}>
                     <ImageIcon className="w-3.5 h-3.5 text-neutral-400" />
                     <span>ATTACH MEDIA / COVER ART (OPTIONAL)</span>
                   </label>
@@ -519,7 +586,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setImageUrl('')}
-                      className="text-[11px] text-rose-400 hover:text-rose-300 font-mono font-semibold cursor-pointer"
+                      className="text-xs text-rose-500 hover:text-rose-600 font-semibold cursor-pointer"
                     >
                       Remove
                     </button>
@@ -527,7 +594,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                 </div>
 
                 {imageUrl ? (
-                  <div className="relative rounded-2xl overflow-hidden border border-white/15 bg-black/60 max-h-44 flex items-center justify-center group shadow-inner">
+                  <div className="relative rounded-2xl overflow-hidden border max-h-44 flex items-center justify-center group shadow-inner" style={{ borderColor: 'var(--color-border)' }}>
                     <img src={imageUrl} alt="Uploaded preview" className="w-full max-h-44 object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3">
                       <span className="text-xs text-white font-medium flex items-center gap-1.5">
@@ -555,25 +622,29 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                     onDrop={handleDrop}
                     className={`border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-all ${
                       isDragOver
-                        ? 'border-amber-400 bg-amber-500/10 scale-[0.99]'
-                        : 'border-white/10 hover:border-amber-500/40 bg-[#131622]/40 hover:bg-[#131622]/80'
+                        ? 'border-amber-500 bg-amber-500/10 scale-[0.99]'
+                        : 'hover:border-amber-500/50'
                     }`}
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: isDragOver ? '#f59e0b' : 'var(--color-border)',
+                    }}
                   >
                     {uploadingImage ? (
-                      <div className="flex flex-col items-center gap-2 text-xs text-amber-400 font-mono py-1">
+                      <div className="flex flex-col items-center gap-2 text-xs text-amber-500 font-semibold py-1">
                         <Loader2 className="w-5 h-5 animate-spin" />
                         <span>Processing Image...</span>
                       </div>
                     ) : (
                       <>
-                        <div className="w-8 h-8 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-neutral-300">
+                        <div className="w-8 h-8 rounded-xl border flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}>
                           <UploadCloud className="w-4 h-4" />
                         </div>
                         <div className="text-center">
-                          <span className="text-xs text-neutral-200 font-semibold block">
+                          <span className="text-xs font-semibold block" style={{ color: 'var(--color-text-primary)' }}>
                             Upload cover banner or drag & drop
                           </span>
-                          <span className="text-[10px] text-neutral-500 font-mono">
+                          <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                             PNG, JPG, WEBP, GIF up to 8MB
                           </span>
                         </div>
@@ -592,26 +663,27 @@ export const CreateModal: React.FC<CreateModalProps> = ({
             </div>
 
             {/* Action Button Footer inside left pane */}
-            <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3 mt-4">
-              <div className="flex items-center gap-1.5 text-neutral-400 text-xs">
-                <Info className="w-3.5 h-3.5 text-neutral-500" />
-                <span className="text-[11px]">Instant distribution across arena</span>
+            <div className="pt-4 border-t flex items-center justify-between gap-3 mt-4" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                <Info className="w-3.5 h-3.5" />
+                <span className="text-xs">Instant distribution across arena</span>
               </div>
 
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-400 hover:text-white hover:bg-white/[0.05] transition-all cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer hover:bg-black/5 dark:hover:bg-white/5"
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading || uploadingImage}
-                  className={`relative px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300 flex items-center gap-2 cursor-pointer shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${
+                  className={`relative px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 flex items-center gap-2 cursor-pointer shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${
                     loading
-                      ? 'bg-neutral-800 text-neutral-400'
+                      ? 'bg-neutral-300 text-neutral-600'
                       : `bg-gradient-to-r ${activeTabConfig.gradient} text-black hover:brightness-110 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]`
                   }`}
                 >
@@ -632,25 +704,34 @@ export const CreateModal: React.FC<CreateModalProps> = ({
           </form>
 
           {/* RIGHT LIVE PREVIEW PANE (Cols: 5) */}
-          <div className="lg:col-span-5 p-6 bg-black/40 flex flex-col justify-between overflow-y-auto custom-scrollbar">
+          <div 
+            className="lg:col-span-5 p-6 flex flex-col justify-between overflow-y-auto custom-scrollbar"
+            style={{ backgroundColor: 'var(--color-surface-secondary)' }}
+          >
             <div className="space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                   </span>
-                  <span className="text-[11px] font-bold text-neutral-300 font-mono uppercase tracking-wider">
+                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--color-text-secondary)' }}>
                     Live Feed Preview
                   </span>
                 </div>
-                <span className="text-[10px] font-mono text-neutral-500 uppercase">
+                <span className="text-[10px] uppercase font-semibold" style={{ color: 'var(--color-text-muted)' }}>
                   Desktop & Mobile Card
                 </span>
               </div>
 
               {/* Dynamic Live Rendered Card */}
-              <div className="rounded-2xl bg-[#121520] border border-white/10 p-5 space-y-3.5 shadow-2xl relative overflow-hidden">
+              <div 
+                className="rounded-2xl border p-5 space-y-3.5 shadow-md relative overflow-hidden transition-all"
+                style={{
+                  backgroundColor: 'var(--color-surface)',
+                  borderColor: 'var(--color-border)',
+                }}
+              >
                 {/* Ambient Card Corner Accent */}
                 <div 
                   className="absolute top-0 right-0 w-32 h-32 blur-3xl pointer-events-none rounded-full"
@@ -659,23 +740,30 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
                 {/* Card Top Badges */}
                 <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2 font-mono">
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10" style={{ color: activeTabConfig.color }}>
+                  <div className="flex items-center gap-2">
+                    <span 
+                      className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border"
+                      style={{ 
+                        color: activeTabConfig.color, 
+                        backgroundColor: 'var(--color-surface-secondary)',
+                        borderColor: 'var(--color-border)' 
+                      }}
+                    >
                       {contentType === 'HOT_TAKE' ? `#${topic}` : selectedCommunity.name}
                     </span>
-                    <span className="text-neutral-600">•</span>
-                    <span className="text-neutral-400 text-[11px]">@you (Author)</span>
+                    <span style={{ color: 'var(--color-text-muted)' }}>•</span>
+                    <span className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>@you (Author)</span>
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                  <div className="flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20">
                     <span>+{activeTabConfig.rewardFp} FP</span>
                   </div>
                 </div>
 
                 {/* Title Preview */}
                 {contentType !== 'HOT_TAKE' ? (
-                  <h3 className="text-base font-black text-white leading-snug tracking-tight">
+                  <h3 className="text-base font-bold leading-snug tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
                     {title || (
-                      <span className="text-neutral-600 ">
+                      <span style={{ color: 'var(--color-text-muted)' }}>
                         {activeTabConfig.titlePlaceholder}
                       </span>
                     )}
@@ -684,15 +772,15 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
                 {/* Image Cover Preview in Card */}
                 {imageUrl && (
-                  <div className="rounded-xl overflow-hidden border border-white/10 max-h-44 bg-black/60 flex items-center justify-center">
+                  <div className="rounded-xl overflow-hidden border max-h-44 flex items-center justify-center" style={{ borderColor: 'var(--color-border)' }}>
                     <img src={imageUrl} alt="Card preview" className="w-full max-h-44 object-cover" />
                   </div>
                 )}
 
                 {/* Description Preview */}
-                <p className="text-xs text-neutral-300 leading-relaxed">
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
                   {description || (
-                    <span className="text-neutral-600 ">
+                    <span style={{ color: 'var(--color-text-muted)' }}>
                       {activeTabConfig.descPlaceholder}
                     </span>
                   )}
@@ -700,16 +788,38 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
                 {/* 1. Q&A PREVIEW */}
                 {contentType === 'QUESTION' && (
-                  <div className="space-y-2.5 pt-1 border-t border-white/[0.05]">
+                  <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
                     {initialAnswer && (
-                      <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200">
-                        <span className="font-bold font-mono text-[10px] uppercase text-cyan-400 block mb-0.5">💡 Author's Answer</span>
+                      <div 
+                        className="p-3 rounded-xl border text-xs"
+                        style={{
+                          backgroundColor: 'rgba(6, 182, 212, 0.08)',
+                          borderColor: 'rgba(6, 182, 212, 0.25)',
+                          color: 'var(--color-text-primary)',
+                        }}
+                      >
+                        <span className="font-bold text-[10px] uppercase text-cyan-600 block mb-0.5">💡 Author's Answer</span>
                         {initialAnswer}
                       </div>
                     )}
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-xs text-neutral-300">
-                      <span className="font-mono text-[11px]">💬 0 community answers</span>
-                      <button type="button" className="px-3 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold font-mono">
+                    <div 
+                      className="flex items-center justify-between p-2.5 rounded-xl border text-xs"
+                      style={{
+                        backgroundColor: 'var(--color-surface-secondary)',
+                        borderColor: 'var(--color-border)',
+                        color: 'var(--color-text-secondary)',
+                      }}
+                    >
+                      <span className="text-xs">💬 0 community answers</span>
+                      <button 
+                        type="button" 
+                        className="px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer"
+                        style={{
+                          backgroundColor: 'rgba(6, 182, 212, 0.15)',
+                          color: '#0891b2',
+                          borderColor: 'rgba(6, 182, 212, 0.3)',
+                        }}
+                      >
                         + Answer
                       </button>
                     </div>
@@ -718,20 +828,20 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
                 {/* 2. POLL PREVIEW */}
                 {contentType === 'POLL' && (
-                  <div className="space-y-2 pt-1 border-t border-white/[0.05]">
-                    <div className="flex justify-between text-[10px] font-mono font-bold text-neutral-400">
-                      <span className="text-blue-400">YES: 50%</span>
-                      <span className="text-purple-400">NO: 50%</span>
+                  <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span className="text-blue-600">YES: 50%</span>
+                      <span className="text-purple-600">NO: 50%</span>
                     </div>
-                    <div className="h-2 w-full bg-neutral-900 rounded-full flex overflow-hidden border border-white/5">
+                    <div className="h-2 w-full rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                       <div className="h-full bg-blue-500 w-1/2" />
                       <div className="h-full bg-purple-500 w-1/2" />
                     </div>
                     <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div className="py-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-bold text-center flex items-center justify-center gap-1.5">
+                      <div className="py-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-600 text-xs font-bold text-center flex items-center justify-center gap-1.5">
                         <span>👍 YES</span>
                       </div>
-                      <div className="py-2 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-bold text-center flex items-center justify-center gap-1.5">
+                      <div className="py-2 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-600 text-xs font-bold text-center flex items-center justify-center gap-1.5">
                         <span>👎 NO</span>
                       </div>
                     </div>
@@ -740,21 +850,21 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
                 {/* 3. DEBATE PREVIEW */}
                 {contentType === 'DEBATE' && (
-                  <div className="space-y-2 pt-1 border-t border-white/[0.05]">
-                    <div className="flex justify-between text-[10px] font-mono font-bold text-neutral-400">
-                      <span className="text-emerald-400 truncate max-w-[120px]">{sideA || 'PRO'}: 50%</span>
-                      <span className="text-rose-400 truncate max-w-[120px]">{sideB || 'CON'}: 50%</span>
+                  <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span className="text-emerald-600 truncate max-w-[120px]">{sideA || 'PRO'}: 50%</span>
+                      <span className="text-rose-600 truncate max-w-[120px]">{sideB || 'CON'}: 50%</span>
                     </div>
-                    <div className="h-2 w-full bg-neutral-900 rounded-full flex overflow-hidden border border-white/5">
+                    <div className="h-2 w-full rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                       <div className="h-full bg-emerald-500 w-1/2" />
                       <div className="h-full bg-rose-500 w-1/2" />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div className="py-1.5 px-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold text-center truncate">
+                      <div className="py-1.5 px-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 text-xs font-bold text-center truncate">
                         ARGUE {sideA || 'PRO'}
                       </div>
-                      <div className="py-1.5 px-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold text-center truncate">
+                      <div className="py-1.5 px-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs font-bold text-center truncate">
                         ARGUE {sideB || 'CON'}
                       </div>
                     </div>
@@ -763,25 +873,25 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
                 {/* 4. OPEN DISCUSSION PREVIEW */}
                 {contentType === 'DISCUSSION' && (
-                  <div className="space-y-2 pt-1 border-t border-white/[0.05]">
-                    <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-xs text-emerald-300">
-                      <span className="font-mono text-[11px] font-bold">💬 Open for community discussion</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">0 Arguments</span>
+                  <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                    <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-300">
+                      <span className="font-semibold text-xs">💬 Open for community discussion</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">0 Arguments</span>
                     </div>
                   </div>
                 )}
 
                 {/* 5. HOT TAKE PREVIEW */}
                 {contentType === 'HOT_TAKE' && (
-                  <div className="space-y-2 pt-1 border-t border-white/[0.05]">
-                    <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
-                      <div className="py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-center">
+                  <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                    <div className="grid grid-cols-3 gap-1.5 text-xs font-bold">
+                      <div className="py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-center">
                         🔥 AGREE (0)
                       </div>
-                      <div className="py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-center">
+                      <div className="py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 text-center">
                         🤔 MAYBE (0)
                       </div>
-                      <div className="py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-center">
+                      <div className="py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 text-center">
                         ❄️ DISAGREE (0)
                       </div>
                     </div>
