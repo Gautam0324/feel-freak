@@ -46,7 +46,7 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
               Hall of Reputation
             </span>
           </div>
-          <h1 className="text-3xl font-black italic uppercase tracking-tighter text-white">
+          <h1 className="text-3xl font-black  uppercase tracking-tighter text-white">
             Global Rankings
           </h1>
           <p className="text-xs text-neutral-400 mt-1 max-w-xl">

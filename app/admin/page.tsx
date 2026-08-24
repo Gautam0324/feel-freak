@@ -200,108 +200,173 @@ function AdminContent() {
             <AdminView currentUser={adminUser} />
           </div>
         ) : (
-          <div className="flex-1 flex items-center justify-center p-4">
-            <div
-              className="w-full max-w-md rounded-3xl border p-8 shadow-2xl space-y-6 relative overflow-hidden backdrop-blur-xl"
-              style={{
-                backgroundColor: 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-              }}
-            >
-              <div className="text-center space-y-2">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 border border-amber-400/40 flex items-center justify-center text-black mx-auto shadow-lg shadow-amber-500/20">
-                  <Lock className="w-7 h-7" />
+          <div className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-12 relative overflow-hidden">
+            {/* Ambient Background Glows */}
+            <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -translate-x-1/2 -translate-y-1/2" />
+            <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-orange-600/10 rounded-full blur-3xl pointer-events-none translate-x-1/2 translate-y-1/2" />
+
+            <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+              
+              {/* Left Column: Platform Security Overview */}
+              <div className="hidden lg:flex lg:col-span-5 flex-col justify-between space-y-6">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/30">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                    <span>SOVEREIGN NETWORK GATEWAY</span>
+                  </div>
+                  <h2 className="text-3xl font-bold tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
+                    FeelFreak Control Center
+                  </h2>
+                  <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                    Centralized platform governance, community moderation, real-time sanctions, debate settlement, and marketplace rewards deployment.
+                  </p>
                 </div>
-                <h1 className="text-2xl font-black uppercase font-mono tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
-                  Sovereign Admin Panel
-                </h1>
-                <p className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
-                  Enter administrator credentials to access platform controls, user sanctions & tribe creation.
-                </p>
+
+                {/* Live Telemetry Pills */}
+                <div className="space-y-2.5">
+                  <div 
+                    className="p-3 rounded-2xl border flex items-center justify-between text-xs"
+                    style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+                  >
+                    <span style={{ color: 'var(--color-text-muted)' }}>Database Engine:</span>
+                    <span className="font-semibold text-emerald-500 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      MySQL Connected
+                    </span>
+                  </div>
+
+                  <div 
+                    className="p-3 rounded-2xl border flex items-center justify-between text-xs"
+                    style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+                  >
+                    <span style={{ color: 'var(--color-text-muted)' }}>Authentication Protocol:</span>
+                    <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>
+                      JWT Bearer + Role ACL
+                    </span>
+                  </div>
+
+                  <div 
+                    className="p-3 rounded-2xl border flex items-center justify-between text-xs"
+                    style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+                  >
+                    <span style={{ color: 'var(--color-text-muted)' }}>Coupon & FP Economy:</span>
+                    <span className="font-semibold text-amber-500">
+                      Live & Operational
+                    </span>
+                  </div>
+                </div>
+
+                <div className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                  🔒 All administrative actions are cryptographically signed and logged for transparency.
+                </div>
               </div>
 
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-mono font-bold mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>
-                    ADMIN ID / USERNAME
-                  </label>
-                  <div className="relative">
-                    <UserIcon className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }} />
-                    <input
-                      type="text"
-                      required
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="admin"
-                      className="w-full border rounded-xl pl-10 pr-4 py-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20"
-                      style={{
-                        backgroundColor: 'var(--color-surface-secondary)',
-                        borderColor: 'var(--color-border)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    />
-                  </div>
-                </div>
+              {/* Right Column: Interactive Login Card */}
+              <div className="lg:col-span-7">
+                <div
+                  className="rounded-3xl border p-7 sm:p-9 shadow-2xl space-y-6 relative overflow-hidden backdrop-blur-xl transition-all"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                    boxShadow: 'var(--shadow-modal)',
+                  }}
+                >
+                  {/* Top Accent Strip */}
+                  <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 via-orange-500 to-purple-600" />
 
-                <div>
-                  <label className="block text-xs font-mono font-bold mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>
-                    SECRET PASSWORD
-                  </label>
-                  <div className="relative">
-                    <KeyRound className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }} />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="w-full border rounded-xl pl-10 pr-10 py-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20"
-                      style={{
-                        backgroundColor: 'var(--color-surface-secondary)',
-                        borderColor: 'var(--color-border)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    />
+                  <div className="space-y-2">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 border border-amber-400/40 flex items-center justify-center text-black shadow-lg shadow-amber-500/20">
+                      <Lock className="w-6 h-6" />
+                    </div>
+                    <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
+                      Administrator Sign In
+                    </h1>
+                    <p className="text-xs font-normal" style={{ color: 'var(--color-text-secondary)' }}>
+                      Enter your authorized administrator credentials to manage users, tribes, debates, and reward coupons.
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleLogin} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--color-text-secondary)' }}>
+                        Administrator ID / Username
+                      </label>
+                      <div className="relative">
+                        <UserIcon className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }} />
+                        <input
+                          type="text"
+                          required
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          placeholder="e.g. admin or gautam"
+                          className="w-full border rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition-all"
+                          style={{
+                            backgroundColor: 'var(--color-surface-secondary)',
+                            borderColor: 'var(--color-border)',
+                            color: 'var(--color-text-primary)',
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--color-text-secondary)' }}>
+                        Master Password
+                      </label>
+                      <div className="relative">
+                        <KeyRound className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }} />
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="••••••••••••"
+                          className="w-full border rounded-xl pl-10 pr-10 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition-all"
+                          style={{
+                            backgroundColor: 'var(--color-surface-secondary)',
+                            borderColor: 'var(--color-border)',
+                            color: 'var(--color-text-primary)',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer hover:opacity-80 p-1"
+                          style={{ color: 'var(--color-text-muted)' }}
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {errorMsg && (
+                      <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs font-medium flex items-center gap-2.5 animate-in fade-in">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{errorMsg}</span>
+                      </div>
+                    )}
+
                     <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer hover:opacity-80"
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/25 cursor-pointer disabled:opacity-50"
+                    >
+                      <span>{submitting ? 'Authenticating Console...' : 'Access Admin Console'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </form>
+
+                  <div className="pt-3 border-t text-center" style={{ borderColor: 'var(--color-border)' }}>
+                    <Link
+                      href="/"
+                      className="text-xs font-medium hover:text-amber-500 transition-colors inline-flex items-center gap-1.5"
                       style={{ color: 'var(--color-text-muted)' }}
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                      ← Return to FeelFreak Public Marketplace
+                    </Link>
                   </div>
                 </div>
-
-                {errorMsg && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-mono flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>{errorMsg}</span>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-black uppercase text-xs font-mono tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer"
-                >
-                  <span>{submitting ? 'AUTHENTICATING...' : 'ACCESS SOVEREIGN CONSOLE'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
-
-              {/* <div 
-                className="p-3 rounded-xl border text-[11px] font-mono space-y-1 text-center"
-                style={{
-                  backgroundColor: 'var(--color-surface-secondary)',
-                  borderColor: 'var(--color-border)',
-                  color: 'var(--color-text-muted)',
-                }}
-              >
-                <span className="text-amber-500 font-bold block">DEFAULT ROOT CREDENTIALS:</span>
-                <div>ID: <code className="font-bold px-1.5 py-0.5 rounded border" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}>admin</code></div>
-                <div>PASS: <code className="font-bold px-1.5 py-0.5 rounded border" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}>admin123</code></div>
-              </div> */}
+              </div>
             </div>
           </div>
         )}

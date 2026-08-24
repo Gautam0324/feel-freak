@@ -52,7 +52,7 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
           Global Rank
         </h3>
         <div className="flex items-baseline gap-3 mb-2">
-          <div className="text-4xl font-black italic" style={{ color: 'var(--color-text-primary)' }}>
+          <div className="text-4xl font-black " style={{ color: 'var(--color-text-primary)' }}>
             #{user.globalRank.toLocaleString()}
           </div>
           <div className="text-emerald-500 text-sm font-bold">

@@ -202,7 +202,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </span>
               </div>
               <h1
-                className="text-2xl sm:text-3xl font-black italic uppercase tracking-tighter"
+                className="text-2xl sm:text-3xl font-black  uppercase tracking-tighter"
                 style={{ color: 'var(--color-text-primary)' }}
               >
                 @{user.username}

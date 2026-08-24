@@ -134,7 +134,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
       <div>
         <div className="flex items-center justify-between mb-4">
           <h1
-            className="text-3xl sm:text-4xl font-black italic uppercase tracking-tighter"
+            className="text-3xl sm:text-4xl font-black  uppercase tracking-tighter"
             style={{ color: 'var(--color-text-primary)' }}
           >
             Freak HQ Feed
@@ -197,47 +197,197 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
       {/* 2. Grid (Next Mission + Live Battle) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Next Mission Box */}
-        <div 
-          className="border p-6 rounded-2xl relative overflow-hidden flex flex-col justify-between transition-all"
-          style={{
-            backgroundColor: 'var(--color-surface)',
-            borderColor: 'var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
-          }}
-        >
-          <div className="absolute top-0 right-0 p-4 opacity-5 font-black text-6xl italic select-none pointer-events-none" style={{ color: 'var(--color-text-primary)' }}>
-            MISSION
-          </div>
-          <div>
-            <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-amber-500 mb-4 font-sans">
-              Next Mission
-            </h3>
-            <p className="text-lg sm:text-xl font-bold mb-6 leading-snug" style={{ color: 'var(--color-text-primary)' }}>
-              {activeMission?.title || "Defend 2 Opinions in 'AI & Tech' community."}
-            </p>
-          </div>
-          <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
-            <span className="text-sm font-mono" style={{ color: 'var(--color-text-muted)' }}>
-              Reward: +{activeMission?.rewardFp || 75} FP
-            </span>
-            {activeMission?.isCompleted && !activeMission.claimed ? (
-              <button
-                onClick={() => onClaimMission(activeMission.id)}
-                className="bg-amber-500 text-black px-6 py-2 rounded-full font-black uppercase text-xs hover:bg-amber-400 transition-colors cursor-pointer"
+        {/* Featured Latest Coupon Showcase Card (Replacing static Mission box) */}
+        {featuredCoupons.length > 0 ? (() => {
+          const topCoupon = featuredCoupons[0];
+          const isFlipped = flippedHqCouponIds.has(topCoupon.id);
+          const canAfford = user.fp >= topCoupon.costFp;
+          const meetsLevel = user.level >= topCoupon.minLevel;
+
+          return (
+            <div className="relative [perspective:1000px] min-h-[220px]">
+              <div 
+                className={`w-full h-full transition-transform duration-500 [transform-style:preserve-3d] flex flex-col ${
+                  isFlipped ? '[transform:rotateY(180deg)]' : ''
+                }`}
               >
-                Claim
-              </button>
-            ) : (
+                {/* === FRONT FACE === */}
+                <div 
+                  className="border p-5 sm:p-6 rounded-2xl relative overflow-hidden flex flex-col justify-between transition-all [backface-visibility:hidden] w-full h-full shadow-sm"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                    boxShadow: 'var(--shadow-card)',
+                  }}
+                >
+                  <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500 via-orange-500 to-purple-600" />
+                  
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 border border-amber-500/30 flex items-center gap-1.5">
+                          <Gift className="w-3 h-3 text-amber-500" />
+                          <span>Featured Reward Drop</span>
+                        </span>
+                        <span className="text-[10px] font-bold" style={{ color: 'var(--color-text-muted)' }}>
+                          {topCoupon.partnerName}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 text-[10px] font-bold border border-emerald-500/20">
+                          {topCoupon.discountValue}
+                        </span>
+                        <button
+                          onClick={(e) => toggleHqFlip(topCoupon.id, e)}
+                          title="View reward details & specs"
+                          className="p-1.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 hover:bg-amber-500/10 hover:border-amber-500/30 hover:text-amber-500 transition-colors cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--color-surface-secondary)',
+                            borderColor: 'var(--color-border)',
+                            color: 'var(--color-text-secondary)',
+                          }}
+                        >
+                          <Info className="w-3.5 h-3.5" />
+                          <span>Details</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-4">
+                      {topCoupon.imageUrl ? (
+                        <img 
+                          src={topCoupon.imageUrl} 
+                          alt={topCoupon.title} 
+                          className="w-16 h-16 rounded-xl object-cover border shrink-0" 
+                          style={{ borderColor: 'var(--color-border)' }}
+                        />
+                      ) : (
+                        <div 
+                          className="w-12 h-12 rounded-xl border flex items-center justify-center text-2xl shadow-inner shrink-0"
+                          style={{
+                            backgroundColor: 'var(--color-surface-secondary)',
+                            borderColor: 'var(--color-border)',
+                          }}
+                        >
+                          {topCoupon.icon || '🎁'}
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base sm:text-lg font-bold leading-snug truncate" style={{ color: 'var(--color-text-primary)' }}>
+                          {topCoupon.title}
+                        </p>
+                        <p className="text-xs mt-1 line-clamp-2 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                          {topCoupon.description}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-3 mt-3 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-amber-500">
+                        {topCoupon.costFp.toLocaleString()} FP
+                      </span>
+                      <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
+                        • Lvl {topCoupon.minLevel}+
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={() => setActiveTab('redeem')}
+                      className="bg-gradient-to-r from-amber-500 to-orange-500 text-black px-5 py-1.5 rounded-full font-black uppercase text-xs hover:brightness-110 transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                    >
+                      <Ticket className="w-3.5 h-3.5" />
+                      <span>Redeem Perks</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* === BACK FACE (FLIP) === */}
+                <div 
+                  className="border p-5 sm:p-6 rounded-2xl absolute inset-0 flex flex-col justify-between transition-all [transform:rotateY(180deg)] [backface-visibility:hidden] w-full h-full shadow-xl"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                    boxShadow: 'var(--shadow-card)',
+                  }}
+                >
+                  <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-500">
+                      <Info className="w-4 h-4" />
+                      <span>Reward Terms & Details</span>
+                    </div>
+                    <button
+                      onClick={(e) => toggleHqFlip(topCoupon.id, e)}
+                      className="px-2 py-0.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 hover:bg-amber-500/10 hover:text-amber-500 cursor-pointer"
+                      style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
+                    >
+                      <RotateCw className="w-3 h-3 text-amber-500" />
+                      <span>Back</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-1.5 py-1 text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+                    <div className="flex justify-between">
+                      <span style={{ color: 'var(--color-text-muted)' }}>Partner:</span>
+                      <span className="font-bold" style={{ color: 'var(--color-text-primary)' }}>{topCoupon.partnerName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span style={{ color: 'var(--color-text-muted)' }}>Value:</span>
+                      <span className="font-bold text-emerald-500">{topCoupon.discountValue}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span style={{ color: 'var(--color-text-muted)' }}>Remaining:</span>
+                      <span style={{ color: 'var(--color-text-primary)' }}>{topCoupon.totalQuantity - topCoupon.claimedQuantity} / {topCoupon.totalQuantity}</span>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t flex items-center justify-between" style={{ borderColor: 'var(--color-border)' }}>
+                    <span className="text-xs font-bold text-amber-500">{topCoupon.costFp} FP</span>
+                    <button
+                      onClick={() => setActiveTab('redeem')}
+                      className="bg-amber-500 text-black px-4 py-1.5 rounded-full font-bold text-xs hover:bg-amber-400 cursor-pointer"
+                    >
+                      View Marketplace →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })() : (
+          /* Fallback Mission Box */
+          <div 
+            className="border p-6 rounded-2xl relative overflow-hidden flex flex-col justify-between transition-all"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              boxShadow: 'var(--shadow-card)',
+            }}
+          >
+            <div>
+              <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-amber-500 mb-4 font-sans">
+                Next Mission
+              </h3>
+              <p className="text-lg sm:text-xl font-bold mb-6 leading-snug" style={{ color: 'var(--color-text-primary)' }}>
+                {activeMission?.title || "Defend 2 Opinions in 'AI & Tech' community."}
+              </p>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+              <span className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                Reward: +{activeMission?.rewardFp || 75} FP
+              </span>
               <button
                 onClick={() => setActiveTab('debates')}
                 className="bg-amber-500 text-black px-6 py-2 rounded-full font-black uppercase text-xs hover:bg-amber-400 transition-colors cursor-pointer"
               >
                 Start
               </button>
-            )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Live Battle Box */}
         {liveBattle && (
@@ -264,7 +414,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                   />
                   <div className="text-xs font-bold" style={{ color: 'var(--color-text-primary)' }}>@{liveBattle.userA.username}</div>
                 </div>
-                <div className="text-2xl italic font-black" style={{ color: 'var(--color-text-muted)' }}>VS</div>
+                <div className="text-2xl  font-black" style={{ color: 'var(--color-text-muted)' }}>VS</div>
                 <div className="text-center">
                   <img
                     src={liveBattle.userB.avatar}
@@ -1035,7 +1185,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 <span className="text-neutral-500">OPPONENT:</span>
                 <span className="text-amber-400 font-bold">@{challengeModalTake.authorUsername}</span>
               </div>
-              <p className="text-xs text-neutral-300 italic font-medium leading-relaxed">
+              <p className="text-xs text-neutral-300  font-medium leading-relaxed">
                 "{challengeModalTake.content}"
               </p>
             </div>

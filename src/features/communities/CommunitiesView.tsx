@@ -98,7 +98,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight uppercase italic" style={{ color: 'var(--color-text-primary)' }}>
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight uppercase " style={{ color: 'var(--color-text-primary)' }}>
               Tribes & <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500">Collectives</span>
             </h1>
 

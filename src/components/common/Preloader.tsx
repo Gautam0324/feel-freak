@@ -78,7 +78,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-6"
         >
-          <h1 className="text-3xl font-black italic tracking-tighter text-white uppercase font-sans">
+          <h1 className="text-3xl font-black  tracking-tighter text-white uppercase font-sans">
             FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-pink-500 to-indigo-400">FREAK</span>
           </h1>
           <p className="text-xs tracking-widest text-zinc-400 uppercase font-mono mt-1">

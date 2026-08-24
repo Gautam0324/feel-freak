@@ -73,7 +73,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-black italic uppercase tracking-tighter text-white">
+          <h1 className="text-3xl sm:text-4xl font-black  uppercase tracking-tighter text-white">
             1v1 Freak Battle Arena
           </h1>
           <p className="text-sm text-neutral-400 mt-1 font-mono">
@@ -233,7 +233,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
             )}
           </div>
 
-        <h2 className="text-xl sm:text-2xl font-black text-center text-white italic uppercase tracking-tight">
+        <h2 className="text-xl sm:text-2xl font-black text-center text-white  uppercase tracking-tight">
           "{activeBattle.topic}"
         </h2>
 
@@ -256,7 +256,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               </div>
             </div>
 
-            <p className="text-xs text-neutral-300 italic mb-4 leading-relaxed">
+            <p className="text-xs text-neutral-300  mb-4 leading-relaxed">
               "{activeBattle.userA?.openingStatement || 'Ready to defend this stance with facts and conviction.'}"
             </p>
 
@@ -292,7 +292,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               </div>
             </div>
 
-            <p className="text-xs text-neutral-300 italic mb-4 leading-relaxed">
+            <p className="text-xs text-neutral-300  mb-4 leading-relaxed">
               "{activeBattle.userB?.openingStatement || 'Challenging assumptions and bringing real-world counterarguments.'}"
             </p>
 

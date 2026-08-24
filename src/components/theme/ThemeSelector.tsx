@@ -49,7 +49,7 @@ export const ThemeSelector: React.FC = () => {
             Current: <strong className="text-amber-500 capitalize">{theme}</strong> ({resolvedTheme} active)
           </span>
         </div>
-        <h2 className="text-xl sm:text-2xl font-black italic tracking-tight uppercase" style={{ color: 'var(--color-text-primary)' }}>
+        <h2 className="text-xl sm:text-2xl font-black  tracking-tight uppercase" style={{ color: 'var(--color-text-primary)' }}>
           Customize how FeelFreak looks & feels
         </h2>
         <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>

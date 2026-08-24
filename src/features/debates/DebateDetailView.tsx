@@ -141,7 +141,7 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
           </button>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-black italic uppercase tracking-tighter text-white">
+        <h1 className="text-2xl sm:text-3xl font-black  uppercase tracking-tighter text-white">
           {debate.title}
         </h1>
 

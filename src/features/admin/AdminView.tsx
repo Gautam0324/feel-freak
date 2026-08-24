@@ -450,7 +450,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-500">
                   Global System HUD
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-black italic uppercase font-mono tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
+                <h2 className="text-2xl sm:text-3xl font-black  uppercase font-mono tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
                   Platform Telemetry
                 </h2>
                 <p className="text-xs max-w-xl" style={{ color: 'var(--color-text-secondary)' }}>
@@ -686,7 +686,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-500">
                   Perks & Marketplace Control
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-black italic uppercase font-mono tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
+                <h2 className="text-2xl sm:text-3xl font-black  uppercase font-mono tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
                   Coupons & Rewards Governance
                 </h2>
                 <p className="text-xs max-w-xl" style={{ color: 'var(--color-text-secondary)' }}>

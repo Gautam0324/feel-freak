@@ -58,7 +58,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
               Hot Takes Stream
             </span>
           </div>
-          <h1 className="text-3xl font-black italic uppercase tracking-tighter text-white">
+          <h1 className="text-3xl font-black  uppercase tracking-tighter text-white">
             Unfiltered Opinions
           </h1>
           <p className="text-xs text-neutral-400 mt-1 max-w-xl">
@@ -291,7 +291,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                 <span className="text-neutral-500">OPPONENT:</span>
                 <span className="text-amber-400 font-bold">@{challengeModalTake.authorUsername}</span>
               </div>
-              <p className="text-xs text-neutral-300 italic font-medium leading-relaxed">
+              <p className="text-xs text-neutral-300  font-medium leading-relaxed">
                 "{challengeModalTake.content}"
               </p>
             </div>

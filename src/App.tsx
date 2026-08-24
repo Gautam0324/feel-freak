@@ -440,7 +440,7 @@ export default function App() {
             <Zap className="w-6 h-6 text-amber-500 fill-amber-500" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-xl font-black italic tracking-tighter text-amber-500 uppercase font-sans">
+            <h2 className="text-xl font-black  tracking-tighter text-amber-500 uppercase font-sans">
               FEEL<span className="text-white">FREAK</span>
             </h2>
             <p className="text-xs font-mono text-neutral-500">Initializing high-conviction debate lobbies...</p>

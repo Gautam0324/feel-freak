@@ -168,7 +168,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black italic uppercase tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
+            <h1 className="text-2xl sm:text-3xl font-black  uppercase tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
               Redeem Exclusive Coupons & Perks
             </h1>
             <p className="text-xs sm:text-sm max-w-xl leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>

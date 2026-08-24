@@ -119,7 +119,7 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
                   <span>Captain: @{community.captainUsername || 'sovereign'}</span>
                 </div>
               </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black italic uppercase tracking-tighter text-white">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black  uppercase tracking-tighter text-white">
                 {community.name}
               </h1>
             </div>

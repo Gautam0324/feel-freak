@@ -675,7 +675,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                 {contentType !== 'HOT_TAKE' ? (
                   <h3 className="text-base font-black text-white leading-snug tracking-tight">
                     {title || (
-                      <span className="text-neutral-600 italic">
+                      <span className="text-neutral-600 ">
                         {activeTabConfig.titlePlaceholder}
                       </span>
                     )}
@@ -692,7 +692,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                 {/* Description Preview */}
                 <p className="text-xs text-neutral-300 leading-relaxed">
                   {description || (
-                    <span className="text-neutral-600 italic">
+                    <span className="text-neutral-600 ">
                       {activeTabConfig.descPlaceholder}
                     </span>
                   )}
