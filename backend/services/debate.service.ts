@@ -17,6 +17,31 @@ export class DebateService {
     return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
+  public static async getAllDebatesForUser(userId?: string, category?: string, status?: string): Promise<Debate[]> {
+    const list = this.getAllDebates(category, status);
+    if (!userId) {
+      return list.map(d => ({ ...d, userVote: undefined }));
+    }
+
+    try {
+      const [rows] = await pool.query<any[]>(
+        'SELECT target_id, action_value FROM user_interactions WHERE user_id = ? AND target_type = ?',
+        [userId, 'DEBATE_VOTE']
+      );
+      const voteMap = new Map<string, 'A' | 'B'>();
+      for (const r of rows) {
+        voteMap.set(r.target_id, r.action_value as 'A' | 'B');
+      }
+
+      return list.map(d => ({
+        ...d,
+        userVote: voteMap.get(d.id),
+      }));
+    } catch (e) {
+      return list;
+    }
+  }
+
   public static getDebateById(id: string): { debate: Debate; arguments: DebateArgument[] } | null {
     const debate = store.debates.get(id);
     if (!debate) return null;
@@ -37,27 +62,33 @@ export class DebateService {
       throw new Error('You cannot vote on your own debate.');
     }
 
-    if (debate.userVote === side) {
-      // already voted this side
+    // Check if user has already voted on this debate in the database
+    const [existingVotes] = await pool.query<any[]>(
+      'SELECT action_value FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ?',
+      [userId, 'DEBATE_VOTE', debateId]
+    );
+
+    const previousVote = existingVotes.length > 0 ? (existingVotes[0].action_value as 'A' | 'B') : null;
+
+    if (previousVote === side) {
       return {
-        debate,
+        debate: { ...debate, userVote: previousVote },
         xpResult: { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false },
       };
     }
 
-    const isFirstVote = !debate.userVote;
+    const isFirstTimeVote = !previousVote;
 
-    if (debate.userVote) {
-      // switch vote
-      if (debate.userVote === 'A') debate.votesA--;
-      else debate.votesB--;
+    // Retract previous side vote if switching opinion
+    if (previousVote) {
+      if (previousVote === 'A' && debate.votesA > 0) debate.votesA--;
+      else if (previousVote === 'B' && debate.votesB > 0) debate.votesB--;
     } else {
       debate.totalVotes++;
     }
 
     if (side === 'A') debate.votesA++;
     else debate.votesB++;
-
     debate.userVote = side;
 
     let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
@@ -79,8 +110,8 @@ export class DebateService {
       console.error('[DB Error] Failed to persist debate vote:', e.message);
     }
 
-    // Only award FP on the FIRST vote on this debate (prevent re-awarding when switching opinion)
-    if (isFirstVote) {
+    // Award FP only on the first vote (changing vote updates the DB without re-awarding free FP)
+    if (isFirstTimeVote) {
       xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_DEBATE'), `Voted on debate: ${debate.title.slice(0, 30)}...`, 'DEBATE');
       ReputationEngine.adjustReputation(userId, 5);
 

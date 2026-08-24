@@ -13,6 +13,35 @@ export class QuestionService {
     return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
+  public static async getAllQuestionsForUser(userId?: string, category?: string): Promise<Question[]> {
+    const list = this.getAllQuestions(category);
+    if (!userId) {
+      return list.map(q => ({ ...q, userVote: undefined, userOptionId: undefined }));
+    }
+
+    try {
+      const [rows] = await pool.query<any[]>(
+        'SELECT target_id, action_value FROM user_interactions WHERE user_id = ? AND target_type = ?',
+        [userId, 'QUESTION_VOTE']
+      );
+      const voteMap = new Map<string, string>();
+      for (const r of rows) {
+        voteMap.set(r.target_id, r.action_value);
+      }
+
+      return list.map(q => {
+        const userVote = voteMap.get(q.id);
+        return {
+          ...q,
+          userVote: userVote as any,
+          userOptionId: userVote,
+        };
+      });
+    } catch (e) {
+      return list;
+    }
+  }
+
   public static getDailyGlobal(): Question | undefined {
     return Array.from(store.questions.values()).find(q => q.isDailyGlobal);
   }
@@ -30,17 +59,25 @@ export class QuestionService {
       throw new Error('You cannot vote on your own question.');
     }
 
-    const previousVote = question.userOptionId || question.userVote;
+    // Check if user has already voted on this question in the database
+    const [existingVotes] = await pool.query<any[]>(
+      'SELECT action_value FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ?',
+      [userId, 'QUESTION_VOTE', questionId]
+    );
+
+    const previousVote = existingVotes.length > 0 ? existingVotes[0].action_value : null;
+
+    // If user clicked the same exact choice, return without changes
     if (previousVote === vote) {
       return {
-        question,
+        question: { ...question, userVote: previousVote, userOptionId: previousVote },
         xpResult: { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false },
       };
     }
 
-    const isFirstVote = !previousVote;
+    const isFirstTimeVote = !previousVote;
 
-    // If the question has multiple custom options
+    // Retract previous vote tally if switching opinion
     if (question.options && question.options.length > 0) {
       if (previousVote) {
         const prevOpt = question.options.find(o => o.id === previousVote || o.text === previousVote);
@@ -62,9 +99,9 @@ export class QuestionService {
       }
     } else {
       // Binary YES/NO poll fallback
-      if (question.userVote) {
-        if (question.userVote === 'YES') question.votesYes--;
-        else if (question.userVote === 'NO') question.votesNo--;
+      if (previousVote) {
+        if (previousVote === 'YES' && question.votesYes > 0) question.votesYes--;
+        else if (previousVote === 'NO' && question.votesNo > 0) question.votesNo--;
       } else {
         question.totalVotes++;
       }
@@ -95,8 +132,8 @@ export class QuestionService {
       console.error('[DB Error] Failed to persist question vote:', e.message);
     }
 
-    // Only award FP on the FIRST vote on this question
-    if (isFirstVote) {
+    // Award FP only on the first vote (changing vote updates the DB without re-awarding free FP)
+    if (isFirstTimeVote) {
       xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_QUESTION'), `Voted on question: ${question.title.slice(0, 30)}...`, 'QUESTION');
       ReputationEngine.adjustReputation(userId, 2);
     }

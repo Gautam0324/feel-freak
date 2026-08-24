@@ -220,10 +220,11 @@ export class AppController {
   }
 
   // Debates
-  public static getDebates(req: Request, res: Response) {
+  public static async getDebates(req: Request, res: Response) {
     try {
       const { category, status } = req.query as { category?: string; status?: string };
-      const debates = DebateService.getAllDebates(category, status);
+      const user = await AppController.getAuthUser(req);
+      const debates = await DebateService.getAllDebatesForUser(user ? user.id : undefined, category, status);
       return res.json({ success: true, data: debates });
     } catch (e: unknown) {
       return res.status(500).json({ success: false, error: { message: (e as Error).message } });
@@ -314,10 +315,11 @@ export class AppController {
   }
 
   // Questions
-  public static getQuestions(req: Request, res: Response) {
+  public static async getQuestions(req: Request, res: Response) {
     try {
       const { category } = req.query as { category?: string };
-      const questions = QuestionService.getAllQuestions(category);
+      const user = await AppController.getAuthUser(req);
+      const questions = await QuestionService.getAllQuestionsForUser(user ? user.id : undefined, category);
       const daily = QuestionService.getDailyGlobal();
       return res.json({ success: true, data: { questions, daily } });
     } catch (e: unknown) {
