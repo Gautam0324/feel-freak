@@ -1,4 +1,5 @@
 import { store } from '../db/store';
+import { pool } from '../db/mysql';
 import { Question } from '../types/index';
 import { XpEngine } from './game/xp.engine';
 import { ReputationEngine } from './game/reputation.engine';
@@ -16,11 +17,11 @@ export class QuestionService {
     return Array.from(store.questions.values()).find(q => q.isDailyGlobal);
   }
 
-  public static voteQuestion(
+  public static async voteQuestion(
     questionId: string,
     userId: string,
     vote: 'YES' | 'NO' | string
-  ): { question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  ): Promise<{ question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const question = store.questions.get(questionId);
     if (!question) throw new Error('Question not found');
 
@@ -77,20 +78,22 @@ export class QuestionService {
 
     let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
 
-    // Persist question vote & user interaction to MySQL
-    import('../db/mysql').then(({ pool }) => {
-      pool.query(
+    // Persist question vote & user interaction directly to MySQL
+    try {
+      await pool.query(
         'UPDATE questions SET votes_yes = ?, votes_no = ?, total_votes = ?, options = ? WHERE id = ?',
-        [question.votesYes, question.votesNo, question.totalVotes, JSON.stringify(question.options || []), question.id]
-      ).catch(e => console.warn('Question vote DB update error:', e.message));
+        [question.votesYes || 0, question.votesNo || 0, question.totalVotes || 0, JSON.stringify(question.options || []), question.id]
+      );
 
-      pool.query(
+      await pool.query(
         `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
          VALUES (?, ?, 'QUESTION_VOTE', ?, ?)
          ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
         [`qvote_${question.id}_${userId}`, userId, question.id, vote]
-      ).catch(e => console.warn('User interaction DB error:', e.message));
-    });
+      );
+    } catch (e: any) {
+      console.error('[DB Error] Failed to persist question vote:', e.message);
+    }
 
     // Only award FP on the FIRST vote on this question
     if (isFirstVote) {

@@ -247,7 +247,7 @@ export class AppController {
       const { side } = req.body;
       const user = await AppController.getAuthUser(req);
       if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
-      const result = DebateService.voteDebate(id, user.id, side);
+      const result = await DebateService.voteDebate(id, user.id, side);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
@@ -331,7 +331,7 @@ export class AppController {
       const { vote } = req.body;
       const user = await AppController.getAuthUser(req);
       if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
-      const result = QuestionService.voteQuestion(id, user.id, vote);
+      const result = await QuestionService.voteQuestion(id, user.id, vote);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
@@ -817,6 +817,17 @@ export class AppController {
       return res.json({ success: true, data: { success: true } });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  // Automater trigger endpoint
+  public static async triggerAutomater(req: Request, res: Response) {
+    try {
+      const { AutomaterService } = await import('../services/automater.service');
+      await AutomaterService.executeAutomatedCycle();
+      return res.json({ success: true, data: { message: 'Automated post & interaction cycle executed successfully!' } });
+    } catch (e: unknown) {
+      return res.status(500).json({ success: false, error: { message: (e as Error).message } });
     }
   }
 }

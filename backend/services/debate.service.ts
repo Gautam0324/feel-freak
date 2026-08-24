@@ -1,4 +1,5 @@
 import { store } from '../db/store';
+import { pool } from '../db/mysql';
 import { Debate, DebateArgument } from '../types/index';
 import { XpEngine } from './game/xp.engine';
 import { ReputationEngine } from './game/reputation.engine';
@@ -23,11 +24,11 @@ export class DebateService {
     return { debate, arguments: args };
   }
 
-  public static voteDebate(
+  public static async voteDebate(
     debateId: string,
     userId: string,
     side: 'A' | 'B'
-  ): { debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  ): Promise<{ debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const debate = store.debates.get(debateId);
     if (!debate) throw new Error('Debate not found');
 
@@ -61,20 +62,22 @@ export class DebateService {
 
     let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
 
-    // Persist debate vote count & user_interaction to MySQL
-    import('../db/mysql').then(({ pool }) => {
-      pool.query(
+    // Persist debate vote count & user_interaction directly to MySQL
+    try {
+      await pool.query(
         'UPDATE debates SET votes_a = ?, votes_b = ?, total_votes = ? WHERE id = ?',
         [debate.votesA, debate.votesB, debate.totalVotes, debate.id]
-      ).catch(e => console.warn('Debate vote DB update error:', e.message));
+      );
 
-      pool.query(
+      await pool.query(
         `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
          VALUES (?, ?, 'DEBATE_VOTE', ?, ?)
          ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
         [`vote_${debate.id}_${userId}`, userId, debate.id, side]
-      ).catch(e => console.warn('User interaction DB error:', e.message));
-    });
+      );
+    } catch (e: any) {
+      console.error('[DB Error] Failed to persist debate vote:', e.message);
+    }
 
     // Only award FP on the FIRST vote on this debate (prevent re-awarding when switching opinion)
     if (isFirstVote) {

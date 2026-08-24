@@ -121,7 +121,21 @@ const ROUTES: RouteEntry[] = [
   { method: 'POST',   segments: ['admin', 'coupons'],                               handler: AppController.adminCreateCoupon },
   { method: 'PATCH',  segments: ['admin', 'coupons', ':id', 'status'],              handler: AppController.adminToggleCoupon },
   { method: 'DELETE', segments: ['admin', 'coupons', ':id'],                        handler: AppController.adminDeleteCoupon },
+
+  // Automater API Route
+  { method: 'POST',   segments: ['admin', 'automater', 'trigger'],                  handler: AppController.triggerAutomater },
 ];
+
+// Start the 10-minute automated post & interaction daemon
+if (typeof global !== 'undefined') {
+  const globalWithAutomater = global as unknown as { __automaterStarted?: boolean };
+  if (!globalWithAutomater.__automaterStarted) {
+    globalWithAutomater.__automaterStarted = true;
+    import('../../../backend/services/automater.service').then(({ AutomaterService }) => {
+      AutomaterService.startAutomater(10);
+    }).catch(err => console.error('[Automater Init Failed]', err));
+  }
+}
 
 // --- Pattern matching ---
 function matchRoute(slug: string[], method: string): { handler: RouteEntry['handler']; params: Record<string, string> } | null {
