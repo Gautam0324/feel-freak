@@ -101,9 +101,38 @@ export class AppController {
       user.followersCount = user.followerIds.length;
       user.followingCount = user.followingUserIds?.length || 0;
 
+      // Automatic daily streak check-in on first login/access of the day
+      let streakAwarded: { fpAwarded: number; newStreakDays: number; message: string } | null = null;
+      try {
+        const now = new Date();
+        const lastActive = user.lastActiveDate ? new Date(user.lastActiveDate) : null;
+        let shouldAward = false;
+
+        if (lastActive) {
+          const diffMs = now.getTime() - lastActive.getTime();
+          const diffHours = diffMs / (1000 * 60 * 60);
+          if (diffHours >= 20) {
+            shouldAward = true;
+          }
+        } else {
+          shouldAward = true;
+        }
+
+        if (shouldAward) {
+          const streakRes = UserService.checkInStreak(user.id);
+          streakAwarded = {
+            fpAwarded: streakRes.xpResult.fpAwarded,
+            newStreakDays: streakRes.user.streakDays,
+            message: `Daily streak claimed! +${streakRes.xpResult.fpAwarded} FP • Streak: ${streakRes.user.streakDays} Days`,
+          };
+        }
+      } catch (err) {
+        // already claimed or handled
+      }
+
       const missions = UserService.getMissions(user.id);
       const notifications = UserService.getNotifications(user.id);
-      return res.json({ success: true, data: { user, missions, notifications } });
+      return res.json({ success: true, data: { user, missions, notifications, streakAwarded } });
     } catch (e: unknown) {
       return res.status(500).json({ success: false, error: { message: (e as Error).message } });
     }

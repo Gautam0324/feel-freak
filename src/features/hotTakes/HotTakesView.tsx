@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { HotTake, User } from '../../types';
+import { HotTake, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { Flame, Plus, Share2, Swords } from 'lucide-react';
 
 interface HotTakesViewProps {
   hotTakes: HotTake[];
+  communities?: Community[];
   currentUser: User;
   onReact: (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => void;
   onCreateTake: (content: string, topic: string) => Promise<void>;
@@ -15,24 +16,30 @@ interface HotTakesViewProps {
 
 export const HotTakesView: React.FC<HotTakesViewProps> = ({
   hotTakes,
+  communities = [],
   currentUser,
   onReact,
   onCreateTake,
   onOpenShare,
   onChallengeHost,
 }) => {
-  const [topicFilter, setTopicFilter] = useState('All');
+  const [selectedTribeId, setSelectedTribeId] = useState('ALL');
   const [content, setContent] = useState('');
   const [topic, setTopic] = useState('Technology');
   const [posting, setPosting] = useState(false);
   const [challengeModalTake, setChallengeModalTake] = useState<HotTake | null>(null);
   const [challenging, setChallenging] = useState(false);
 
-  const topics = ['All', 'Technology', 'Culture', 'Workplace', 'Finance', 'Lifestyle'];
-
-  const filtered = hotTakes.filter(
-    (t) => topicFilter === 'All' || t.topic.toLowerCase() === topicFilter.toLowerCase()
-  );
+  const filtered = hotTakes.filter((t) => {
+    if (!t) return false;
+    if (selectedTribeId === 'ALL') return true;
+    const comm = communities.find((c) => c.id === selectedTribeId);
+    return (
+      t.topic.toLowerCase() === selectedTribeId.toLowerCase() ||
+      (comm && t.topic.toLowerCase() === comm.category.toLowerCase()) ||
+      (comm && t.topic.toLowerCase() === comm.name.toLowerCase())
+    );
+  });
 
   const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,17 +88,18 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-neutral-400 font-mono">Topic:</span>
+              <span className="text-xs text-neutral-400 font-mono">Tribe Topic:</span>
               <select
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 className="bg-neutral-950 border border-neutral-800 rounded-lg px-2.5 py-1 text-xs text-white"
               >
-                <option value="Technology">Technology</option>
-                <option value="Culture">Culture</option>
-                <option value="Workplace">Workplace</option>
-                <option value="Finance">Finance</option>
-                <option value="Lifestyle">Lifestyle</option>
+                <option value="Technology">Technology (AI Freaks)</option>
+                <option value="Business">Business (Startup Freaks)</option>
+                <option value="Finance">Finance (Money Freaks)</option>
+                <option value="Entertainment">Entertainment (Gaming Freaks)</option>
+                <option value="Lifestyle">Lifestyle (Travel Freaks)</option>
+                <option value="Life">Life (Relationship Freaks)</option>
               </select>
             </div>
 
@@ -106,19 +114,30 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
         </form>
       </div>
 
-      {/* Topics Filter */}
+      {/* Tribe Filter Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto border-b border-neutral-800 pb-2">
-        {topics.map((top) => (
+        <button
+          onClick={() => setSelectedTribeId('ALL')}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+            selectedTribeId === 'ALL'
+              ? 'bg-amber-500 text-black font-bold shadow-sm'
+              : 'text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800'
+          }`}
+        >
+          All Tribes
+        </button>
+        {communities.map((comm) => (
           <button
-            key={top}
-            onClick={() => setTopicFilter(top)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-              topicFilter === top
-                ? 'bg-neutral-900 text-white border border-neutral-700'
-                : 'text-neutral-500 hover:text-white'
+            key={comm.id}
+            onClick={() => setSelectedTribeId(comm.id)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
+              selectedTribeId === comm.id
+                ? 'bg-amber-500 text-black border-amber-500 font-bold shadow-sm'
+                : 'text-neutral-300 hover:text-white bg-neutral-900/80 border-neutral-800 hover:border-neutral-700'
             }`}
           >
-            {top}
+            <span>{comm.icon}</span>
+            <span>{comm.name}</span>
           </button>
         ))}
       </div>

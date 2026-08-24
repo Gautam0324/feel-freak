@@ -127,7 +127,7 @@ export const api = {
   },
 
 
-  async getMe(): Promise<{ user: User; missions: DailyMission[]; notifications: Notification[] }> {
+  async getMe(): Promise<{ user: User; missions: DailyMission[]; notifications: Notification[]; streakAwarded?: { fpAwarded: number; newStreakDays: number; message: string } }> {
     const res = await fetch('/api/auth/me', {
       headers: { ...getAuthHeaders() },
     });

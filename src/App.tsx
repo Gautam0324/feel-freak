@@ -117,6 +117,11 @@ export default function App() {
         setCurrentUser(meData.user);
         setMissions(meData.missions || []);
         setNotifications(meData.notifications || []);
+
+        if (meData.streakAwarded && meData.streakAwarded.fpAwarded > 0) {
+          triggerRewardConfetti();
+          showToast(`Daily Streak Claimed! 🔥`, `+${meData.streakAwarded.fpAwarded} FP • Streak: ${meData.streakAwarded.newStreakDays} Days`);
+        }
       } else {
         setCurrentUser(null);
       }
@@ -645,6 +650,7 @@ export default function App() {
           ) : activeTab === 'debates' ? (
             <DebatesView
               debates={debates}
+              communities={communities}
               currentUser={currentUser}
               onSelectDebate={(id) => setSelectedDebateId(id)}
               onVoteDebate={handleVoteDebate}
@@ -654,6 +660,7 @@ export default function App() {
           ) : activeTab === 'hot-takes' ? (
             <HotTakesView
               hotTakes={hotTakes}
+              communities={communities}
               currentUser={currentUser}
               onReact={handleReactHotTake}
               onCreateTake={handleSubmitHotTake}
@@ -704,6 +711,7 @@ export default function App() {
           ) : activeTab === 'questions' ? (
             <QuestionsView
               questions={questions}
+              communities={communities}
               dailyQuestion={dailyQuestion}
               currentUser={currentUser}
               onVoteQuestion={handleVoteQuestion}

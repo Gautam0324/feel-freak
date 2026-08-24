@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Debate, User } from '../../types';
+import { Debate, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { Scale, MessageSquare, Share2 } from 'lucide-react';
 
 interface DebatesViewProps {
   debates: Debate[];
+  communities?: Community[];
   currentUser?: User;
   onSelectDebate: (id: string) => void;
   onVoteDebate: (id: string, side: 'A' | 'B') => void;
@@ -15,38 +16,25 @@ interface DebatesViewProps {
 
 export const DebatesView: React.FC<DebatesViewProps> = ({
   debates,
+  communities = [],
   currentUser,
   onSelectDebate,
   onVoteDebate,
   onOpenCreate,
   onOpenShare,
 }) => {
-  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [selectedTribeId, setSelectedTribeId] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'RESOLVED'>('ALL');
-
-  // Dynamically aggregate unique categories present across debates
-  const dynamicCategories = Array.from(
-    new Set([
-      'All',
-      'Technology',
-      'Artificial Intelligence',
-      'Culture',
-      'Workplace',
-      'Philosophy',
-      'Finance',
-      ...debates.map((d) => d.category).filter(Boolean),
-    ])
-  );
 
   const filtered = debates.filter((d) => {
     if (!d) return false;
-    const cat = d.category || '';
-    const matchCat =
-      categoryFilter === 'All' ||
-      cat.toLowerCase().includes(categoryFilter.toLowerCase()) ||
-      categoryFilter.toLowerCase().includes(cat.toLowerCase());
+    const matchTribe =
+      selectedTribeId === 'ALL' ||
+      d.communityId === selectedTribeId ||
+      d.communityName?.toLowerCase() === selectedTribeId.toLowerCase() ||
+      d.category?.toLowerCase() === selectedTribeId.toLowerCase();
     const matchStatus = statusFilter === 'ALL' || d.status === statusFilter;
-    return matchCat && matchStatus;
+    return matchTribe && matchStatus;
   });
 
   return (
@@ -75,20 +63,31 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
         </button>
       </div>
 
-      {/* Category Pills & Filters */}
+      {/* Tribe Pills & Status Filters */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-neutral-800 pb-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
-          {dynamicCategories.map((cat) => (
+        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1">
+          <button
+            onClick={() => setSelectedTribeId('ALL')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              selectedTribeId === 'ALL'
+                ? 'bg-amber-500 text-black font-bold shadow-sm'
+                : 'text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800'
+            }`}
+          >
+            All Tribes
+          </button>
+          {communities.map((comm) => (
             <button
-              key={cat}
-              onClick={() => setCategoryFilter(cat)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                categoryFilter === cat
-                  ? 'bg-neutral-900 text-white border border-neutral-700'
-                  : 'text-neutral-500 hover:text-white'
+              key={comm.id}
+              onClick={() => setSelectedTribeId(comm.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
+                selectedTribeId === comm.id
+                  ? 'bg-amber-500 text-black border-amber-500 font-bold shadow-sm'
+                  : 'text-neutral-300 hover:text-white bg-neutral-900/80 border-neutral-800 hover:border-neutral-700'
               }`}
             >
-              {cat}
+              <span>{comm.icon}</span>
+              <span>{comm.name}</span>
             </button>
           ))}
         </div>

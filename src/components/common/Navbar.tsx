@@ -311,16 +311,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Action Controls & Gamification Badges */}
         <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Daily Streak Trigger */}
-          <button
-            id="streak-checkin-btn"
-            onClick={handleStreakClick}
-            title="Daily Streak Check-in"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 transition-colors text-xs font-semibold"
+          {/* Active Daily Streak Indicator Badge */}
+          <div
+            id="streak-status-badge"
+            title={`Active Daily Streak: ${user.streakDays} Day${user.streakDays > 1 ? 's' : ''} (Automatically claimed daily on login)`}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold cursor-default"
           >
             <Zap className="w-4 h-4 fill-amber-400 text-amber-400 animate-pulse" />
-            <span>{user.streakDays}d Streak</span>
-          </button>
+            <span className="font-mono">{user.streakDays}d Streak 🔥</span>
+          </div>
 
           {/* Level & FP Indicator */}
           <div

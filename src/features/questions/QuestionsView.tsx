@@ -1,33 +1,39 @@
 import React, { useState } from 'react';
-import { Question, User } from '../../types';
+import { Question, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { HelpCircle, Plus, Share2 } from 'lucide-react';
 
 interface QuestionsViewProps {
   questions: Question[];
+  communities?: Community[];
   dailyQuestion?: Question;
   currentUser: User;
-  onVoteQuestion: (questionId: string, vote: 'YES' | 'NO') => void;
+  onVoteQuestion: (questionId: string, vote: 'YES' | 'NO' | string) => void;
   onOpenCreate: () => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
 }
 
 export const QuestionsView: React.FC<QuestionsViewProps> = ({
   questions,
+  communities = [],
   dailyQuestion,
   currentUser,
   onVoteQuestion,
   onOpenCreate,
   onOpenShare,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedTribeId, setSelectedTribeId] = useState('ALL');
 
-  const categories = ['All', 'Technology', 'Workplace', 'Philosophy', 'Lifestyle'];
-
-  const filtered = questions.filter(
-    (q) => selectedCategory === 'All' || q.category.toLowerCase().includes(selectedCategory.toLowerCase())
-  );
+  const filtered = questions.filter((q) => {
+    if (!q) return false;
+    return (
+      selectedTribeId === 'ALL' ||
+      q.communityId === selectedTribeId ||
+      q.communityName?.toLowerCase() === selectedTribeId.toLowerCase() ||
+      q.category?.toLowerCase() === selectedTribeId.toLowerCase()
+    );
+  });
 
   return (
     <div className="flex flex-col gap-6 pb-16">
@@ -43,7 +49,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
             Instant Sentiment Polls
           </h1>
           <p className="text-xs text-neutral-400 mt-1 max-w-xl">
-            Binary YES / NO quick questions. Vote instantly to see how the global consensus tilts.
+            Multi-option consensus polls. Vote instantly to see how the global tribe consensus tilts.
           </p>
         </div>
 
@@ -55,19 +61,30 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
         </button>
       </div>
 
-      {/* Categories Filter */}
+      {/* Tribe Filter Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-neutral-800">
-        {categories.map((cat) => (
+        <button
+          onClick={() => setSelectedTribeId('ALL')}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+            selectedTribeId === 'ALL'
+              ? 'bg-amber-500 text-black font-bold shadow-sm'
+              : 'text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800'
+          }`}
+        >
+          All Tribes
+        </button>
+        {communities.map((comm) => (
           <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-              selectedCategory === cat
-                ? 'bg-neutral-900 text-white border border-neutral-700'
-                : 'text-neutral-500 hover:text-white'
+            key={comm.id}
+            onClick={() => setSelectedTribeId(comm.id)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
+              selectedTribeId === comm.id
+                ? 'bg-amber-500 text-black border-amber-500 font-bold shadow-sm'
+                : 'text-neutral-300 hover:text-white bg-neutral-900/80 border-neutral-800 hover:border-neutral-700'
             }`}
           >
-            {cat}
+            <span>{comm.icon}</span>
+            <span>{comm.name}</span>
           </button>
         ))}
       </div>

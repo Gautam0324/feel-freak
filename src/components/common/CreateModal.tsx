@@ -113,7 +113,14 @@ const TABS: TabConfig[] = [
   },
 ];
 
-const PRESET_TOPICS = ['Technology', 'AI & Agents', 'Crypto & Web3', 'Philosophy', 'Culture', 'Startups', 'Workplace'];
+const PRESET_TOPICS = [
+  'Technology',     // AI Freaks
+  'Business',       // Startup Freaks
+  'Finance',        // Money Freaks
+  'Entertainment',  // Gaming Freaks
+  'Lifestyle',      // Travel Freaks
+  'Life',           // Relationship Freaks
+];
 
 export const CreateModal: React.FC<CreateModalProps> = ({
   communities,
