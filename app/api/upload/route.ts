@@ -5,6 +5,10 @@ import path from 'path';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const ALLOWED_UPLOAD_TYPES = new Set(['avatar', 'post', 'general']);
+const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp']);
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+
 export async function POST(request: NextRequest) {
   try {
     const formData: any = await request.formData();
@@ -14,6 +18,20 @@ export async function POST(request: NextRequest) {
     if (!file) {
       return NextResponse.json(
         { success: false, error: { message: 'No file provided' } },
+        { status: 400 }
+      );
+    }
+
+    if (!ALLOWED_UPLOAD_TYPES.has(type)) {
+      return NextResponse.json(
+        { success: false, error: { message: 'Invalid upload type' } },
+        { status: 400 }
+      );
+    }
+
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { success: false, error: { message: 'Unsupported file type' } },
         { status: 400 }
       );
     }
@@ -36,6 +54,13 @@ export async function POST(request: NextRequest) {
     // Generate safe unique filename
     const originalExt = path.extname(file.name) || '.jpg';
     const cleanExt = originalExt.toLowerCase().replace(/[^a-z0-9.]/g, '');
+    if (!ALLOWED_EXTENSIONS.has(cleanExt)) {
+      return NextResponse.json(
+        { success: false, error: { message: 'Unsupported file extension' } },
+        { status: 400 }
+      );
+    }
+
     const filename = `${type}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}${cleanExt}`;
     const filePath = path.join(uploadDir, filename);
 

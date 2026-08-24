@@ -158,28 +158,13 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
           {debate.description}
         </p>
 
-        {/* Live Vote Meter */}
-        <div className="space-y-1 pt-2">
-          <div className="flex justify-between text-xs font-mono font-bold">
-            <span className="text-amber-400">{debate.sideA}: {pctA}% ({debate.votesA.toLocaleString()})</span>
-            <span className="text-neutral-400">{debate.sideB}: {pctB}% ({debate.votesB.toLocaleString()})</span>
-          </div>
-          <div className="h-2.5 rounded-full bg-neutral-950 flex overflow-hidden border border-neutral-800">
-            <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctA}%` }} />
-            <div className="h-full bg-neutral-700 transition-all duration-500" style={{ width: `${pctB}%` }} />
-          </div>
-        </div>
-
-        {/* Voting Action Buttons */}
-        {debate.authorId === currentUser?.id || debate.authorUsername === currentUser?.username ? (
-          <div className="py-3 px-4 rounded-xl text-center text-xs font-mono text-neutral-400 bg-neutral-950 border border-neutral-800">
-            ✍️ You are the creator of this debate. As the creator, you cannot vote or take sides on your own topic.
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <button
+        {/* MCQ Style Stance Options & Live Voting Arena */}
+        <div className="space-y-3 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* OPTION A */}
+            <div
               onClick={async () => {
-                if (debate.userVote === 'A') return;
+                if (isAuthor || debate.userVote === 'A') return;
                 const prevVote = debate.userVote;
                 setData(prev => {
                   if (!prev) return prev;
@@ -202,17 +187,59 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                   console.error(e);
                 }
               }}
-              className={`py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
-                debate.userVote === 'A'
-                  ? 'bg-amber-500 text-black'
-                  : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+              className={`p-4 rounded-2xl border transition-all flex flex-col justify-between relative group ${
+                !isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-md' : 'cursor-default'
               }`}
+              style={{
+                backgroundColor: debate.userVote === 'A' ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-surface-secondary)',
+                borderColor: debate.userVote === 'A' ? '#f59e0b' : 'var(--color-border)',
+              }}
             >
-              Vote {debate.sideA}
-            </button>
-            <button
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <span className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs font-mono border ${
+                    debate.userVote === 'A'
+                      ? 'bg-amber-500 text-black border-amber-500'
+                      : 'border-amber-500/30 text-amber-500 bg-amber-500/10'
+                  }`}>
+                    A
+                  </span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider font-mono text-amber-500">
+                    Option A
+                  </span>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20">
+                  {debate.votesA.toLocaleString()} votes ({pctA}%)
+                </span>
+              </div>
+
+              <p className="text-sm font-semibold leading-relaxed mb-4" style={{ color: 'var(--color-text-primary)' }}>
+                {debate.sideA}
+              </p>
+
+              {!isAuthor && (
+                <button
+                  type="button"
+                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
+                    debate.userVote === 'A'
+                      ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
+                      : 'border text-neutral-300 hover:border-amber-500 hover:text-amber-500'
+                  }`}
+                  style={debate.userVote !== 'A' ? {
+                    backgroundColor: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-text-primary)',
+                  } : {}}
+                >
+                  {debate.userVote === 'A' ? '✓ Voted Option A' : 'Vote Option A'}
+                </button>
+              )}
+            </div>
+
+            {/* OPTION B */}
+            <div
               onClick={async () => {
-                if (debate.userVote === 'B') return;
+                if (isAuthor || debate.userVote === 'B') return;
                 const prevVote = debate.userVote;
                 setData(prev => {
                   if (!prev) return prev;
@@ -235,16 +262,74 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                   console.error(e);
                 }
               }}
-              className={`py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
-                debate.userVote === 'B'
-                  ? 'bg-amber-500 text-black'
-                  : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+              className={`p-4 rounded-2xl border transition-all flex flex-col justify-between relative group ${
+                !isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-md' : 'cursor-default'
               }`}
+              style={{
+                backgroundColor: debate.userVote === 'B' ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-surface-secondary)',
+                borderColor: debate.userVote === 'B' ? '#f59e0b' : 'var(--color-border)',
+              }}
             >
-              Vote {debate.sideB}
-            </button>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <span className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs font-mono border ${
+                    debate.userVote === 'B'
+                      ? 'bg-amber-500 text-black border-amber-500'
+                      : 'border-neutral-500/30 text-neutral-400 bg-neutral-500/10'
+                  }`}>
+                    B
+                  </span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--color-text-secondary)' }}>
+                    Option B
+                  </span>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold" style={{
+                  backgroundColor: 'var(--color-surface)',
+                  borderColor: 'var(--color-border)',
+                  color: 'var(--color-text-muted)',
+                }}>
+                  {debate.votesB.toLocaleString()} votes ({pctB}%)
+                </span>
+              </div>
+
+              <p className="text-sm font-semibold leading-relaxed mb-4" style={{ color: 'var(--color-text-primary)' }}>
+                {debate.sideB}
+              </p>
+
+              {!isAuthor && (
+                <button
+                  type="button"
+                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
+                    debate.userVote === 'B'
+                      ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
+                      : 'border text-neutral-300 hover:border-amber-500 hover:text-amber-500'
+                  }`}
+                  style={debate.userVote !== 'B' ? {
+                    backgroundColor: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-text-primary)',
+                  } : {}}
+                >
+                  {debate.userVote === 'B' ? '✓ Voted Option B' : 'Vote Option B'}
+                </button>
+              )}
+            </div>
           </div>
-        )}
+
+          {/* Duel Progress Bar */}
+          <div className="space-y-1 pt-1">
+            <div className="h-2.5 rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+              <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctA}%` }} />
+              <div className="h-full bg-neutral-600 transition-all duration-500" style={{ width: `${pctB}%` }} />
+            </div>
+          </div>
+
+          {isAuthor && (
+            <div className="py-2.5 px-4 rounded-xl text-center text-xs font-mono" style={{ backgroundColor: 'var(--color-surface-secondary)', color: 'var(--color-text-muted)' }}>
+              ✍️ You are the creator of this debate. Community voting and argument threads are live.
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Freak Verdict Card if resolved */}

@@ -6,7 +6,10 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -22,7 +25,7 @@
     "mime-types": "^3.0.2",
     "motion": "^12.23.24",
     "mysql2": "^3.23.3",
-    "next": "^15.3.3",
+    "next": "^16.3.2",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "three": "^0.185.1"
@@ -36,7 +39,11 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.3.2",
     "postcss": "^8.5.0",
+    "prettier": "^3.9.6",
+    "puppeteer": "^25.8.0",
     "tailwindcss": "^4.1.14",
     "typescript": "~5.8.2"
   }

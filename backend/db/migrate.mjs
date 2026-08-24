@@ -2,6 +2,14 @@ import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 dotenv.config();
 
+function requireEnv(name) {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value;
+}
+
 const schemaQueries = [
   // 1. Users table
   `CREATE TABLE IF NOT EXISTS users (
@@ -308,10 +316,10 @@ const schemaQueries = [
 async function migrate() {
   console.log('Connecting to database...');
   const connection = await mysql.createConnection({
-    host: process.env.DB_HOST || '217.217.250.211',
-    user: process.env.DB_USER || 'adminfeelfreak',
-    password: process.env.DB_PASSWORD || 'dq6w7rZjjvR7agtVDstG',
-    database: process.env.DB_NAME || 'dbfeelfreak',
+    host: requireEnv('DB_HOST'),
+    user: requireEnv('DB_USER'),
+    password: requireEnv('DB_PASSWORD'),
+    database: requireEnv('DB_NAME'),
     port: Number(process.env.DB_PORT) || 3306,
     connectTimeout: 10000,
   });

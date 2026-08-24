@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeelFreak — Complete User Journey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --amber: #f59e0b;
+      --amber2: #fbbf24;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --pink: #ec4899;
+      --bg: #080b14;
+      --card: #0f1320;
+      --border: rgba(255, 255, 255, 0.07);
+      --text: #f1f5f9;
+      --muted: #64748b;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4rem 2rem 6rem;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% -10%, rgba(245, 158, 11, 0.18) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 50% at 20% 80%, rgba(139, 92, 246, 0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 80% 90%, rgba(6, 182, 212, 0.10) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      background: rgba(245, 158, 11, .12);
+      border: 1px solid rgba(245, 158, 11, .35);
+      border-radius: 99px;
+      padding: .35rem 1rem;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--amber2);
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-badge span {
+      font-size: 1rem;
+    }
+
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2.8rem, 6vw, 5.5rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -.02em;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--amber) 0%, var(--red) 50%, var(--purple) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      max-width: 560px;
+      color: var(--muted);
+      font-size: 1.125rem;
+      line-height: 1.7;
+      margin-bottom: 2.5rem;
+    }
+
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      font-size: .85rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .hero-meta strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .hero-scroll {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .5rem;
+      font-size: .72rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      animation: bounce 2s ease-in-out infinite;
+    }
+
+    .hero-scroll svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    @keyframes bounce {
+
+      0%,
+      100% {
+        transform: translateX(-50%) translateY(0);
+      }
+
+      50% {
+        transform: translateX(-50%) translateY(8px);
+      }
+    }
+
+    /* ─── TIMELINE STRIP ─── */
+    .timeline {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 3rem 2rem;
+      margin-bottom: 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .timeline-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      position: relative;
+    }
+
+    .timeline-inner::before {
+      content: '';
+      position: absolute;
+      top: 18px;
+      left: 5%;
+      right: 5%;
+      height: 2px;
+      background: linear-gradient(to right, transparent, var(--border), transparent);
+    }
+
+    .tl-step {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .5rem;
+      cursor: pointer;
+      transition: transform .2s ease;
+      text-decoration: none;
+    }
+
+    .tl-step:hover {
+      transform: translateY(-4px);
+    }
+
+    .tl-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .78rem;
+      font-weight: 800;
+      border: 2px solid var(--bg);
+      position: relative;
+      z-index: 1;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .tl-step:hover .tl-dot {
+      transform: scale(1.2);
+      box-shadow: 0 0 16px rgba(255, 255, 255, .15);
+    }
+
+    .tl-label {
+      font-size: .58rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* ─── JOURNEY STEPS ─── */
+    .journey {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 4rem 2rem 8rem;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 5rem;
+      text-align: center;
+      justify-content: center;
+    }
+
+    .section-label::before,
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .section-label span {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+      margin-bottom: 8rem;
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity .7s ease, transform .7s ease;
+    }
+
+    .step.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .step:nth-child(even) .step-info {
+      order: 2;
+    }
+
+    .step:nth-child(even) .step-screen {
+      order: 1;
+    }
+
+    /* info panel */
+    .step-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .step-number {
+      display: inline-flex;
+      align-items: center;
+      gap: .6rem;
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .step-number .num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .75rem;
+      font-weight: 800;
+    }
+
+    .step-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.1rem;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -.02em;
+    }
+
+    .step-desc {
+      color: var(--muted);
+      font-size: .97rem;
+      line-height: 1.75;
+    }
+
+    .step-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin-top: .25rem;
+    }
+
+    .tag {
+      padding: .3rem .75rem;
+      border-radius: 99px;
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .05em;
+    }
+
+    /* screenshot */
+    .step-screen {
+      position: relative;
+    }
+
+    .screen-wrapper {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px var(--border),
+        0 30px 80px rgba(0, 0, 0, .6),
+        0 0 60px rgba(0, 0, 0, .3);
+      transition: transform .4s ease, box-shadow .4s ease;
+    }
+
+    .screen-wrapper:hover {
+      transform: scale(1.015) translateY(-4px);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, .12),
+        0 40px 100px rgba(0, 0, 0, .7),
+        0 0 80px rgba(245, 158, 11, .08);
+    }
+
+    .screen-wrapper img {
+      width: 100%;
+      display: block;
+      border-radius: 16px;
+    }
+
+    .screen-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .4s ease;
+    }
+
+    .screen-wrapper:hover .screen-glow {
+      opacity: 1;
+    }
+
+    .screen-num {
+      position: absolute;
+      top: -14px;
+      right: -14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .8rem;
+      font-weight: 800;
+      border: 2px solid var(--bg);
+      z-index: 2;
+    }
+
+    /* connector */
+    .connector {
+      width: 2px;
+      height: 60px;
+      margin: -3rem auto 0;
+      background: linear-gradient(to bottom, transparent, var(--border), transparent);
+    }
+
+    /* ─── COLOUR THEMES ─── */
+    .theme-amber .num {
+      background: rgba(245, 158, 11, .2);
+      color: var(--amber2);
+    }
+
+    .theme-amber .screen-glow {
+      box-shadow: inset 0 0 40px rgba(245, 158, 11, .1);
+    }
+
+    .theme-amber .screen-num {
+      background: var(--amber);
+      color: #000;
+    }
+
+    .theme-amber .tag {
+      background: rgba(245, 158, 11, .12);
+      color: var(--amber2);
+      border: 1px solid rgba(245, 158, 11, .25);
+    }
+
+    .theme-red .num {
+      background: rgba(239, 68, 68, .2);
+      color: #f87171;
+    }
+
+    .theme-red .screen-glow {
+      box-shadow: inset 0 0 40px rgba(239, 68, 68, .1);
+    }
+
+    .theme-red .screen-num {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .theme-red .tag {
+      background: rgba(239, 68, 68, .12);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, .25);
+    }
+
+    .theme-purple .num {
+      background: rgba(139, 92, 246, .2);
+      color: #a78bfa;
+    }
+
+    .theme-purple .screen-glow {
+      box-shadow: inset 0 0 40px rgba(139, 92, 246, .1);
+    }
+
+    .theme-purple .screen-num {
+      background: var(--purple);
+      color: #fff;
+    }
+
+    .theme-purple .tag {
+      background: rgba(139, 92, 246, .12);
+      color: #a78bfa;
+      border: 1px solid rgba(139, 92, 246, .25);
+    }
+
+    .theme-cyan .num {
+      background: rgba(6, 182, 212, .2);
+      color: #22d3ee;
+    }
+
+    .theme-cyan .screen-glow {
+      box-shadow: inset 0 0 40px rgba(6, 182, 212, .1);
+    }
+
+    .theme-cyan .screen-num {
+      background: var(--cyan);
+      color: #000;
+    }
+
+    .theme-cyan .tag {
+      background: rgba(6, 182, 212, .12);
+      color: #22d3ee;
+      border: 1px solid rgba(6, 182, 212, .25);
+    }
+
+    .theme-green .num {
+      background: rgba(16, 185, 129, .2);
+      color: #34d399;
+    }
+
+    .theme-green .screen-glow {
+      box-shadow: inset 0 0 40px rgba(16, 185, 129, .1);
+    }
+
+    .theme-green .screen-num {
+      background: var(--green);
+      color: #000;
+    }
+
+    .theme-green .tag {
+      background: rgba(16, 185, 129, .12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, .25);
+    }
+
+    .theme-pink .num {
+      background: rgba(236, 72, 153, .2);
+      color: #f472b6;
+    }
+
+    .theme-pink .screen-glow {
+      box-shadow: inset 0 0 40px rgba(236, 72, 153, .1);
+    }
+
+    .theme-pink .screen-num {
+      background: var(--pink);
+      color: #fff;
+    }
+
+    .theme-pink .tag {
+      background: rgba(236, 72, 153, .12);
+      color: #f472b6;
+      border: 1px solid rgba(236, 72, 153, .25);
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      text-align: center;
+      padding: 3rem 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    footer strong {
+      color: var(--amber);
+    }
+
+    /* responsive */
+    @media (max-width: 860px) {
+      .step {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+      }
+
+      .step:nth-child(even) .step-info {
+        order: 0;
+      }
+
+      .step:nth-child(even) .step-screen {
+        order: 0;
+      }
+
+      .timeline {
+        position: relative;
+      }
+
+      .timeline-inner {
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      .timeline-inner::before {
+        display: none;
+      }
+
+      .tl-step {
+        flex: 0 0 calc(20% - .8rem);
+      }
+    }
+
+    @media (max-width: 540px) {
+      .hero h1 {
+        font-size: 2.4rem;
+      }
+
+      .tl-step {
+        flex: 0 0 calc(33% - .8rem);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════════ HERO ═══════════════ -->
+  <section class="hero">
+    <div class="hero-badge"><span>🔥</span> FeelFreak App · Complete User Journey</div>
+    <h1>Every Step of the<br /><em>FeelFreak Experience</em></h1>
+    <p>A visual walkthrough of the complete user journey — from sign-up to hot takes, debates, 1v1 battles, predictions,
+      and everything in between.</p>
+    <div class="hero-meta">
+      <div><strong>15</strong> Screens Documented</div>
+      <div>·</div>
+      <div><strong>End-to-End</strong> Flow</div>
+      <div>·</div>
+      <div>Captured <strong>Aug 24, 2026</strong></div>
+    </div>
+    <div class="hero-scroll">
+      <span>Scroll</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M7 10l5 5 5-5" />
+      </svg>
+    </div>
+  </section>
+
+  <!-- ═══════════════ STICKY TIMELINE ═══════════════ -->
+  <nav class="timeline">
+    <div class="timeline-inner">
+      <a class="tl-step" href="#step1">
+        <div class="tl-dot" style="background:#f59e0b;color:#000">1</div>
+        <div class="tl-label">Login</div>
+      </a>
+      <a class="tl-step" href="#step2">
+        <div class="tl-dot" style="background:#8b5cf6;color:#fff">2</div>
+        <div class="tl-label">Sign Up</div>
+      </a>
+      <a class="tl-step" href="#step3">
+        <div class="tl-dot" style="background:#06b6d4;color:#000">3</div>
+        <div class="tl-label">User Panel</div>
+      </a>
+      <a class="tl-step" href="#step4">
+        <div class="tl-dot" style="background:#ef4444;color:#fff">4</div>
+        <div class="tl-label">Hot Take</div>
+      </a>
+      <a class="tl-step" href="#step5">
+        <div class="tl-dot" style="background:#f59e0b;color:#000">5</div>
+        <div class="tl-label">HT Panel</div>
+      </a>
+      <a class="tl-step" href="#step6">
+        <div class="tl-dot" style="background:#10b981;color:#000">6</div>
+        <div class="tl-label">Debate</div>
+      </a>
+      <a class="tl-step" href="#step7">
+        <div class="tl-dot" style="background:#8b5cf6;color:#fff">7</div>
+        <div class="tl-label">Debate DB</div>
+      </a>
+      <a class="tl-step" href="#step8">
+        <div class="tl-dot" style="background:#ec4899;color:#fff">8</div>
+        <div class="tl-label">Create</div>
+      </a>
+      <a class="tl-step" href="#step9">
+        <div class="tl-dot" style="background:#06b6d4;color:#000">9</div>
+        <div class="tl-label">Q&amp;A</div>
+      </a>
+      <a class="tl-step" href="#step10">
+        <div class="tl-dot" style="background:#ef4444;color:#fff">10</div>
+        <div class="tl-label">Poll</div>
+      </a>
+      <a class="tl-step" href="#step11">
+        <div class="tl-dot" style="background:#f59e0b;color:#000">11</div>
+        <div class="tl-label">1v1 Battle</div>
+      </a>
+      <a class="tl-step" href="#step12">
+        <div class="tl-dot" style="background:#10b981;color:#000">12</div>
+        <div class="tl-label">Leaderboard</div>
+      </a>
+      <a class="tl-step" href="#step13">
+        <div class="tl-dot" style="background:#8b5cf6;color:#fff">13</div>
+        <div class="tl-label">Profile</div>
+      </a>
+      <a class="tl-step" href="#step14">
+        <div class="tl-dot" style="background:#ec4899;color:#fff">14</div>
+        <div class="tl-label">Tribes</div>
+      </a>
+      <a class="tl-step" href="#step15">
+        <div class="tl-dot" style="background:#06b6d4;color:#000">15</div>
+        <div class="tl-label">Coupon</div>
+      </a>
+    </div>
+  </nav>
+
+  <!-- ═══════════════ JOURNEY STEPS ═══════════════ -->
+  <section class="journey">
+    <div class="section-label"><span>Complete User Journey — 15 Steps</span></div>
+
+    <!-- STEP 1 – Login -->
+    <div class="step theme-amber" id="step1">
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">1</div> Step One
+        </div>
+        <h2 class="step-title">Sign In to<br />FeelFreak 🔐</h2>
+        <p class="step-desc">
+          Users start their journey on the Login page — enter credentials, authenticate, and step into the platform. A
+          clean, focused auth screen sets the tone for the high-conviction community within.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Authentication</span>
+          <span class="tag">Secure Login</span>
+          <span class="tag">JWT Session</span>
+        </div>
+      </div>
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">1</div>
+          <img src="login.png" alt="Login Page" loading="lazy" />
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 2 – Sign Up -->
+    <div class="step theme-purple" id="step2">
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">2</div>
+          <img src="sign-up.png" alt="Sign Up Page" loading="lazy" />
+        </div>
+      </div>
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">2</div> Step Two
+        </div>
+        <h2 class="step-title">Create Your<br />Freak Account 🆕</h2>
+        <p class="step-desc">
+          New users register with a unique handle and become part of the community. Your Freak identity starts here —
+          the username, avatar, and reputation you'll build across every debate, hot take, and battle.
+        </p>
+        <div class="step-tags">
+          <span class="tag">New Account</span>
+          <span class="tag">Username</span>
+          <span class="tag">Freak Identity</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 3 – User Panel -->
+    <div class="step theme-cyan" id="step3">
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">3</div> Step Three
+        </div>
+        <h2 class="step-title">Welcome to<br />Your Panel 🏠</h2>
+        <p class="step-desc">
+          The main user panel is your command center — a 3-column layout with a sticky sidebar for navigation, the main
+          feed in the center, and your stats on the right. Everything flows from here.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Dashboard</span>
+          <span class="tag">Sticky Sidebar</span>
+          <span class="tag">FP Stats</span>
+          <span class="tag">Live Feed</span>
+        </div>
+      </div>
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">3</div>
+          <img src="user-panel.png" alt="User Panel / Dashboard" loading="lazy" />
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 4 – Hot Take -->
+    <div class="step theme-red" id="step4">
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">4</div>
+          <img src="hot-take.png" alt="Hot Takes Feed" loading="lazy" />
+        </div>
+      </div>
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">4</div> Step Four
+        </div>
+        <h2 class="step-title">Drop a<br />Hot Take 🌶️</h2>
+        <p class="step-desc">
+          Hot Takes are bold, spicy opinions that the community reacts to with Agree or Disagree. A dual-bar consensus
+          meter shows the live split. Reactions earn Freak Points — but you can't react to your own posts.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Agree / Disagree</span>
+          <span class="tag">Consensus Bar</span>
+          <span class="tag">+FP on Reactions</span>
+          <span class="tag">Comments</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 5 – Hot Take Panel -->
+    <div class="step theme-amber" id="step5">
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">5</div> Step Five
+        </div>
+        <h2 class="step-title">Hot Take<br />Detail View 🔥</h2>
+        <p class="step-desc">
+          Dive into a specific Hot Take — see all reactions, comment threads, and the full agree/disagree breakdown.
+          Community members debate their views through nested comment chains.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Full Reactions</span>
+          <span class="tag">Comment Thread</span>
+          <span class="tag">Conviction Score</span>
+        </div>
+      </div>
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">5</div>
+          <img src="hot-take-panel.png" alt="Hot Take Detail Panel" loading="lazy" />
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 6 – Debate -->
+    <div class="step theme-green" id="step6">
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">6</div>
+          <img src="debate.png" alt="Debates Feed" loading="lazy" />
+        </div>
+      </div>
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">6</div> Step Six
+        </div>
+        <h2 class="step-title">Join the<br />Debate Arena ⚔️</h2>
+        <p class="step-desc">
+          Debates are MCQ-style duels — Option A vs Option B. Each option shows its vote count and percentage. A live
+          split bar shows real-time conviction. The debate creator cannot vote in their own debate.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Option A vs B</span>
+          <span class="tag">Vote Count</span>
+          <span class="tag">Live Split Bar</span>
+          <span class="tag">Arguments</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 7 – Debate Dashboard -->
+    <div class="step theme-purple" id="step7">
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">7</div> Step Seven
+        </div>
+        <h2 class="step-title">Debate<br />Dashboard 📊</h2>
+        <p class="step-desc">
+          The debate dashboard shows all active and resolved debates, filterable by community, status, and recency.
+          Start a new debate or jump into an existing one — track your wins and losses over time.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Active Debates</span>
+          <span class="tag">Resolved</span>
+          <span class="tag">Filter by Topic</span>
+          <span class="tag">Create Debate</span>
+        </div>
+      </div>
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">7</div>
+          <img src="debate-dashboard.png" alt="Debate Dashboard" loading="lazy" />
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 8 – Create Post -->
+    <div class="step theme-pink" id="step8">
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">8</div>
+          <img src="opendiscussion.png" alt="Create Post" loading="lazy" />
+        </div>
+      </div>
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">8</div> Step Eight
+        </div>
+        <h2 class="step-title">Create &amp; Share<br />Your Opinion ✍️</h2>
+        <p class="step-desc">
+          From the compose panel, users can create Hot Takes, start Debates, post Predictions, or open Q&amp;A threads.
+          Choose your community, write your stance, and hit publish — your opinion is now live.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Hot Take</span>
+          <span class="tag">Start Debate</span>
+          <span class="tag">Predictions</span>
+          <span class="tag">Q&amp;A</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 9 – Q&A -->
+    <div class="step theme-cyan" id="step9">
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">9</div> Step Nine
+        </div>
+        <h2 class="step-title">Q&amp;A<br />Threads ❓</h2>
+        <p class="step-desc">
+          Ask the community anything. Q&amp;A threads let users post questions and collect answers — upvoted responses
+          float to the top. A great way to crowdsource wisdom from the most opinionated people on the internet.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Ask Questions</span>
+          <span class="tag">Community Answers</span>
+          <span class="tag">Upvotes</span>
+          <span class="tag">+FP for Answers</span>
+        </div>
+      </div>
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">9</div>
+          <img src="Qna.png" alt="Q&A Threads" loading="lazy" />
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 10 – Poll -->
+    <div class="step theme-red" id="step10">
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">10</div>
+          <img src="POLL.png" alt="Polls" loading="lazy" />
+        </div>
+      </div>
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">10</div> Step Ten
+        </div>
+        <h2 class="step-title">Community<br />Polls 📊</h2>
+        <p class="step-desc">
+          Polls give the community a fast and fun way to weigh in. Create a multi-option vote on any topic and watch
+          results update in real time. Poll results feed into FP scoring for predictive accuracy.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Multi-Option Vote</span>
+          <span class="tag">Real-time Results</span>
+          <span class="tag">Accuracy FP</span>
+          <span class="tag">Community Voice</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 11 – 1v1 Battle -->
+    <div class="step theme-amber" id="step11">
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">11</div> Step Eleven
+        </div>
+        <h2 class="step-title">1v1 Battle<br />Arena 🥊</h2>
+        <p class="step-desc">
+          Challenge another user to a head-to-head opinion duel. Up to 5 rounds of polls — each round the community
+          votes on whose argument is stronger. The Freak with the most wins is crowned Battle Champion.
+        </p>
+        <div class="step-tags">
+          <span class="tag">5 Poll Rounds</span>
+          <span class="tag">Head-to-Head</span>
+          <span class="tag">Community Votes</span>
+          <span class="tag">Champion Badge</span>
+        </div>
+      </div>
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">11</div>
+          <img src="1v1-battel.png" alt="1v1 Battle Arena" loading="lazy" />
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 12 – Leaderboard -->
+    <div class="step theme-green" id="step12">
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">12</div>
+          <img src="leaderboard.png" alt="Leaderboard" loading="lazy" />
+        </div>
+      </div>
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">12</div> Step Twelve
+        </div>
+        <h2 class="step-title">Climb the<br />Leaderboard 🏆</h2>
+        <p class="step-desc">
+          Every interaction earns Freak Points. The leaderboard ranks all users by total FP — globally, weekly, monthly,
+          or by category (Debate, Prediction, Captain). See where you stand against the top Freaks.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Global FP Rank</span>
+          <span class="tag">Weekly Leaders</span>
+          <span class="tag">Debate Kings</span>
+          <span class="tag">Rising Stars</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 13 – Profile -->
+    <div class="step theme-purple" id="step13">
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">13</div> Step Thirteen
+        </div>
+        <h2 class="step-title">Your Freak<br />Profile Dossier 🎖️</h2>
+        <p class="step-desc">
+          Your profile is your Freak identity — badges earned, FP total, streak days, posts, debate wins, and reputation
+          score. A full activity log lets others see your journey. Works in both light and dark mode.
+        </p>
+        <div class="step-tags">
+          <span class="tag">FP Total</span>
+          <span class="tag">Badges</span>
+          <span class="tag">Streak Days</span>
+          <span class="tag">Reputation Score</span>
+        </div>
+      </div>
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">13</div>
+          <img src="profile.png" alt="User Profile" loading="lazy" />
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 14 – Tribes -->
+    <div class="step theme-pink" id="step14">
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">14</div>
+          <img src="tribes.png" alt="Tribes / Communities" loading="lazy" />
+        </div>
+      </div>
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">14</div> Step Fourteen
+        </div>
+        <h2 class="step-title">Find Your<br />Tribe 🌐</h2>
+        <p class="step-desc">
+          Discover and join Tribes (communities) built around topics you care about — sports, finance, pop culture,
+          tech, and more. Each Tribe has its own feed, leaderboard, and Captain role with bonus FP.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Topic Communities</span>
+          <span class="tag">Join &amp; Follow</span>
+          <span class="tag">Tribe Feed</span>
+          <span class="tag">Captain Role</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- STEP 15 – Redeem Coupon -->
+    <div class="step theme-cyan" id="step15">
+      <div class="step-info">
+        <div class="step-number">
+          <div class="num">15</div> Step Fifteen
+        </div>
+        <h2 class="step-title">Redeem Your<br />Rewards 🎁</h2>
+        <p class="step-desc">
+          Freak Points aren't just for ranking — they're redeemable for real rewards. The coupon redemption panel lets
+          users convert their earned FP into discount codes, exclusive badges, and partner perks.
+        </p>
+        <div class="step-tags">
+          <span class="tag">Redeem FP</span>
+          <span class="tag">Coupon Codes</span>
+          <span class="tag">Exclusive Rewards</span>
+          <span class="tag">Partner Perks</span>
+        </div>
+      </div>
+      <div class="step-screen">
+        <div class="screen-wrapper">
+          <div class="screen-glow"></div>
+          <div class="screen-num">15</div>
+          <img src="redeem-coupon.png" alt="Redeem Coupon" loading="lazy" />
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ═══════════════ FOOTER ═══════════════ -->
+  <footer>
+    <p>Built with 🔥 by <strong>FeelFreak</strong> · User Journey Documentation · August 2026</p>
+    <p style="margin-top:.5rem;font-size:.75rem;opacity:.5;">15 screens · End-to-end user flow · High-conviction debate
+      platform</p>
+  </footer>
+
+  <script>
+    // Smooth scroll for timeline links
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        const target = document.querySelector(a.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+    // Intersection Observer for step reveal animations
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          obs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.step').forEach(s => obs.observe(s));
+
+    // Highlight active timeline step
+    const stepEls = document.querySelectorAll('.step');
+    const tlDots = document.querySelectorAll('.tl-dot');
+    const ioActive = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const idx = Array.from(stepEls).indexOf(e.target);
+          tlDots.forEach((d, i) => {
+            d.style.transform = i === idx ? 'scale(1.25)' : 'scale(1)';
+            d.style.boxShadow = i === idx ? '0 0 12px rgba(255,255,255,.3)' : 'none';
+          });
+        }
+      });
+    }, { threshold: 0.5 });
+    stepEls.forEach(s => ioActive.observe(s));
+  </script>
+
+</body>
+
+</html>

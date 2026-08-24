@@ -51,14 +51,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [selectedPostModal, setSelectedPostModal] = useState<any | null>(null);
+  const [nowMs] = useState(() => Date.now());
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Calculate 3-month (90 days) cooldown
   const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
   const lastChangedMs = user.usernameChangedAt ? new Date(user.usernameChangedAt).getTime() : 0;
-  const isUsernameLocked = lastChangedMs > 0 && (Date.now() - lastChangedMs) < ninetyDaysMs;
+  const isUsernameLocked = lastChangedMs > 0 && nowMs - lastChangedMs < ninetyDaysMs;
   const daysUntilUsernameChange = isUsernameLocked
-    ? Math.ceil((ninetyDaysMs - (Date.now() - lastChangedMs)) / (24 * 60 * 60 * 1000))
+    ? Math.ceil((ninetyDaysMs - (nowMs - lastChangedMs)) / (24 * 60 * 60 * 1000))
     : 0;
 
   // Filter posts authored by this user

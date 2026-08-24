@@ -100,6 +100,33 @@ export const api = {
     authStorage.clearToken();
   },
 
+  async forgotPassword(email: string): Promise<{ token: string; message: string }> {
+    const res = await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error?.message || 'Failed to send reset code');
+    }
+    return json.data;
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<{ message: string }> {
+    const res = await fetch('/api/auth/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, newPassword }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error?.message || 'Failed to reset password');
+    }
+    return json.data;
+  },
+
+
   async getMe(): Promise<{ user: User; missions: DailyMission[]; notifications: Notification[] }> {
     const res = await fetch('/api/auth/me', {
       headers: { ...getAuthHeaders() },

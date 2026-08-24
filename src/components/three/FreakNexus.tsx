@@ -198,7 +198,7 @@ export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false })
     window.addEventListener('resize', onResize);
 
     // 6. Animation Loop
-    let clock = new THREE.Clock();
+    const clock = new THREE.Clock();
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);

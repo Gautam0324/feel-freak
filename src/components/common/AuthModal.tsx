@@ -22,6 +22,8 @@ import {
   Zap,
   Target,
   FileText,
+  KeyRound,
+  RotateCcw,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { User, Community } from '../../types';
@@ -105,8 +107,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onClose,
   availableCommunities,
 }) => {
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode);
   const [registerStep, setRegisterStep] = useState<'CREDENTIALS' | 'TRIBES'>('CREDENTIALS');
+  const [forgotStep, setForgotStep] = useState<'EMAIL' | 'CODE'>('EMAIL');
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [forgotSuccess, setForgotSuccess] = useState(false);
+  const [devCode, setDevCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [successStage, setSuccessStage] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -186,7 +195,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       { opacity: 0, y: 12, scale: 0.98 },
       { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: 'power3.out' }
     );
-  }, [mode, registerStep]);
+  }, [mode, registerStep, forgotStep]);
 
   // Error Shake Animation
   useEffect(() => {
@@ -296,6 +305,61 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } catch (err: any) {
       setError(err.message || 'Registration failed. Please try again.');
       setRegisterStep('CREDENTIALS');
+      setLoading(false);
+    }
+  };
+
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await api.forgotPassword(forgotEmail);
+      setDevCode(res.token || null);
+      setForgotStep('CODE');
+    } catch (err: any) {
+      setError(err.message || 'Failed to send reset code. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!resetCode || resetCode.length !== 6) {
+      setError('Please enter the 6-digit code from your email.');
+      return;
+    }
+    if (!newPassword || newPassword.length < 6) {
+      setError('New password must be at least 6 characters.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await api.resetPassword(resetCode, newPassword);
+      setForgotSuccess(true);
+      if (panelRef.current) {
+        gsap.to(panelRef.current, {
+          boxShadow: '0 0 70px rgba(16,185,129,0.45)',
+          duration: 0.7,
+          ease: 'power3.out',
+        });
+      }
+      // Auto-switch back to login after 2s
+      setTimeout(() => {
+        setMode('login');
+        setForgotStep('EMAIL');
+        setForgotSuccess(false);
+        setDevCode(null);
+        setResetCode('');
+        setNewPassword('');
+        setForgotEmail('');
+        setError(null);
+      }, 2200);
+    } catch (err: any) {
+      setError(err.message || 'Reset failed. Please try again.');
+    } finally {
       setLoading(false);
     }
   };
@@ -514,7 +578,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           <div>
             {/* Mode Switcher Tabs */}
-            {!(mode === 'register' && registerStep === 'TRIBES') && (
+            {!(mode === 'register' && registerStep === 'TRIBES') && mode !== 'forgot' && (
               <div className={`grid grid-cols-2 p-1.5 border rounded-2xl mb-6 ${
                 isLight ? 'bg-slate-100 border-slate-200' : 'bg-neutral-900/90 border-white/[0.06]'
               }`}>
@@ -656,7 +720,193 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </>
                     )}
                   </button>
+
+                  {/* Forgot Password Link */}
+                  <div className="text-center mt-3">
+                    <button
+                      type="button"
+                      onClick={() => { setMode('forgot'); setForgotStep('EMAIL'); setError(null); setDevCode(null); }}
+                      className={`text-[11px] font-mono underline underline-offset-2 transition-colors cursor-pointer ${
+                        isLight ? 'text-slate-400 hover:text-amber-600' : 'text-neutral-500 hover:text-amber-400'
+                      }`}
+                    >
+                      Forgot your password?
+                    </button>
+                  </div>
                 </form>
+              )}
+
+              {/* 1b. FORGOT PASSWORD PANEL */}
+              {mode === 'forgot' && (
+                <div className="space-y-4">
+                  {/* Header */}
+                  <div className="flex items-center gap-3 mb-2">
+                    <button
+                      type="button"
+                      aria-label="Back to sign in"
+                      onClick={() => { setMode('login'); setForgotStep('EMAIL'); setError(null); setDevCode(null); }}
+                      className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                        isLight ? 'text-slate-400 hover:text-slate-700 hover:bg-slate-100' : 'text-neutral-500 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+                    <div>
+                      <h3 className={`text-lg font-bold font-sans ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                        {forgotStep === 'EMAIL' ? 'Reset Your Password 🔑' : 'Enter Reset Code 🔐'}
+                      </h3>
+                      <p className={`text-xs font-mono ${isLight ? 'text-slate-500' : 'text-neutral-400'}`}>
+                        {forgotStep === 'EMAIL'
+                          ? 'Enter your email and we\'ll send a 6-digit code.'
+                          : 'Check your email for the 6-digit reset code.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Success state */}
+                  {forgotSuccess ? (
+                    <div className="flex flex-col items-center gap-3 py-8">
+                      <div className="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
+                        <Check className="w-7 h-7 text-emerald-400" />
+                      </div>
+                      <p className={`text-sm font-bold font-mono ${isLight ? 'text-slate-800' : 'text-white'}`}>Password Reset!</p>
+                      <p className={`text-xs text-center ${isLight ? 'text-slate-500' : 'text-neutral-400'}`}>Redirecting you to sign in...</p>
+                    </div>
+                  ) : forgotStep === 'EMAIL' ? (
+                    /* Step 1: Email */
+                    <form onSubmit={handleForgotSubmit} className="space-y-4">
+                      <div>
+                        <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${
+                          isLight ? 'text-slate-600' : 'text-neutral-400'
+                        }`}>
+                          Registered Email
+                        </label>
+                        <div className="relative group">
+                          <Mail className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
+                            isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
+                          }`} />
+                          <input
+                            type="email"
+                            required
+                            placeholder="you@example.com"
+                            value={forgotEmail}
+                            onChange={(e) => setForgotEmail(e.target.value)}
+                            className={`w-full border rounded-xl pl-11 pr-4 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${
+                              isLight
+                                ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500 focus:ring-purple-500/20'
+                                : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500 focus:ring-purple-500/50'
+                            }`}
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-95 text-white font-black text-xs uppercase tracking-widest font-mono shadow-xl transition-all transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      >
+                        {loading ? (
+                          <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /><span>SENDING CODE...</span></>
+                        ) : (
+                          <><KeyRound className="w-4 h-4" /><span>SEND RESET CODE</span></>
+                        )}
+                      </button>
+                    </form>
+                  ) : (
+                    /* Step 2: Code + New Password */
+                    <form onSubmit={handleResetSubmit} className="space-y-4">
+                      {/* Dev hint banner */}
+                      {devCode && (
+                        <div className={`p-3 rounded-xl border text-xs font-mono flex items-start gap-2 ${
+                          isLight ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-amber-950/40 border-amber-600/40 text-amber-300'
+                        }`}>
+                          <Zap className="w-4 h-4 shrink-0 mt-0.5" />
+                          <span><strong>Dev mode:</strong> your code is <strong className="tracking-widest">{devCode}</strong></span>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${
+                          isLight ? 'text-slate-600' : 'text-neutral-400'
+                        }`}>
+                          6-Digit Reset Code
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          required
+                          placeholder="••••••"
+                          value={resetCode}
+                          onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          className={`w-full border rounded-xl px-4 py-3 text-center text-xl tracking-[0.5em] font-mono font-bold focus:outline-none focus:ring-1 transition-all ${
+                            isLight
+                              ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-purple-500 focus:ring-purple-500/20'
+                              : 'bg-[#05060b]/90 border-neutral-800 text-white focus:border-purple-500 focus:ring-purple-500/50'
+                          }`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${
+                          isLight ? 'text-slate-600' : 'text-neutral-400'
+                        }`}>
+                          New Password
+                        </label>
+                        <div className="relative group">
+                          <Lock className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
+                            isLight ? 'text-slate-400 group-focus-within:text-emerald-600' : 'text-neutral-500 group-focus-within:text-emerald-400'
+                          }`} />
+                          <input
+                            type={showNewPassword ? 'text' : 'password'}
+                            required
+                            minLength={6}
+                            placeholder="Min. 6 characters"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            className={`w-full border rounded-xl pl-11 pr-11 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${
+                              isLight
+                                ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:ring-emerald-500/20'
+                                : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-emerald-500 focus:ring-emerald-500/50'
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                            onClick={() => setShowNewPassword(!showNewPassword)}
+                            className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer ${
+                              isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
+                            }`}
+                          >
+                            {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white font-black text-xs uppercase tracking-widest font-mono shadow-xl transition-all transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      >
+                        {loading ? (
+                          <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /><span>RESETTING...</span></>
+                        ) : (
+                          <><Check className="w-4 h-4" /><span>RESET PASSWORD</span></>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setForgotStep('EMAIL'); setDevCode(null); setResetCode(''); setError(null); }}
+                        className={`w-full text-center text-[11px] font-mono underline underline-offset-2 transition-colors cursor-pointer flex items-center justify-center gap-1 ${
+                          isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
+                        }`}
+                      >
+                        <RotateCcw className="w-3 h-3" /> Resend code
+                      </button>
+                    </form>
+                  )}
+                </div>
               )}
 
               {/* 2. SIGN UP STEP 1: CREDENTIALS & DEBATE STANCE */}

@@ -23,9 +23,15 @@ export class AppController {
       const user = await AuthService.getUserFromToken(token);
       if (user) return user;
     }
-    // Fallback: Check if there is an active session user
-    const adminUser = Array.from(store.users.values()).find(u => u.role === 'ADMIN' || (u.role as any) === 'SUPER_ADMIN');
-    return adminUser || null;
+    return null;
+  }
+
+  private static isAdmin(user: User | null): boolean {
+    return Boolean(user && (user.role === 'ADMIN' || (user.role as any) === 'SUPER_ADMIN'));
+  }
+
+  private static canModerate(user: User | null): boolean {
+    return Boolean(user && (AppController.isAdmin(user) || user.role === 'MODERATOR'));
   }
 
   // Auth endpoints
@@ -46,6 +52,27 @@ export class AppController {
       return res.status(401).json({ success: false, error: { message: (e as Error).message } });
     }
   }
+
+  public static async forgotPassword(req: Request, res: Response) {
+    try {
+      const { email } = req.body as { email: string };
+      const result = await AuthService.forgotPassword(email);
+      return res.json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async resetPassword(req: Request, res: Response) {
+    try {
+      const { token, newPassword } = req.body as { token: string; newPassword: string };
+      const result = await AuthService.resetPassword(token, newPassword);
+      return res.json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
 
   // Current user & Auth
   public static async getMe(req: Request, res: Response) {
@@ -453,6 +480,7 @@ export class AppController {
       const { id } = req.params as any;
       const { side } = req.body;
       const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const result = BattleService.voteSide(id, user.id, side);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
@@ -586,51 +614,6 @@ export class AppController {
         return res.status(400).json({ success: false, error: { message: 'Username and password are required' } });
       }
 
-      // Check default sovereign admin credentials or database ADMIN role users
-      const cleanUser = username.trim().toLowerCase();
-      
-      // Built-in Super Admin root access
-      if ((cleanUser === 'admin' || cleanUser === 'sovereign') && (password === 'admin123' || password === 'sovereign2026!')) {
-        let adminUser = Array.from(store.users.values()).find(u => u.role === 'ADMIN');
-        if (!adminUser) {
-          adminUser = {
-            id: 'usr_admin_root',
-            username: 'admin',
-            displayName: 'Sovereign Admin',
-            freakId: '#FF000001',
-            email: 'admin@feelfreak.com',
-            avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=admin',
-            bio: 'Platform Sovereign Administrator & Arena Overseer',
-            role: 'ADMIN',
-            title: 'Sovereign Admin',
-            frame: 'gold',
-            level: 99,
-            fp: 99999,
-            totalFpEarned: 99999,
-            reputation: 9999,
-            globalRank: 1,
-            rankDelta: 0,
-            streakDays: 365,
-            lastActiveDate: new Date().toISOString(),
-            joinedAt: new Date().toISOString(),
-            interests: { ADMIN: 100 },
-            stats: { debatesWon: 0, debatesParticipated: 0, questionsCreated: 0, hotTakesCreated: 0, predictionsCorrect: 0, predictionsTotal: 0, upvotesReceived: 0, commentsCount: 0 },
-            achievements: [],
-            followingUserIds: [],
-            followingCommunityIds: [],
-            bookmarkedIds: [],
-          };
-          store.users.set(adminUser.id, adminUser);
-        }
-        const token = AuthService.signToken({
-          userId: adminUser.id,
-          username: adminUser.username,
-          role: 'ADMIN',
-        });
-        return res.json({ success: true, data: { user: adminUser, token } });
-      }
-
-      // Standard user login with admin role verification
       const authRes = await AuthService.login({ login: username, password });
       if (authRes.user.role !== 'ADMIN' && (authRes.user.role as any) !== 'SUPER_ADMIN') {
         return res.status(403).json({ success: false, error: { message: 'Access denied. Account does not have Administrator privileges.' } });
@@ -642,8 +625,12 @@ export class AppController {
     }
   }
 
-  public static getAdminDashboard(req: Request, res: Response) {
+  public static async getAdminDashboard(req: Request, res: Response) {
     try {
+      const user = await AppController.getAuthUser(req);
+      if (!AppController.isAdmin(user)) {
+        return res.status(403).json({ success: false, error: { message: 'Admin access required' } });
+      }
       const analytics = ModerationService.getAdminAnalytics();
       const reports = ModerationService.getReports();
       const users = Array.from(store.users.values());
@@ -656,6 +643,10 @@ export class AppController {
 
   public static async changeUserRole(req: Request, res: Response) {
     try {
+      const authUser = await AppController.getAuthUser(req);
+      if (!AppController.isAdmin(authUser)) {
+        return res.status(403).json({ success: false, error: { message: 'Admin access required' } });
+      }
       const { userId, role } = req.body;
       const user = UserService.setUserRole(userId, role);
       return res.json({ success: true, data: user });
@@ -666,6 +657,10 @@ export class AppController {
 
   public static async changeUserStatus(req: Request, res: Response) {
     try {
+      const authUser = await AppController.getAuthUser(req);
+      if (!AppController.isAdmin(authUser)) {
+        return res.status(403).json({ success: false, error: { message: 'Admin access required' } });
+      }
       const { userId, action, reason, durationDays } = req.body;
       const user = await UserService.updateUserStatus(userId, action, reason, durationDays);
       return res.json({ success: true, data: user });
@@ -677,7 +672,9 @@ export class AppController {
   public static async adminCreateCommunity(req: Request, res: Response) {
     try {
       const user = await AppController.getAuthUser(req);
-      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      if (!AppController.isAdmin(user)) {
+        return res.status(403).json({ success: false, error: { message: 'Admin access required' } });
+      }
       const result = CommunityService.create(user.id, req.body);
       return res.status(201).json({ success: true, data: result });
     } catch (e: unknown) {
@@ -689,6 +686,7 @@ export class AppController {
     try {
       const { targetType, targetId, reason } = req.body;
       const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const rep = ModerationService.reportContent(targetType, targetId, user.username, reason);
       return res.status(201).json({ success: true, data: rep });
     } catch (e: unknown) {
@@ -696,8 +694,12 @@ export class AppController {
     }
   }
 
-  public static resolveReport(req: Request, res: Response) {
+  public static async resolveReport(req: Request, res: Response) {
     try {
+      const user = await AppController.getAuthUser(req);
+      if (!AppController.canModerate(user)) {
+        return res.status(403).json({ success: false, error: { message: 'Moderator access required' } });
+      }
       const { id } = req.params as any;
       const { status } = req.body;
       const rep = ModerationService.resolveReport(id, status);
@@ -748,8 +750,7 @@ export class AppController {
     try {
       const { CouponService } = await import('../services/coupon.service');
       const user = await AppController.getAuthUser(req);
-      const isAllowed = user && (user.role === 'ADMIN' || (user.role as any) === 'SUPER_ADMIN' || user.role === 'MODERATOR' || user.username === 'admin');
-      if (!isAllowed) {
+      if (!AppController.canModerate(user)) {
         return res.status(403).json({ success: false, error: { message: 'Admin access required' } });
       }
       const result = await CouponService.createCoupon(req.body);
@@ -765,8 +766,7 @@ export class AppController {
       const { id } = req.params as any;
       const { isActive } = req.body;
       const user = await AppController.getAuthUser(req);
-      const isAllowed = user && (user.role === 'ADMIN' || (user.role as any) === 'SUPER_ADMIN' || user.role === 'MODERATOR' || user.username === 'admin');
-      if (!isAllowed) {
+      if (!AppController.canModerate(user)) {
         return res.status(403).json({ success: false, error: { message: 'Admin access required' } });
       }
       await CouponService.toggleCouponStatus(id, Boolean(isActive));
@@ -781,8 +781,7 @@ export class AppController {
       const { CouponService } = await import('../services/coupon.service');
       const { id } = req.params as any;
       const user = await AppController.getAuthUser(req);
-      const isAllowed = user && (user.role === 'ADMIN' || (user.role as any) === 'SUPER_ADMIN' || user.role === 'MODERATOR' || user.username === 'admin');
-      if (!isAllowed) {
+      if (!AppController.canModerate(user)) {
         return res.status(403).json({ success: false, error: { message: 'Admin access required' } });
       }
       await CouponService.deleteCoupon(id);

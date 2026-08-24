@@ -2,11 +2,19 @@ import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 dotenv.config();
 
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value;
+}
+
 export const pool = mysql.createPool({
-  host: process.env.DB_HOST || '217.217.250.211',
-  user: process.env.DB_USER || 'adminfeelfreak',
-  password: process.env.DB_PASSWORD || 'dq6w7rZjjvR7agtVDstG',
-  database: process.env.DB_NAME || 'dbfeelfreak',
+  host: requireEnv('DB_HOST'),
+  user: requireEnv('DB_USER'),
+  password: requireEnv('DB_PASSWORD'),
+  database: requireEnv('DB_NAME'),
   port: Number(process.env.DB_PORT) || 3306,
   waitForConnections: true,
   connectionLimit: 10,

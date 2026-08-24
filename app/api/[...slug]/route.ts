@@ -47,6 +47,8 @@ const ROUTES: RouteEntry[] = [
   // Auth / User
   { method: 'POST',  segments: ['auth', 'register'],                              handler: AppController.register },
   { method: 'POST',  segments: ['auth', 'login'],                                 handler: AppController.login },
+  { method: 'POST',  segments: ['auth', 'forgot-password'],                       handler: AppController.forgotPassword },
+  { method: 'POST',  segments: ['auth', 'reset-password'],                        handler: AppController.resetPassword },
   { method: 'GET',   segments: ['auth', 'me'],                                    handler: AppController.getMe },
   { method: 'PATCH', segments: ['users', 'me'],                                   handler: AppController.updateProfile },
   { method: 'POST',  segments: ['users', ':targetUserId', 'follow'],              handler: AppController.toggleFollowUser },
@@ -88,6 +90,7 @@ const ROUTES: RouteEntry[] = [
   { method: 'GET',   segments: ['battles'],                                        handler: AppController.getBattles },
   { method: 'POST',  segments: ['battles'],                                        handler: AppController.createBattle },
   { method: 'POST',  segments: ['battles', ':id', 'vote'],                         handler: AppController.voteBattle },
+  { method: 'POST',  segments: ['battles', ':id', 'respond'],                      handler: AppController.respondToBattleChallenge },
 
   // Communities
   { method: 'GET',   segments: ['communities'],                                    handler: AppController.getCommunities },

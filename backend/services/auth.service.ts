@@ -4,7 +4,11 @@ import { pool } from '../db/mysql';
 import { User, Role } from '../types/index';
 import { store } from '../db/store';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'feelfreak_super_secret_jwt_key_2026_x8291a!#';
+if (!process.env.JWT_SECRET) {
+  throw new Error('Missing required environment variable: JWT_SECRET');
+}
+
+const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = '7d';
 
 export interface AuthTokenPayload {
@@ -396,5 +400,94 @@ export class AuthService {
     }
 
     return null;
+  }
+
+  // ── Password Reset ────────────────────────────────────────────────────────
+  // In-memory token store: token → { userId, expiresAt }
+  // In production replace with Redis or a DB table + email delivery.
+  private static resetTokens: Map<string, { userId: string; expiresAt: number }> = new Map();
+
+  public static async forgotPassword(email: string): Promise<{ token: string; message: string }> {
+    if (!email || !email.includes('@')) {
+      throw new Error('Please provide a valid email address.');
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    // Find user by email in DB
+    let userId: string | null = null;
+    try {
+      const [rows] = await pool.query<any[]>(
+        'SELECT id FROM users WHERE email = ? LIMIT 1',
+        [cleanEmail]
+      );
+      if (rows && rows.length > 0) userId = rows[0].id;
+    } catch {
+      // Fallback to in-memory store
+      const user = Array.from(store.users.values()).find(u => u.email?.toLowerCase() === cleanEmail);
+      if (user) userId = user.id;
+    }
+
+    // Always return success to prevent email enumeration attacks
+    if (!userId) {
+      return {
+        token: '',
+        message: 'If that email is registered, you will receive reset instructions.',
+      };
+    }
+
+    // Generate a short-lived reset code for the current UI flow.
+    const token = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = Date.now() + 60 * 60 * 1000; // 1 hour
+
+    // Clean up any old tokens for this user
+    for (const [k, v] of AuthService.resetTokens.entries()) {
+      if (v.userId === userId) AuthService.resetTokens.delete(k);
+    }
+
+    AuthService.resetTokens.set(token, { userId, expiresAt });
+
+    // In production: send email here. For dev we return the token directly.
+    return {
+      token,
+      message: 'A 6-digit reset code has been sent to your email. (Dev: code returned in response)',
+    };
+  }
+
+  public static async resetPassword(token: string, newPassword: string): Promise<{ message: string }> {
+    if (!token || token.length !== 6) {
+      throw new Error('Invalid reset code. Please request a new one.');
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('New password must be at least 6 characters.');
+    }
+
+    const entry = AuthService.resetTokens.get(token);
+    if (!entry) throw new Error('Invalid or expired reset code. Please request a new one.');
+    if (Date.now() > entry.expiresAt) {
+      AuthService.resetTokens.delete(token);
+      throw new Error('This reset code has expired. Please request a new one.');
+    }
+
+    const { userId } = entry;
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Update password in DB
+    try {
+      await pool.query('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, userId]);
+    } catch {
+      // In-memory fallback
+    }
+
+    // Update in-memory store
+    const user = store.users.get(userId);
+    if (user) {
+      (user as any).passwordHash = hashedPassword;
+    }
+
+    AuthService.resetTokens.delete(token);
+
+    return { message: 'Password reset successfully! You can now sign in with your new password.' };
   }
 }

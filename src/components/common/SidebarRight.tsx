@@ -25,6 +25,9 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
   const [risingFreaks, setRisingFreaks] = useState<LeaderboardEntry[]>([]);
 
   useEffect(() => {
+    // Only re-fetch when the actual user identity changes, not on every render.
+    // Using user.id (stable primitive) prevents the object-reference churn that
+    // previously caused a leaderboard API call on every parent state update.
     let isMounted = true;
     api.getLeaderboards('GLOBAL')
       .then((data) => {
@@ -36,11 +39,11 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [user]);
+  }, [user.id]); // ← stable primitive, not the full user object
 
   return (
     <aside
-      className="w-72 shrink-0 hidden xl:flex flex-col sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto p-6 border-l gap-8 transition-all z-30 custom-scrollbar self-start"
+      className="w-72 shrink-0 hidden xl:flex flex-col h-full overflow-y-auto p-6 border-l gap-8 transition-all custom-scrollbar select-none"
       style={{
         backgroundColor: 'var(--sidebar-bg)',
         borderColor: 'var(--color-border)',

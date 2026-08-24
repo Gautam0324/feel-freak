@@ -163,6 +163,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {searchQuery && (
               <button
                 type="button"
+                aria-label="Clear search"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-md hover:bg-neutral-800 text-neutral-400 hover:text-white"
               >
@@ -360,12 +361,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="relative">
             <button
               id="notifications-toggle-btn"
+              aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
               onClick={() => setShowNotifs(!showNotifs)}
               className="relative p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 transition-colors cursor-pointer"
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center animate-bounce">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center animate-bounce" aria-hidden="true">
                   {unreadCount}
                 </span>
               )}
@@ -411,6 +413,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               id="nav-logout-btn"
               onClick={onLogout}
               title="Sign Out"
+              aria-label="Sign out"
               className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-900/50 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />

@@ -683,88 +683,173 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       </p>
                     </div>
 
-                    {/* Progress Bar */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] font-mono font-bold">
-                        <span className="text-amber-500">{deb.sideA}: {pctA}% ({deb.votesA})</span>
-                        <span style={{ color: 'var(--color-text-muted)' }}>{deb.sideB}: {pctB}% ({deb.votesB})</span>
-                      </div>
-                      <div className="h-2 w-full rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                        <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctA}%` }} />
-                        <div className="h-full transition-all duration-500 opacity-60" style={{ width: `${pctB}%`, backgroundColor: 'var(--color-border)' }} />
-                      </div>
-                    </div>
+                    {/* MCQ Style Stance Options & Voting Arena */}
+                    <div className="space-y-3 pt-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* OPTION A */}
+                        <div
+                          onClick={() => {
+                            if (!isAuthor) onVoteDebate(deb.id, 'A');
+                          }}
+                          className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between relative group ${
+                            !isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-sm' : 'cursor-default'
+                          }`}
+                          style={{
+                            backgroundColor: deb.userVote === 'A' ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-surface-secondary)',
+                            borderColor: deb.userVote === 'A' ? '#f59e0b' : 'var(--color-border)',
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs font-mono border ${
+                                deb.userVote === 'A'
+                                  ? 'bg-amber-500 text-black border-amber-500'
+                                  : 'border-amber-500/30 text-amber-500 bg-amber-500/10'
+                              }`}>
+                                A
+                              </span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-amber-500">
+                                Option A
+                              </span>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20">
+                              {deb.votesA.toLocaleString()} ({pctA}%)
+                            </span>
+                          </div>
 
-                    {/* Actions */}
-                    <div className="flex items-center justify-between pt-1 text-xs">
-                      {isAuthor ? (
-                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
-                          ✍️ Your Debate
+                          <p className="text-xs font-semibold leading-relaxed mb-2.5" style={{ color: 'var(--color-text-primary)' }}>
+                            {deb.sideA}
+                          </p>
+
+                          {!isAuthor && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onVoteDebate(deb.id, 'A');
+                              }}
+                              className={`w-full py-1.5 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
+                                deb.userVote === 'A'
+                                  ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
+                                  : 'border hover:border-amber-500 hover:text-amber-500'
+                              }`}
+                              style={deb.userVote !== 'A' ? {
+                                backgroundColor: 'var(--color-surface)',
+                                borderColor: 'var(--color-border)',
+                                color: 'var(--color-text-primary)',
+                              } : {}}
+                            >
+                              {deb.userVote === 'A' ? '✓ Voted Option A' : 'Vote Option A'}
+                            </button>
+                          )}
                         </div>
-                      ) : (
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => onVoteDebate(deb.id, 'A')}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
-                              deb.userVote === 'A'
-                                ? 'bg-amber-500 text-black border-amber-500'
-                                : 'hover:border-amber-500'
-                            }`}
-                            style={{
-                              backgroundColor: deb.userVote === 'A' ? '#f59e0b' : 'var(--color-surface-hover)',
-                              borderColor: deb.userVote === 'A' ? '#f59e0b' : 'var(--color-border)',
-                              color: deb.userVote === 'A' ? '#000000' : 'var(--color-text-primary)',
-                            }}
-                          >
-                            Vote {deb.sideA}
-                          </button>
-                          <button
-                            onClick={() => onVoteDebate(deb.id, 'B')}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
-                              deb.userVote === 'B'
-                                ? 'bg-amber-500 text-black border-amber-500'
-                                : 'hover:border-amber-500'
-                            }`}
-                            style={{
-                              backgroundColor: deb.userVote === 'B' ? '#f59e0b' : 'var(--color-surface-hover)',
-                              borderColor: deb.userVote === 'B' ? '#f59e0b' : 'var(--color-border)',
-                              color: deb.userVote === 'B' ? '#000000' : 'var(--color-text-primary)',
-                            }}
-                          >
-                            Vote {deb.sideB}
-                          </button>
+
+                        {/* OPTION B */}
+                        <div
+                          onClick={() => {
+                            if (!isAuthor) onVoteDebate(deb.id, 'B');
+                          }}
+                          className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between relative group ${
+                            !isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-sm' : 'cursor-default'
+                          }`}
+                          style={{
+                            backgroundColor: deb.userVote === 'B' ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-surface-secondary)',
+                            borderColor: deb.userVote === 'B' ? '#f59e0b' : 'var(--color-border)',
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs font-mono border ${
+                                deb.userVote === 'B'
+                                  ? 'bg-amber-500 text-black border-amber-500'
+                                  : 'border-neutral-500/30 text-neutral-400 bg-neutral-500/10'
+                              }`}>
+                                B
+                              </span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--color-text-secondary)' }}>
+                                Option B
+                              </span>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold" style={{
+                              backgroundColor: 'var(--color-surface)',
+                              borderColor: 'var(--color-border)',
+                              color: 'var(--color-text-muted)',
+                            }}>
+                              {deb.votesB.toLocaleString()} ({pctB}%)
+                            </span>
+                          </div>
+
+                          <p className="text-xs font-semibold leading-relaxed mb-2.5" style={{ color: 'var(--color-text-primary)' }}>
+                            {deb.sideB}
+                          </p>
+
+                          {!isAuthor && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onVoteDebate(deb.id, 'B');
+                              }}
+                              className={`w-full py-1.5 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
+                                deb.userVote === 'B'
+                                  ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
+                                  : 'border hover:border-amber-500 hover:text-amber-500'
+                              }`}
+                              style={deb.userVote !== 'B' ? {
+                                backgroundColor: 'var(--color-surface)',
+                                borderColor: 'var(--color-border)',
+                                color: 'var(--color-text-primary)',
+                              } : {}}
+                            >
+                              {deb.userVote === 'B' ? '✓ Voted Option B' : 'Vote Option B'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Duel Progress Bar */}
+                      <div className="space-y-1 pt-0.5">
+                        <div className="h-2 w-full rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                          <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctA}%` }} />
+                          <div className="h-full bg-neutral-600 transition-all duration-500" style={{ width: `${pctB}%` }} />
+                        </div>
+                      </div>
+
+                      {isAuthor && (
+                        <div className="py-1.5 px-3 rounded-xl text-center text-[11px] font-mono" style={{ backgroundColor: 'var(--color-surface-secondary)', color: 'var(--color-text-muted)' }}>
+                          ✍️ You authored this debate • Community voting live
                         </div>
                       )}
+                    </div>
 
-                      <div className="flex items-center gap-3 font-mono text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                    <div className="flex items-center gap-3 font-mono text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                      <button
+                        onClick={() => onSelectDebate(deb.id)}
+                        className="flex items-center gap-1 hover:text-amber-500 transition-colors cursor-pointer"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>{deb.commentsCount} Arena Args</span>
+                      </button>
+                      <button
+                        onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
+                        className="hover:text-amber-500 transition-colors cursor-pointer"
+                        title="Share"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                      </button>
+                      {isAuthor && onDeletePost && (
                         <button
-                          onClick={() => onSelectDebate(deb.id)}
-                          className="flex items-center gap-1 hover:text-amber-500 transition-colors cursor-pointer"
+                          onClick={async () => {
+                            if (window.confirm('Are you sure you want to delete your debate?')) {
+                              await onDeletePost(deb.id, 'DEBATE');
+                            }
+                          }}
+                          className="hover:text-rose-500 transition-colors cursor-pointer p-0.5"
+                          title="Delete your debate"
                         >
-                          <MessageSquare className="w-3.5 h-3.5" />
-                          <span>{deb.commentsCount} Arena Args</span>
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                        <button
-                          onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
-                          className="hover:text-amber-500 transition-colors cursor-pointer"
-                          title="Share"
-                        >
-                          <Share2 className="w-3.5 h-3.5" />
-                        </button>
-                        {isAuthor && onDeletePost && (
-                          <button
-                            onClick={async () => {
-                              if (window.confirm('Are you sure you want to delete your debate?')) {
-                                await onDeletePost(deb.id, 'DEBATE');
-                              }
-                            }}
-                            className="hover:text-rose-500 transition-colors cursor-pointer p-0.5"
-                            title="Delete your debate"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
+                      )}
                     </div>
                   </div>
                 );

@@ -138,7 +138,9 @@ export default function App() {
   useEffect(() => {
     loadAppData();
 
-    // Real-time live polling for incoming notifications & battles without manual refresh (every 4s)
+    // Background sync for notifications & live battles.
+    // 30s is sufficient for near-real-time feel; 4s was burning backend quota
+    // and mobile data (7.5× more calls than needed).
     const interval = setInterval(async () => {
       try {
         const [meData, battlesData] = await Promise.all([
@@ -155,7 +157,7 @@ export default function App() {
       } catch (err) {
         // silent background sync
       }
-    }, 4000);
+    }, 30000); // 30s — was 4s (too aggressive, caused polling storm)
 
     return () => clearInterval(interval);
   }, []);
@@ -208,7 +210,7 @@ export default function App() {
       showToast(`Vote Registered: ${side === 'A' ? res.debate.sideA : res.debate.sideB}`, `+${res.xpResult.fpAwarded} FP Awarded`);
       if (res.xpResult.levelUp) {
         triggerLevelUpConfetti();
-        showToast(`LEVEL UP! LVL ${currentUser?.level! + 1}`, 'New governance perks unlocked!');
+        showToast(`LEVEL UP! LVL ${(currentUser?.level ?? 0) + 1}`, 'New governance perks unlocked!');
       }
     } catch (e) {
       console.error(e);
@@ -459,7 +461,7 @@ export default function App() {
   return (
     <ThemeProvider userThemePreference={currentUser?.themePreference}>
       <div
-        className="min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-black transition-colors duration-200"
+        className="h-screen w-screen overflow-hidden flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-black transition-colors duration-200"
         style={{
           backgroundColor: 'var(--color-bg-primary)',
           color: 'var(--color-text-primary)',
@@ -541,7 +543,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Global Navigation */}
+      {/* Main Global Navigation (Fixed Header) */}
       <Navbar
         user={currentUser}
         notifications={notifications}
@@ -569,9 +571,9 @@ export default function App() {
         allCommunities={communities}
       />
 
-      {/* Primary Layout Container */}
-      <div className="max-w-[90%] w-full mx-auto flex-1 flex">
-        {/* Left Navigation Sidebar */}
+      {/* Primary Layout Container (Fixed Height, Viewport Bound) */}
+      <div className="max-w-[90%] w-full mx-auto flex-1 flex min-h-0 overflow-hidden">
+        {/* Left Navigation Sidebar (Locked in place) */}
         <SidebarLeft
           activeTab={activeTab}
           currentUser={currentUser}
@@ -583,8 +585,8 @@ export default function App() {
           }}
         />
 
-        {/* Main Content Area */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+        {/* Main Center Content Area (ONLY section that scrolls) */}
+        <main className="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8">
           {/* Sub-view: Debate Detail */}
           {selectedDebateId ? (
             <DebateDetailView
