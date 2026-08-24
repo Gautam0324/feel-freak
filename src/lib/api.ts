@@ -11,6 +11,8 @@ import {
   Notification,
   ChatMessage,
   DebateArgument,
+  Coupon,
+  UserRedemption,
 } from '../types';
 
 // Token storage helpers
@@ -566,6 +568,77 @@ export const api = {
     const json = await res.json();
     if (!json.success && json.error) throw new Error(json.error.message);
     return json.data;
+  },
+
+  // Coupons & Redemptions
+  async getCoupons(): Promise<Coupon[]> {
+    const res = await fetch('/api/coupons', {
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  async getUserRedemptions(): Promise<UserRedemption[]> {
+    const res = await fetch('/api/coupons/my-redemptions', {
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  async redeemCoupon(couponId: string): Promise<{ coupon: Coupon; redemption: UserRedemption; user: User; newFp: number }> {
+    const res = await fetch(`/api/coupons/${couponId}/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
+    return json.data;
+  },
+
+  async adminCreateCoupon(data: {
+    title: string;
+    description: string;
+    code: string;
+    costFp: number;
+    discountValue: string;
+    category?: string;
+    icon?: string;
+    imageUrl?: string;
+    partnerName?: string;
+    partnerLogo?: string;
+    totalQuantity?: number;
+    minLevel?: number;
+    expiresAt?: string;
+  }): Promise<Coupon> {
+    const res = await fetch('/api/admin/coupons', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
+    return json.data;
+  },
+
+  async adminToggleCoupon(couponId: string, isActive: boolean): Promise<void> {
+    const res = await fetch(`/api/admin/coupons/${couponId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ isActive }),
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
+  },
+
+  async adminDeleteCoupon(couponId: string): Promise<void> {
+    const res = await fetch(`/api/admin/coupons/${couponId}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
   },
 };
 

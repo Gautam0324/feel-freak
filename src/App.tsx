@@ -33,6 +33,7 @@ import { CommunityDetailView } from './features/communities/CommunityDetailView'
 import { QuestionsView } from './features/questions/QuestionsView';
 import { LeaderboardsView } from './features/leaderboards/LeaderboardsView';
 import { ProfileView } from './features/profile/ProfileView';
+import { RedeemView } from './features/redeem/RedeemView';
 import { AdminView } from './features/admin/AdminView';
 import { ThemeProvider } from './context/ThemeContext';
 
@@ -708,6 +709,12 @@ export default function App() {
             <LeaderboardsView 
               currentUser={currentUser} 
               onSelectUser={(username) => setInspectedUsername(username)}
+            />
+          ) : activeTab === 'redeem' ? (
+            <RedeemView
+              currentUser={currentUser}
+              onUpdateUser={(updated) => setCurrentUser(prev => prev ? { ...prev, ...updated } : prev)}
+              showToast={(msg, sub) => showToast(msg, sub)}
             />
           ) : activeTab === 'profile' ? (
             <ProfileView

@@ -332,3 +332,35 @@ export interface ModerationReport {
   status: 'PENDING' | 'RESOLVED' | 'DISMISSED';
   createdAt: string;
 }
+
+export interface Coupon {
+  id: string;
+  title: string;
+  description: string;
+  code: string;
+  costFp: number;
+  discountValue: string;
+  category: string;
+  icon: string;
+  imageUrl?: string;
+  partnerName: string;
+  partnerLogo?: string;
+  totalQuantity: number;
+  claimedQuantity: number;
+  minLevel: number;
+  expiresAt?: string;
+  isActive: boolean;
+  createdAt: string;
+  isRedeemed?: boolean;
+}
+
+export interface UserRedemption {
+  id: string;
+  userId: string;
+  couponId: string;
+  couponTitle: string;
+  couponCode: string;
+  costFp: number;
+  discountValue: string;
+  redeemedAt: string;
+}

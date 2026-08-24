@@ -59,7 +59,7 @@ function AdminHeaderControls({ adminUser, onLogout }: { adminUser: User | null; 
 
       {adminUser ? (
         <>
-          <div 
+          <div
             className="px-3 py-1.5 rounded-xl border text-xs font-mono"
             style={{
               backgroundColor: 'var(--color-surface-secondary)',
@@ -146,7 +146,7 @@ function AdminContent() {
 
   if (loading) {
     return (
-      <div 
+      <div
         className="min-h-screen flex items-center justify-center font-mono text-xs animate-pulse"
         style={{
           backgroundColor: 'var(--color-bg-primary)',
@@ -159,7 +159,7 @@ function AdminContent() {
   }
 
   return (
-    <div 
+    <div
       className="min-h-screen flex flex-col transition-colors duration-200"
       style={{
         backgroundColor: 'var(--color-bg-primary)',
@@ -167,7 +167,7 @@ function AdminContent() {
       }}
     >
       {/* Sovereign Top Header */}
-      <header 
+      <header
         className="sticky top-0 z-50 border-b backdrop-blur-md px-6 py-3.5 flex items-center justify-between transition-colors"
         style={{
           backgroundColor: 'var(--nav-bg)',
@@ -201,7 +201,7 @@ function AdminContent() {
           </div>
         ) : (
           <div className="flex-1 flex items-center justify-center p-4">
-            <div 
+            <div
               className="w-full max-w-md rounded-3xl border p-8 shadow-2xl space-y-6 relative overflow-hidden backdrop-blur-xl"
               style={{
                 backgroundColor: 'var(--color-surface)',
@@ -290,7 +290,7 @@ function AdminContent() {
                 </button>
               </form>
 
-              <div 
+              {/* <div 
                 className="p-3 rounded-xl border text-[11px] font-mono space-y-1 text-center"
                 style={{
                   backgroundColor: 'var(--color-surface-secondary)',
@@ -301,7 +301,7 @@ function AdminContent() {
                 <span className="text-amber-500 font-bold block">DEFAULT ROOT CREDENTIALS:</span>
                 <div>ID: <code className="font-bold px-1.5 py-0.5 rounded border" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}>admin</code></div>
                 <div>PASS: <code className="font-bold px-1.5 py-0.5 rounded border" style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}>admin123</code></div>
-              </div>
+              </div> */}
             </div>
           </div>
         )}

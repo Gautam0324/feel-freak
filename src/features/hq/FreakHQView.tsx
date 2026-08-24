@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   User,
   Debate,
@@ -8,6 +8,7 @@ import {
   FreakBattle,
   DailyMission,
   Community,
+  Coupon,
 } from '../../types';
 import {
   Share2,
@@ -22,6 +23,11 @@ import {
   Compass,
   Swords,
   Trash2,
+  Gift,
+  Ticket,
+  RotateCw,
+  Info,
+  ChevronRight,
 } from 'lucide-react';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { api } from '../../lib/api';
@@ -76,6 +82,24 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   const [feedFilter, setFeedFilter] = useState<'ALL' | 'HOT_TAKES' | 'DEBATES' | 'POLLS' | 'TRIBES' | 'MY_TRIBES'>('ALL');
   const [challengeModalTake, setChallengeModalTake] = useState<HotTake | null>(null);
   const [challenging, setChallenging] = useState(false);
+  const [featuredCoupons, setFeaturedCoupons] = useState<Coupon[]>([]);
+  const [flippedHqCouponIds, setFlippedHqCouponIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    api.getCoupons()
+      .then((data) => setFeaturedCoupons(data || []))
+      .catch((e) => console.error('Failed to load coupons in HQ:', e));
+  }, []);
+
+  const toggleHqFlip = (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setFlippedHqCouponIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const levelProgress = Math.min(100, Math.max(15, (user.fp % 500) / 5));
   const activeMission = missions.find(m => !m.claimed) || missions[0];
@@ -174,20 +198,27 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
       {/* 2. Grid (Next Mission + Live Battle) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Next Mission Box */}
-        <div className="bg-neutral-900 border border-neutral-800 p-6 rounded-2xl relative overflow-hidden flex flex-col justify-between">
-          <div className="absolute top-0 right-0 p-4 opacity-10 font-black text-6xl italic select-none pointer-events-none text-white">
+        <div 
+          className="border p-6 rounded-2xl relative overflow-hidden flex flex-col justify-between transition-all"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            boxShadow: 'var(--shadow-card)',
+          }}
+        >
+          <div className="absolute top-0 right-0 p-4 opacity-5 font-black text-6xl italic select-none pointer-events-none" style={{ color: 'var(--color-text-primary)' }}>
             MISSION
           </div>
           <div>
             <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-amber-500 mb-4 font-sans">
               Next Mission
             </h3>
-            <p className="text-lg sm:text-xl font-bold mb-6 text-neutral-200 leading-snug">
+            <p className="text-lg sm:text-xl font-bold mb-6 leading-snug" style={{ color: 'var(--color-text-primary)' }}>
               {activeMission?.title || "Defend 2 Opinions in 'AI & Tech' community."}
             </p>
           </div>
-          <div className="flex items-center justify-between pt-2 border-t border-neutral-800/80">
-            <span className="text-sm text-neutral-400 font-mono">
+          <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+            <span className="text-sm font-mono" style={{ color: 'var(--color-text-muted)' }}>
               Reward: +{activeMission?.rewardFp || 75} FP
             </span>
             {activeMission?.isCompleted && !activeMission.claimed ? (
@@ -200,7 +231,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
             ) : (
               <button
                 onClick={() => setActiveTab('debates')}
-                className="bg-white text-black px-6 py-2 rounded-full font-black uppercase text-xs hover:bg-amber-500 transition-colors cursor-pointer"
+                className="bg-amber-500 text-black px-6 py-2 rounded-full font-black uppercase text-xs hover:bg-amber-400 transition-colors cursor-pointer"
               >
                 Start
               </button>
@@ -210,7 +241,14 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
         {/* Live Battle Box */}
         {liveBattle && (
-          <div className="bg-neutral-900 border border-neutral-800 p-6 rounded-2xl flex flex-col justify-between">
+          <div 
+            className="border p-6 rounded-2xl flex flex-col justify-between transition-all"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              boxShadow: 'var(--shadow-card)',
+            }}
+          >
             <div>
               <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-red-500 mb-4 flex items-center gap-2 font-sans">
                 <span className="block w-2 h-2 bg-red-500 rounded-full animate-pulse" />
@@ -221,27 +259,34 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                   <img
                     src={liveBattle.userA.avatar}
                     alt={liveBattle.userA.username}
-                    className="w-12 h-12 bg-neutral-800 rounded-full mx-auto mb-2 border border-neutral-700 object-cover"
+                    className="w-12 h-12 rounded-full mx-auto mb-2 border object-cover"
+                    style={{ borderColor: 'var(--color-border)' }}
                   />
-                  <div className="text-xs font-bold text-neutral-200">@{liveBattle.userA.username}</div>
+                  <div className="text-xs font-bold" style={{ color: 'var(--color-text-primary)' }}>@{liveBattle.userA.username}</div>
                 </div>
-                <div className="text-2xl italic font-black text-neutral-600">VS</div>
+                <div className="text-2xl italic font-black" style={{ color: 'var(--color-text-muted)' }}>VS</div>
                 <div className="text-center">
                   <img
                     src={liveBattle.userB.avatar}
                     alt={liveBattle.userB.username}
-                    className="w-12 h-12 bg-neutral-800 rounded-full mx-auto mb-2 border border-neutral-700 object-cover"
+                    className="w-12 h-12 rounded-full mx-auto mb-2 border object-cover"
+                    style={{ borderColor: 'var(--color-border)' }}
                   />
-                  <div className="text-xs font-bold text-neutral-200">@{liveBattle.userB.username}</div>
+                  <div className="text-xs font-bold" style={{ color: 'var(--color-text-primary)' }}>@{liveBattle.userB.username}</div>
                 </div>
               </div>
-              <p className="text-xs text-center text-neutral-400 mt-4 px-2 font-medium">
+              <p className="text-xs text-center mt-4 px-2 font-medium" style={{ color: 'var(--color-text-secondary)' }}>
                 "{liveBattle.topic}"
               </p>
             </div>
             <button
               onClick={() => setActiveTab('battles')}
-              className="w-full mt-4 border border-neutral-700 py-2.5 rounded-lg text-xs font-bold uppercase hover:bg-neutral-800 hover:text-white transition-colors cursor-pointer text-neutral-300"
+              className="w-full mt-4 border py-2.5 rounded-xl text-xs font-bold uppercase transition-colors cursor-pointer"
+              style={{
+                backgroundColor: 'var(--color-surface-hover)',
+                borderColor: 'var(--color-border)',
+                color: 'var(--color-text-primary)',
+              }}
             >
               Watch & Vote Live
             </button>
@@ -251,45 +296,69 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
       {/* 3. Daily Freak Global Question */}
       {dailyQuestion && (
-        <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-4">
+        <div 
+          className="p-6 rounded-2xl border space-y-4 transition-all"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            boxShadow: 'var(--shadow-card)',
+          }}
+        >
           <div className="flex items-center justify-between">
             <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-amber-500 font-sans flex items-center gap-2">
               <Zap className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
               Daily Freak • Global Poll
             </h3>
-            <span className="text-xs font-mono text-neutral-400">
+            <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
               +{(dailyQuestion as any).fpReward} FP • {dailyQuestion.totalVotes.toLocaleString()} Votes
             </span>
           </div>
 
-          <h3 className="text-lg font-bold text-neutral-100">
+          <h3 className="text-lg font-bold" style={{ color: 'var(--color-text-primary)' }}>
             {dailyQuestion.title}
           </h3>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             {dailyQuestion.authorId === user?.id || dailyQuestion.authorUsername === user?.username ? (
-              <div className="col-span-2 py-2.5 px-4 rounded-xl text-center text-xs font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+              <div 
+                className="col-span-2 py-2.5 px-4 rounded-xl text-center text-xs font-mono border"
+                style={{
+                  backgroundColor: 'var(--color-surface-secondary)',
+                  borderColor: 'var(--color-border)',
+                  color: 'var(--color-text-muted)',
+                }}
+              >
                 ✍️ You authored this poll ({dailyQuestion.votesYes} YES vs {dailyQuestion.votesNo} NO)
               </div>
             ) : (
               <>
                 <button
                   onClick={() => onVoteQuestion(dailyQuestion.id, 'YES')}
-                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer ${
+                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer border ${
                     dailyQuestion.userVote === 'YES'
-                      ? 'bg-amber-500 text-black font-black'
-                      : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                      ? 'bg-amber-500 text-black border-amber-500 font-black'
+                      : 'hover:border-amber-500'
                   }`}
+                  style={{
+                    backgroundColor: dailyQuestion.userVote === 'YES' ? '#f59e0b' : 'var(--color-surface-hover)',
+                    borderColor: dailyQuestion.userVote === 'YES' ? '#f59e0b' : 'var(--color-border)',
+                    color: dailyQuestion.userVote === 'YES' ? '#000000' : 'var(--color-text-primary)',
+                  }}
                 >
                   YES ({dailyQuestion.votesYes})
                 </button>
                 <button
                   onClick={() => onVoteQuestion(dailyQuestion.id, 'NO')}
-                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer ${
+                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer border ${
                     dailyQuestion.userVote === 'NO'
-                      ? 'bg-amber-500 text-black font-black'
-                      : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                      ? 'bg-amber-500 text-black border-amber-500 font-black'
+                      : 'hover:border-amber-500'
                   }`}
+                  style={{
+                    backgroundColor: dailyQuestion.userVote === 'NO' ? '#f59e0b' : 'var(--color-surface-hover)',
+                    borderColor: dailyQuestion.userVote === 'NO' ? '#f59e0b' : 'var(--color-border)',
+                    color: dailyQuestion.userVote === 'NO' ? '#000000' : 'var(--color-text-primary)',
+                  }}
                 >
                   NO ({dailyQuestion.votesNo})
                 </button>
@@ -419,24 +488,30 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 return (
                   <div
                     key={`deb_${deb.id}`}
-                    className="p-5 bg-neutral-900/50 border border-neutral-800/90 rounded-2xl hover:border-neutral-700 transition-all space-y-3 shadow-sm"
+                    className="p-5 border rounded-2xl transition-all space-y-3 shadow-sm"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
                   >
                     <div className="flex items-center justify-between text-xs font-mono">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase flex items-center gap-1">
-                          <Scale className="w-3 h-3" /> DEBATE
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 border border-amber-500/20 uppercase flex items-center gap-1">
+                          <Scale className="w-3 h-3 text-amber-500" /> DEBATE
                         </span>
-                        <span className="text-neutral-400 font-bold uppercase">{deb.communityName}</span>
-                        <span className="text-neutral-600">•</span>
+                        <span className="font-bold uppercase" style={{ color: 'var(--color-text-secondary)' }}>{deb.communityName}</span>
+                        <span style={{ color: 'var(--color-text-muted)' }}>•</span>
                         <button
                           type="button"
                           onClick={() => onSelectUser?.(deb.authorUsername)}
-                          className="text-neutral-400 hover:text-amber-400 transition-colors cursor-pointer"
+                          className="hover:text-amber-500 transition-colors cursor-pointer"
+                          style={{ color: 'var(--color-text-secondary)' }}
                         >
                           @{deb.authorUsername}
                         </button>
                       </div>
-                      <span className="text-[10px] text-neutral-500">
+                      <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                         {new Date(deb.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -445,73 +520,83 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       onClick={() => onSelectDebate(deb.id)}
                       className="cursor-pointer group"
                     >
-                      <h4 className="text-base sm:text-lg font-bold text-neutral-100 group-hover:text-amber-400 transition-colors">
+                      <h4 className="text-base sm:text-lg font-bold group-hover:text-amber-500 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
                         {deb.title}
                       </h4>
                       {deb.imageUrl && (
-                        <div className="mt-2.5 rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                        <div className="mt-2.5 rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                           <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-80 object-contain" />
                         </div>
                       )}
-                      <p className="text-xs text-neutral-400 mt-1 leading-relaxed line-clamp-2">
+                      <p className="text-xs mt-1 leading-relaxed line-clamp-2" style={{ color: 'var(--color-text-secondary)' }}>
                         {deb.description}
                       </p>
                     </div>
 
                     {/* Progress Bar */}
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] font-mono font-bold text-neutral-300">
-                        <span className="text-amber-400">{deb.sideA}: {pctA}% ({deb.votesA})</span>
-                        <span className="text-neutral-400">{deb.sideB}: {pctB}% ({deb.votesB})</span>
+                      <div className="flex justify-between text-[11px] font-mono font-bold">
+                        <span className="text-amber-500">{deb.sideA}: {pctA}% ({deb.votesA})</span>
+                        <span style={{ color: 'var(--color-text-muted)' }}>{deb.sideB}: {pctB}% ({deb.votesB})</span>
                       </div>
-                      <div className="h-2 w-full bg-neutral-950 rounded-full flex overflow-hidden border border-neutral-800">
+                      <div className="h-2 w-full rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                         <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctA}%` }} />
-                        <div className="h-full bg-neutral-700 transition-all duration-500" style={{ width: `${pctB}%` }} />
+                        <div className="h-full transition-all duration-500 opacity-60" style={{ width: `${pctB}%`, backgroundColor: 'var(--color-border)' }} />
                       </div>
                     </div>
 
                     {/* Actions */}
                     <div className="flex items-center justify-between pt-1 text-xs">
                       {isAuthor ? (
-                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
                           ✍️ Your Debate
                         </div>
                       ) : (
                         <div className="flex gap-2">
                           <button
                             onClick={() => onVoteDebate(deb.id, 'A')}
-                            className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
                               deb.userVote === 'A'
-                                ? 'bg-amber-500 text-black'
-                                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                                ? 'bg-amber-500 text-black border-amber-500'
+                                : 'hover:border-amber-500'
                             }`}
+                            style={{
+                              backgroundColor: deb.userVote === 'A' ? '#f59e0b' : 'var(--color-surface-hover)',
+                              borderColor: deb.userVote === 'A' ? '#f59e0b' : 'var(--color-border)',
+                              color: deb.userVote === 'A' ? '#000000' : 'var(--color-text-primary)',
+                            }}
                           >
                             Vote {deb.sideA}
                           </button>
                           <button
                             onClick={() => onVoteDebate(deb.id, 'B')}
-                            className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
                               deb.userVote === 'B'
-                                ? 'bg-amber-500 text-black'
-                                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                                ? 'bg-amber-500 text-black border-amber-500'
+                                : 'hover:border-amber-500'
                             }`}
+                            style={{
+                              backgroundColor: deb.userVote === 'B' ? '#f59e0b' : 'var(--color-surface-hover)',
+                              borderColor: deb.userVote === 'B' ? '#f59e0b' : 'var(--color-border)',
+                              color: deb.userVote === 'B' ? '#000000' : 'var(--color-text-primary)',
+                            }}
                           >
                             Vote {deb.sideB}
                           </button>
                         </div>
                       )}
 
-                      <div className="flex items-center gap-3 text-neutral-500 font-mono text-xs">
+                      <div className="flex items-center gap-3 font-mono text-xs" style={{ color: 'var(--color-text-muted)' }}>
                         <button
                           onClick={() => onSelectDebate(deb.id)}
-                          className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer"
+                          className="flex items-center gap-1 hover:text-amber-500 transition-colors cursor-pointer"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
                           <span>{deb.commentsCount} Arena Args</span>
                         </button>
                         <button
                           onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
-                          className="hover:text-white transition-colors cursor-pointer"
+                          className="hover:text-amber-500 transition-colors cursor-pointer"
                           title="Share"
                         >
                           <Share2 className="w-3.5 h-3.5" />
@@ -523,7 +608,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 await onDeletePost(deb.id, 'DEBATE');
                               }
                             }}
-                            className="text-neutral-500 hover:text-rose-400 transition-colors cursor-pointer p-0.5"
+                            className="hover:text-rose-500 transition-colors cursor-pointer p-0.5"
                             title="Delete your debate"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -543,27 +628,34 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 return (
                   <div
                     key={`take_${take.id}`}
-                    className="p-5 bg-neutral-900/50 border border-neutral-800/90 rounded-2xl hover:border-neutral-700 transition-all space-y-3 shadow-sm"
+                    className="p-5 border rounded-2xl transition-all space-y-3 shadow-sm"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
                   >
                     <div className="flex items-center justify-between text-xs font-mono">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-500/10 text-orange-400 border border-orange-500/20 uppercase flex items-center gap-1">
-                          <Flame className="w-3 h-3 text-orange-400" /> HOT TAKE
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-500/10 text-orange-600 border border-orange-500/20 uppercase flex items-center gap-1">
+                          <Flame className="w-3 h-3 text-orange-500" /> HOT TAKE
                         </span>
                         <img
                           src={take.authorAvatar}
                           alt={take.authorUsername}
                           onClick={() => onSelectUser?.(take.authorUsername)}
-                          className="w-5 h-5 rounded-full object-cover border border-neutral-700 cursor-pointer hover:border-amber-400 transition-colors"
+                          className="w-5 h-5 rounded-full object-cover border cursor-pointer hover:border-amber-500 transition-colors"
+                          style={{ borderColor: 'var(--color-border)' }}
                         />
                         <button
                           type="button"
                           onClick={() => onSelectUser?.(take.authorUsername)}
-                          className="font-bold text-white hover:text-amber-400 transition-colors cursor-pointer"
+                          className="font-bold hover:text-amber-500 transition-colors cursor-pointer"
+                          style={{ color: 'var(--color-text-primary)' }}
                         >
                           @{take.authorUsername}
                         </button>
-                        <span className="text-[10px] text-amber-500">LVL {take.authorLevel}</span>
+                        <span className="text-[10px] text-amber-500 font-bold">LVL {take.authorLevel}</span>
                         {!isAuthor && (
                           <button
                             onClick={async () => {
@@ -581,65 +673,85 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 console.error('Follow error:', e);
                               }
                             }}
-                            className={`ml-1.5 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase transition-all cursor-pointer ${
+                            className={`ml-1.5 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase transition-all cursor-pointer border ${
                               user?.followingUserIds?.includes(take.authorId)
-                                ? 'bg-neutral-800 text-neutral-400 border border-neutral-700 hover:text-red-400'
-                                : 'bg-amber-500 hover:bg-amber-400 text-black font-black'
+                                ? 'hover:text-red-500'
+                                : 'bg-amber-500 hover:bg-amber-400 text-black border-amber-500 font-black'
                             }`}
+                            style={{
+                              backgroundColor: user?.followingUserIds?.includes(take.authorId) ? 'var(--color-surface-hover)' : '#f59e0b',
+                              borderColor: user?.followingUserIds?.includes(take.authorId) ? 'var(--color-border)' : '#f59e0b',
+                              color: user?.followingUserIds?.includes(take.authorId) ? 'var(--color-text-muted)' : '#000000',
+                            }}
                           >
                             {user?.followingUserIds?.includes(take.authorId) ? 'Following' : '+ Follow'}
                           </button>
                         )}
                       </div>
-                      <span className="text-[10px] uppercase text-neutral-500 font-mono">
+                      <span className="text-[10px] uppercase font-mono" style={{ color: 'var(--color-text-muted)' }}>
                         #{take.topic}
                       </span>
                     </div>
 
-                    <p className="text-base font-semibold text-neutral-100 leading-snug">
+                    <p className="text-base font-semibold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
                       "{take.content}"
                     </p>
 
                     {take.imageUrl && (
-                      <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                      <div className="rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                         <img src={take.imageUrl} alt="Attachment" className="w-full max-h-80 object-contain" />
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between pt-2 border-t border-neutral-800/80">
+                    <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
                       {isAuthor ? (
-                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
                           ✍️ Your Hot Take ({take.reactions.agree} Agree • {take.reactions.disagree} Disagree)
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => onReactHotTake(take.id, 'AGREE')}
-                            className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                            className={`px-3 py-1 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer border ${
                               take.userReaction === 'AGREE'
-                                ? 'bg-amber-500 text-black'
-                                : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                                ? 'bg-amber-500 text-black border-amber-500'
+                                : 'hover:border-amber-500'
                             }`}
+                            style={{
+                              backgroundColor: take.userReaction === 'AGREE' ? '#f59e0b' : 'var(--color-surface-hover)',
+                              borderColor: take.userReaction === 'AGREE' ? '#f59e0b' : 'var(--color-border)',
+                              color: take.userReaction === 'AGREE' ? '#000000' : 'var(--color-text-primary)',
+                            }}
                           >
                             🔥 AGREE ({take.reactions.agree})
                           </button>
                           <button
                             onClick={() => onReactHotTake(take.id, 'MAYBE')}
-                            className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                            className={`px-3 py-1 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer border ${
                               take.userReaction === 'MAYBE'
-                                ? 'bg-amber-500 text-black'
-                                : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                                ? 'bg-amber-500 text-black border-amber-500'
+                                : 'hover:border-amber-500'
                             }`}
+                            style={{
+                              backgroundColor: take.userReaction === 'MAYBE' ? '#f59e0b' : 'var(--color-surface-hover)',
+                              borderColor: take.userReaction === 'MAYBE' ? '#f59e0b' : 'var(--color-border)',
+                              color: take.userReaction === 'MAYBE' ? '#000000' : 'var(--color-text-primary)',
+                            }}
                           >
                             🤔 MAYBE ({take.reactions.maybe})
                           </button>
                           <button
                             onClick={() => onReactHotTake(take.id, 'DISAGREE')}
-                            className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                            className={`px-3 py-1 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer border ${
                               take.userReaction === 'DISAGREE'
-                                ? 'bg-amber-500 text-black'
-                                : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
+                                ? 'bg-amber-500 text-black border-amber-500'
+                                : 'hover:border-amber-500'
                             }`}
+                            style={{
+                              backgroundColor: take.userReaction === 'DISAGREE' ? '#f59e0b' : 'var(--color-surface-hover)',
+                              borderColor: take.userReaction === 'DISAGREE' ? '#f59e0b' : 'var(--color-border)',
+                              color: take.userReaction === 'DISAGREE' ? '#000000' : 'var(--color-text-primary)',
+                            }}
                           >
                             💀 DISAGREE ({take.reactions.disagree})
                           </button>
@@ -650,7 +762,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         {!isAuthor && (
                           <button
                             onClick={() => setChallengeModalTake(take)}
-                            className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
+                            className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-600 border border-red-500/30 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
                             title="Directly challenge host to a 1v1 Arena Battle"
                           >
                             <Swords className="w-3.5 h-3.5" />
@@ -660,7 +772,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
                         <button
                           onClick={() => onOpenShare(take.content, `Hot Take by @${take.authorUsername}`, 'DEBATE', { votesA: take.reactions.agree, votesB: take.reactions.disagree, sideA: 'AGREE', sideB: 'DISAGREE' })}
-                          className="text-neutral-500 hover:text-white transition-colors cursor-pointer p-1"
+                          className="hover:text-amber-500 transition-colors cursor-pointer p-1"
+                          style={{ color: 'var(--color-text-muted)' }}
                           title="Share"
                         >
                           <Share2 className="w-3.5 h-3.5" />
@@ -673,7 +786,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 await onDeletePost(take.id, 'HOT_TAKE');
                               }
                             }}
-                            className="text-neutral-500 hover:text-rose-400 transition-colors cursor-pointer p-1"
+                            className="hover:text-rose-500 transition-colors cursor-pointer p-1"
+                            style={{ color: 'var(--color-text-muted)' }}
                             title="Delete your hot take"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -696,84 +810,100 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 return (
                   <div
                     key={`q_${q.id}`}
-                    className="p-5 bg-neutral-900/50 border border-neutral-800/90 rounded-2xl hover:border-neutral-700 transition-all space-y-3 shadow-sm"
+                    className="p-5 border rounded-2xl transition-all space-y-3 shadow-sm"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
                   >
                     <div className="flex items-center justify-between text-xs font-mono">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 uppercase flex items-center gap-1">
-                          <HelpCircle className="w-3 h-3 text-cyan-400" /> POLL
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-600 border border-cyan-500/20 uppercase flex items-center gap-1">
+                          <HelpCircle className="w-3 h-3 text-cyan-500" /> POLL
                         </span>
-                        <span className="text-neutral-400 font-bold uppercase">{q.communityName}</span>
-                        <span className="text-neutral-600">•</span>
+                        <span className="font-bold uppercase" style={{ color: 'var(--color-text-secondary)' }}>{q.communityName}</span>
+                        <span style={{ color: 'var(--color-text-muted)' }}>•</span>
                         <button
                           type="button"
                           onClick={() => onSelectUser?.(q.authorUsername)}
-                          className="text-neutral-400 hover:text-cyan-400 transition-colors cursor-pointer"
+                          className="hover:text-cyan-600 transition-colors cursor-pointer"
+                          style={{ color: 'var(--color-text-secondary)' }}
                         >
                           @{q.authorUsername}
                         </button>
                       </div>
-                      <span className="text-[10px] text-neutral-500">
+                      <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                         {q.totalVotes.toLocaleString()} Votes
                       </span>
                     </div>
 
-                    <h4 className="text-base sm:text-lg font-bold text-neutral-100">
+                    <h4 className="text-base sm:text-lg font-bold" style={{ color: 'var(--color-text-primary)' }}>
                       {q.title}
                     </h4>
 
                     {q.imageUrl && (
-                      <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                      <div className="rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                         <img src={q.imageUrl} alt="Poll Attachment" className="w-full max-h-80 object-contain" />
                       </div>
                     )}
 
                     {/* Poll Meter */}
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] font-mono font-bold text-neutral-300">
-                        <span className="text-amber-400">YES: {pctYes}% ({q.votesYes})</span>
-                        <span className="text-neutral-400">NO: {pctNo}% ({q.votesNo})</span>
+                      <div className="flex justify-between text-[11px] font-mono font-bold">
+                        <span className="text-amber-500">YES: {pctYes}% ({q.votesYes})</span>
+                        <span style={{ color: 'var(--color-text-muted)' }}>NO: {pctNo}% ({q.votesNo})</span>
                       </div>
-                      <div className="h-2 rounded-full bg-neutral-950 flex overflow-hidden border border-neutral-800">
+                      <div className="h-2 rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                         <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctYes}%` }} />
-                        <div className="h-full bg-neutral-700 transition-all duration-500" style={{ width: `${pctNo}%` }} />
+                        <div className="h-full transition-all duration-500 opacity-60" style={{ width: `${pctNo}%`, backgroundColor: 'var(--color-border)' }} />
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between pt-1">
                       {isAuthor ? (
-                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
+                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
                           ✍️ Your Poll ({q.votesYes} YES • {q.votesNo} NO)
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
                           <button
                             onClick={() => onVoteQuestion(q.id, 'YES')}
-                            className={`py-1.5 px-4 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                            className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
                               q.userVote === 'YES'
-                                ? 'bg-amber-500 text-black'
-                                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                                ? 'bg-amber-500 text-black border-amber-500'
+                                : 'hover:border-amber-500'
                             }`}
+                            style={{
+                              backgroundColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-surface-hover)',
+                              borderColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-border)',
+                              color: q.userVote === 'YES' ? '#000000' : 'var(--color-text-primary)',
+                            }}
                           >
                             YES ({q.votesYes})
                           </button>
                           <button
                             onClick={() => onVoteQuestion(q.id, 'NO')}
-                            className={`py-1.5 px-4 rounded-lg text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                            className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
                               q.userVote === 'NO'
-                                ? 'bg-amber-500 text-black'
-                                : 'bg-neutral-950 border border-neutral-800 text-neutral-300 hover:border-amber-500'
+                                ? 'bg-amber-500 text-black border-amber-500'
+                                : 'hover:border-amber-500'
                             }`}
+                            style={{
+                              backgroundColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-surface-hover)',
+                              borderColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-border)',
+                              color: q.userVote === 'NO' ? '#000000' : 'var(--color-text-primary)',
+                            }}
                           >
                             NO ({q.votesNo})
                           </button>
                         </div>
                       )}
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2" style={{ color: 'var(--color-text-muted)' }}>
                         <button
                           onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'DEBATE', { votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
-                          className="text-neutral-500 hover:text-white transition-colors cursor-pointer p-1"
+                          className="hover:text-amber-500 transition-colors cursor-pointer p-1"
                           title="Share"
                         >
                           <Share2 className="w-3.5 h-3.5" />
@@ -786,7 +916,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 await onDeletePost(q.id, 'QUESTION');
                               }
                             }}
-                            className="text-neutral-500 hover:text-rose-400 transition-colors cursor-pointer p-1"
+                            className="hover:text-rose-500 transition-colors cursor-pointer p-1"
                             title="Delete your question/poll"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -806,23 +936,41 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 return (
                   <div
                     key={`comm_${comm.id}`}
-                    className="p-5 bg-gradient-to-r from-neutral-900/70 to-neutral-950 border border-neutral-800/90 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm"
+                    className="p-5 border rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm transition-all"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
                   >
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-2xl">
+                      <div 
+                        className="w-12 h-12 rounded-2xl border flex items-center justify-center text-2xl shadow-inner shrink-0"
+                        style={{
+                          backgroundColor: 'var(--color-surface-secondary)',
+                          borderColor: 'var(--color-border)',
+                        }}
+                      >
                         {comm.icon || '⚔️'}
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 uppercase font-mono">
+                          <span 
+                            className="text-[10px] font-bold px-2 py-0.5 rounded uppercase font-mono border"
+                            style={{
+                              backgroundColor: 'var(--color-surface-hover)',
+                              color: '#9333ea',
+                              borderColor: 'var(--color-border)',
+                            }}
+                          >
                             TRIBE
                           </span>
-                          <h4 className="text-base font-bold text-white">{comm.name}</h4>
+                          <h4 className="text-base font-bold" style={{ color: 'var(--color-text-primary)' }}>{comm.name}</h4>
                         </div>
-                        <p className="text-xs text-neutral-400 mt-1 max-w-md line-clamp-1">
+                        <p className="text-xs mt-1 max-w-md line-clamp-1" style={{ color: 'var(--color-text-secondary)' }}>
                           {comm.description}
                         </p>
-                        <span className="text-[10px] font-mono text-neutral-500 mt-1 block">
+                        <span className="text-[10px] font-mono mt-1 block" style={{ color: 'var(--color-text-muted)' }}>
                           {(comm.memberCount || 0).toLocaleString()} Freaks Active
                         </span>
                       </div>
@@ -830,11 +978,16 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
                     <button
                       onClick={() => onToggleJoinCommunity && onToggleJoinCommunity(comm.id)}
-                      className={`px-5 py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                      className={`px-5 py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer shrink-0 flex items-center gap-1.5 border ${
                         isJoined
-                          ? 'bg-neutral-800 text-neutral-300 border border-neutral-700 hover:border-red-500 hover:text-red-400'
-                          : 'bg-white text-black hover:bg-amber-500 shadow'
+                          ? 'hover:text-red-500 hover:border-red-500/50'
+                          : 'bg-amber-500 hover:bg-amber-400 text-black border-amber-500 shadow-sm'
                       }`}
+                      style={{
+                        backgroundColor: isJoined ? 'var(--color-surface-hover)' : '#f59e0b',
+                        borderColor: isJoined ? 'var(--color-border)' : '#f59e0b',
+                        color: isJoined ? 'var(--color-text-secondary)' : '#000000',
+                      }}
                     >
                       {isJoined ? (
                         <>

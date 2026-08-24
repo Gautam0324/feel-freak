@@ -32,13 +32,18 @@ import {
   Trash2,
   Eye,
   TrendingUp,
+  Gift,
+  Ticket,
+  Image as ImageIcon,
+  Upload,
+  X,
 } from 'lucide-react';
 
 interface AdminViewProps {
   currentUser: User;
 }
 
-type AdminSection = 'overview' | 'tribes' | 'users' | 'moderation' | 'roles' | 'economy';
+type AdminSection = 'overview' | 'coupons' | 'tribes' | 'users' | 'moderation' | 'roles' | 'economy';
 
 export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
   const [activeSection, setActiveSection] = useState<AdminSection>('overview');
@@ -48,6 +53,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
     users: User[];
     communities: Community[];
   } | null>(null);
+  const [couponsList, setCouponsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -55,6 +61,25 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [userFilterStatus, setUserFilterStatus] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED' | 'BANNED'>('ALL');
   const [tribeSearchQuery, setTribeSearchQuery] = useState('');
+  const [couponSearchQuery, setCouponSearchQuery] = useState('');
+
+  // Coupon Creation State
+  const [showCouponModal, setShowCouponModal] = useState(false);
+  const [newCouponTitle, setNewCouponTitle] = useState('');
+  const [newCouponDesc, setNewCouponDesc] = useState('');
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponCostFp, setNewCouponCostFp] = useState(500);
+  const [newCouponDiscount, setNewCouponDiscount] = useState('20% OFF');
+  const [newCouponCategory, setNewCouponCategory] = useState('MERCH');
+  const [newCouponIcon, setNewCouponIcon] = useState('🎁');
+  const [newCouponImage, setNewCouponImage] = useState('');
+  const [uploadingCouponImage, setUploadingCouponImage] = useState(false);
+  const [newCouponPartner, setNewCouponPartner] = useState('FeelFreak Partner');
+  const [newCouponQty, setNewCouponQty] = useState(100);
+  const [newCouponMinLevel, setNewCouponMinLevel] = useState(1);
+  const [newCouponExpiresAt, setNewCouponExpiresAt] = useState('');
+  const [creatingCoupon, setCreatingCoupon] = useState(false);
+  const [couponMsg, setCouponMsg] = useState('');
 
   // Role Promotion State
   const [selectedUser, setSelectedUser] = useState<string>('');
@@ -84,8 +109,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
     try {
       if (isManualRefresh) setRefreshing(true);
       else setLoading(true);
-      const data = await api.getAdminDashboard();
+      const [data, coupons] = await Promise.all([
+        api.getAdminDashboard(),
+        api.getCoupons(),
+      ]);
       setDashboard(data);
+      setCouponsList(coupons);
       if (data?.users?.length) {
         if (!selectedUser) setSelectedUser(data.users[0].id);
         if (!sanctionUser) setSanctionUser(data.users[0].id);
@@ -101,6 +130,79 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
   useEffect(() => {
     loadData();
   }, []);
+
+  const handleCouponImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCouponImage(true);
+    setCouponMsg('');
+    try {
+      const res = await api.uploadImage(file, 'general');
+      setNewCouponImage(res.url);
+      setCouponMsg('✅ Coupon image uploaded from PC!');
+    } catch (err: any) {
+      setCouponMsg(`❌ Image upload failed: ${err.message}`);
+    } finally {
+      setUploadingCouponImage(false);
+    }
+  };
+
+  const handleCreateCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCouponTitle.trim() || !newCouponCode.trim()) return;
+    setCreatingCoupon(true);
+    setCouponMsg('');
+    try {
+      await api.adminCreateCoupon({
+        title: newCouponTitle,
+        description: newCouponDesc,
+        code: newCouponCode,
+        costFp: Number(newCouponCostFp),
+        discountValue: newCouponDiscount,
+        category: newCouponCategory,
+        icon: newCouponIcon,
+        imageUrl: newCouponImage || undefined,
+        partnerName: newCouponPartner,
+        totalQuantity: Number(newCouponQty),
+        minLevel: Number(newCouponMinLevel),
+        expiresAt: newCouponExpiresAt ? new Date(newCouponExpiresAt).toISOString() : undefined,
+      });
+
+      setCouponMsg('✅ Coupon deployed to marketplace successfully!');
+      setTimeout(() => {
+        setShowCouponModal(false);
+        setCouponMsg('');
+        setNewCouponTitle('');
+        setNewCouponDesc('');
+        setNewCouponCode('');
+        setNewCouponImage('');
+      }, 1500);
+      loadData(true);
+    } catch (err: any) {
+      setCouponMsg(`❌ Error: ${err.message}`);
+    } finally {
+      setCreatingCoupon(false);
+    }
+  };
+
+  const handleToggleCoupon = async (couponId: string, currentActive: boolean) => {
+    try {
+      await api.adminToggleCoupon(couponId, !currentActive);
+      setCouponsList(prev => prev.map(c => c.id === couponId ? { ...c, isActive: !currentActive } : c));
+    } catch (err: any) {
+      console.error('Toggle coupon error:', err);
+    }
+  };
+
+  const handleDeleteCoupon = async (couponId: string) => {
+    if (!window.confirm('Are you sure you want to permanently delete this coupon reward?')) return;
+    try {
+      await api.adminDeleteCoupon(couponId);
+      setCouponsList(prev => prev.filter(c => c.id !== couponId));
+    } catch (err: any) {
+      console.error('Delete coupon error:', err);
+    }
+  };
 
   const handleResolveReport = async (reportId: string, status: string) => {
     try {
@@ -203,10 +305,19 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
     c.slug.toLowerCase().includes(tribeSearchQuery.toLowerCase())
   );
 
+  // Filtered Coupons List
+  const filteredCoupons = couponsList.filter((c) =>
+    c.title.toLowerCase().includes(couponSearchQuery.toLowerCase()) ||
+    c.code.toLowerCase().includes(couponSearchQuery.toLowerCase()) ||
+    c.partnerName.toLowerCase().includes(couponSearchQuery.toLowerCase()) ||
+    c.category.toLowerCase().includes(couponSearchQuery.toLowerCase())
+  );
+
   const targetSanctionUser = dashboard?.users.find((u) => u.id === sanctionUser);
 
   const navMenuItems: { id: AdminSection; label: string; icon: any; badge?: number | string }[] = [
     { id: 'overview', label: 'System Overview', icon: LayoutDashboard },
+    { id: 'coupons', label: 'Coupons & Rewards', icon: Gift, badge: `${couponsList.length}` },
     { id: 'tribes', label: 'Tribe Management', icon: Globe, badge: `${dashboard?.communities.length || 0}` },
     { id: 'users', label: 'User Sanctions & Bans', icon: Ban, badge: `${dashboard?.users.filter(u => u.isSuspended || u.isBanned).length || 0}` },
     { id: 'moderation', label: 'Flagged Content & Reports', icon: AlertTriangle, badge: dashboard?.reports.filter(r => r.status === 'PENDING').length ? `${dashboard.reports.filter(r => r.status === 'PENDING').length} PENDING` : undefined },
@@ -556,6 +667,157 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
                     ))
                   )}
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SECTION: COUPONS & REWARDS MANAGEMENT */}
+        {activeSection === 'coupons' && (
+          <div className="space-y-6">
+            <div 
+              className="p-6 rounded-3xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden transition-colors"
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+              }}
+            >
+              <div className="space-y-1">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-500">
+                  Perks & Marketplace Control
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-black italic uppercase font-mono tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
+                  Coupons & Rewards Governance
+                </h2>
+                <p className="text-xs max-w-xl" style={{ color: 'var(--color-text-secondary)' }}>
+                  Add real-world merchant discounts, create exclusive gaming perks, set FP point costs, and toggle code availability in real time.
+                </p>
+              </div>
+
+              <button
+                onClick={() => setShowCouponModal(true)}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-mono font-black text-xs uppercase flex items-center gap-2 shadow-lg cursor-pointer shrink-0"
+              >
+                <Gift className="w-4 h-4" />
+                <span>+ Create New Coupon</span>
+              </button>
+            </div>
+
+            {/* Search Bar */}
+            <div className="relative max-w-md">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+              <input
+                type="text"
+                placeholder="Search coupon name, code, partner, or category..."
+                value={couponSearchQuery}
+                onChange={(e) => setCouponSearchQuery(e.target.value)}
+                className="w-full border rounded-2xl pl-10 pr-4 py-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                style={{
+                  backgroundColor: 'var(--color-surface)',
+                  borderColor: 'var(--color-border)',
+                  color: 'var(--color-text-primary)',
+                }}
+              />
+            </div>
+
+            {/* Coupons Table / Grid */}
+            <div 
+              className="rounded-3xl border overflow-hidden shadow-sm"
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+              }}
+            >
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="border-b" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                    <tr>
+                      <th className="p-4 uppercase" style={{ color: 'var(--color-text-muted)' }}>Reward / Partner</th>
+                      <th className="p-4 uppercase" style={{ color: 'var(--color-text-muted)' }}>Promo Code</th>
+                      <th className="p-4 uppercase" style={{ color: 'var(--color-text-muted)' }}>Discount Value</th>
+                      <th className="p-4 uppercase" style={{ color: 'var(--color-text-muted)' }}>FP Price</th>
+                      <th className="p-4 uppercase" style={{ color: 'var(--color-text-muted)' }}>Min Level</th>
+                      <th className="p-4 uppercase" style={{ color: 'var(--color-text-muted)' }}>Stock / Claimed</th>
+                      <th className="p-4 uppercase" style={{ color: 'var(--color-text-muted)' }}>Status</th>
+                      <th className="p-4 uppercase text-right" style={{ color: 'var(--color-text-muted)' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
+                    {filteredCoupons.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="text-center py-10" style={{ color: 'var(--color-text-muted)' }}>
+                          No coupons found matching your search.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredCoupons.map((coupon) => (
+                        <tr key={coupon.id} className="hover:bg-neutral-500/5 transition-colors">
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-xl border flex items-center justify-center text-xl shrink-0 overflow-hidden relative" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                                {coupon.imageUrl ? (
+                                  <img src={coupon.imageUrl} alt={coupon.title} className="w-full h-full object-cover" />
+                                ) : (
+                                  <span>{coupon.icon || '🎁'}</span>
+                                )}
+                              </div>
+                              <div>
+                                <span className="font-bold text-sm block" style={{ color: 'var(--color-text-primary)' }}>{coupon.title}</span>
+                                <span className="text-[10px] text-amber-500 font-semibold">{coupon.partnerName} • {coupon.category}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4 font-black tracking-wider text-amber-500 select-all">
+                            {coupon.code}
+                          </td>
+                          <td className="p-4 font-bold" style={{ color: 'var(--color-text-primary)' }}>
+                            {coupon.discountValue}
+                          </td>
+                          <td className="p-4 font-black text-amber-500">
+                            {coupon.costFp.toLocaleString()} FP
+                          </td>
+                          <td className="p-4 font-bold" style={{ color: 'var(--color-text-secondary)' }}>
+                            LVL {coupon.minLevel}
+                          </td>
+                          <td className="p-4" style={{ color: 'var(--color-text-secondary)' }}>
+                            {coupon.claimedQuantity} / {coupon.totalQuantity}
+                          </td>
+                          <td className="p-4">
+                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${
+                              coupon.isActive
+                                ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
+                                : 'bg-neutral-500/10 text-neutral-400 border-neutral-500/20'
+                            }`}>
+                              {coupon.isActive ? 'Active' : 'Disabled'}
+                            </span>
+                          </td>
+                          <td className="p-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                onClick={() => handleToggleCoupon(coupon.id, coupon.isActive)}
+                                className={`px-3 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                                  coupon.isActive
+                                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/30 hover:bg-amber-500 hover:text-black'
+                                    : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500 hover:text-black'
+                                }`}
+                              >
+                                {coupon.isActive ? 'Deactivate' : 'Activate'}
+                              </button>
+                              <button
+                                onClick={() => handleDeleteCoupon(coupon.id)}
+                                className="p-1.5 rounded-lg border hover:bg-rose-500/10 hover:text-rose-500 transition-colors cursor-pointer"
+                                style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
+                                title="Delete Coupon"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -1275,6 +1537,347 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-black uppercase text-xs font-mono tracking-wider shadow-md cursor-pointer"
                 >
                   {creatingTribe ? 'PUBLISHING...' : 'CONFIRM & FOUND TRIBE'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Admin Coupon Creation Modal */}
+      {showCouponModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+          <div 
+            className="w-full max-w-lg rounded-3xl border p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+            }}
+          >
+            <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="flex items-center gap-2">
+                <Gift className="w-5 h-5 text-amber-500" />
+                <h3 className="text-lg font-black uppercase font-mono" style={{ color: 'var(--color-text-primary)' }}>
+                  Create New Marketplace Coupon
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowCouponModal(false)}
+                className="p-1.5 rounded-lg hover:opacity-80 cursor-pointer"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateCoupon} className="space-y-4">
+              <div>
+                <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                  REWARD TITLE *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newCouponTitle}
+                  onChange={(e) => setNewCouponTitle(e.target.value)}
+                  placeholder="e.g. 50% Off Heavy FeelFreak Cyber-Hoodie"
+                  className="w-full border rounded-xl px-3.5 py-2.5 text-xs font-bold font-mono"
+                  style={{
+                    backgroundColor: 'var(--color-surface-secondary)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-text-primary)',
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                  DESCRIPTION *
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  value={newCouponDesc}
+                  onChange={(e) => setNewCouponDesc(e.target.value)}
+                  placeholder="Instructions or details on where & how to redeem this perk..."
+                  className="w-full border rounded-xl px-3.5 py-2 text-xs font-mono"
+                  style={{
+                    backgroundColor: 'var(--color-surface-secondary)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-text-primary)',
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    PROMO CODE *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newCouponCode}
+                    onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. FREAK50SWAG"
+                    className="w-full border rounded-xl px-3.5 py-2 text-xs font-black font-mono tracking-wider text-amber-500"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    DISCOUNT VALUE *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newCouponDiscount}
+                    onChange={(e) => setNewCouponDiscount(e.target.value)}
+                    placeholder="e.g. 50% OFF or $10 VOUCHER"
+                    className="w-full border rounded-xl px-3.5 py-2 text-xs font-bold font-mono"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-primary)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    FP COST *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={10}
+                    value={newCouponCostFp}
+                    onChange={(e) => setNewCouponCostFp(Number(e.target.value))}
+                    className="w-full border rounded-xl px-3.5 py-2 text-xs font-bold font-mono text-amber-500"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    MIN LEVEL *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    value={newCouponMinLevel}
+                    onChange={(e) => setNewCouponMinLevel(Number(e.target.value))}
+                    className="w-full border rounded-xl px-3.5 py-2 text-xs font-bold font-mono"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-primary)',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    STOCK QTY *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    value={newCouponQty}
+                    onChange={(e) => setNewCouponQty(Number(e.target.value))}
+                    className="w-full border rounded-xl px-3.5 py-2 text-xs font-bold font-mono"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-primary)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    PARTNER NAME *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newCouponPartner}
+                    onChange={(e) => setNewCouponPartner(e.target.value)}
+                    placeholder="e.g. FeelFreak Merch / Steam"
+                    className="w-full border rounded-xl px-3.5 py-2 text-xs font-mono"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-primary)',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    CATEGORY
+                  </label>
+                  <select
+                    value={newCouponCategory}
+                    onChange={(e) => setNewCouponCategory(e.target.value)}
+                    className="w-full border rounded-xl px-3 py-2 text-xs font-mono"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-primary)',
+                    }}
+                  >
+                    <option value="MERCH">Merch & Gear</option>
+                    <option value="MEMBERSHIP">Pro Membership</option>
+                    <option value="GIFT_CARD">Gift Card</option>
+                    <option value="GAMING">Gaming</option>
+                    <option value="AI_PERK">AI Generation</option>
+                    <option value="DISCOUNT">Discount Code</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    ICON EMOJI
+                  </label>
+                  <input
+                    type="text"
+                    value={newCouponIcon}
+                    onChange={(e) => setNewCouponIcon(e.target.value)}
+                    className="w-full border rounded-xl px-3 py-2 text-xs text-center text-xl"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-primary)',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    EXPIRY DATE (OPTIONAL)
+                  </label>
+                  <input
+                    type="date"
+                    value={newCouponExpiresAt}
+                    onChange={(e) => setNewCouponExpiresAt(e.target.value)}
+                    className="w-full border rounded-xl px-3 py-2 text-xs font-mono"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-primary)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Coupon Image Upload from Local PC */}
+              <div>
+                <label className="block text-xs font-mono font-bold mb-1" style={{ color: 'var(--color-text-secondary)' }}>
+                  COUPON BANNER / PRODUCT IMAGE (UPLOAD FROM PC)
+                </label>
+                
+                {newCouponImage ? (
+                  <div 
+                    className="relative rounded-2xl border p-2 flex items-center justify-between gap-3"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  >
+                    <div className="flex items-center gap-3 overflow-hidden">
+                      <img 
+                        src={newCouponImage} 
+                        alt="Coupon preview" 
+                        className="w-14 h-14 rounded-xl object-cover border"
+                        style={{ borderColor: 'var(--color-border)' }}
+                      />
+                      <div className="overflow-hidden font-mono text-xs">
+                        <span className="font-bold text-emerald-500 block">✓ Image Uploaded</span>
+                        <span className="text-[10px] truncate block opacity-70" style={{ color: 'var(--color-text-muted)' }}>
+                          {newCouponImage}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setNewCouponImage('')}
+                      className="p-1.5 rounded-lg border hover:bg-rose-500/10 hover:text-rose-500 transition-colors cursor-pointer mr-1"
+                      style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <label 
+                    className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-4 cursor-pointer hover:border-amber-500/60 transition-all group"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleCouponImageUpload}
+                      disabled={uploadingCouponImage}
+                      className="hidden"
+                    />
+                    <div className="flex flex-col items-center gap-1.5 text-center font-mono">
+                      <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 group-hover:scale-110 transition-transform">
+                        {uploadingCouponImage ? (
+                          <div className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <Upload className="w-4 h-4" />
+                        )}
+                      </div>
+                      <span className="text-xs font-bold" style={{ color: 'var(--color-text-primary)' }}>
+                        {uploadingCouponImage ? 'Uploading image...' : 'Click to upload coupon image from PC'}
+                      </span>
+                      <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
+                        Supports PNG, JPG, WEBP, GIF (Max 8MB)
+                      </span>
+                    </div>
+                  </label>
+                )}
+              </div>
+
+              {couponMsg && <p className="text-xs font-mono font-bold">{couponMsg}</p>}
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCouponModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-mono font-bold border hover:opacity-80 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--color-surface-secondary)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingCoupon}
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-black uppercase text-xs font-mono tracking-wider shadow-md cursor-pointer"
+                >
+                  {creatingCoupon ? 'DEPLOYING...' : 'CONFIRM & DEPLOY COUPON'}
                 </button>
               </div>
             </form>

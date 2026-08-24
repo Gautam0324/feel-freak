@@ -9,6 +9,7 @@ import {
   User,
   HelpCircle,
   Shield,
+  Gift,
 } from 'lucide-react';
 import { Role, User as UserType } from '../../types';
 
@@ -32,6 +33,7 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
     { id: 'communities', label: 'Tribes', icon: Users },
     { id: 'questions', label: 'Daily & Polls', icon: HelpCircle },
     { id: 'leaderboards', label: 'Leaderboards', icon: Trophy },
+    { id: 'redeem', label: 'Redeem Coupons', icon: Gift, badge: 'REWARDS' },
     { id: 'profile', label: 'My Character', icon: User },
   ];
 

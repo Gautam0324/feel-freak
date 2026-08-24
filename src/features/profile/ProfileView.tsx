@@ -379,12 +379,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {activeSubTab === 'POSTS' && (
-          <div className="hidden sm:flex items-center gap-1 bg-neutral-900 border border-neutral-800 p-1 rounded-xl">
+          <div 
+            className="hidden sm:flex items-center gap-1 border p-1 rounded-xl"
+            style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
+          >
             <button
               onClick={() => setPostViewMode('GRID')}
               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                postViewMode === 'GRID' ? 'bg-neutral-800 text-amber-400' : 'text-neutral-500 hover:text-neutral-300'
+                postViewMode === 'GRID' ? 'bg-amber-500 text-black' : 'hover:opacity-75'
               }`}
+              style={{ color: postViewMode === 'GRID' ? '#000000' : 'var(--color-text-muted)' }}
               title="Grid View"
             >
               <Grid className="w-4 h-4" />
@@ -392,8 +396,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               onClick={() => setPostViewMode('FEED')}
               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                postViewMode === 'FEED' ? 'bg-neutral-800 text-amber-400' : 'text-neutral-500 hover:text-neutral-300'
+                postViewMode === 'FEED' ? 'bg-amber-500 text-black' : 'hover:opacity-75'
               }`}
+              style={{ color: postViewMode === 'FEED' ? '#000000' : 'var(--color-text-muted)' }}
               title="Feed View"
             >
               <List className="w-4 h-4" />
@@ -406,12 +411,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {activeSubTab === 'POSTS' && (
         <div>
           {allMyPosts.length === 0 ? (
-            <div className="text-center py-16 px-4 rounded-2xl bg-neutral-900/40 border border-dashed border-neutral-800 space-y-3">
-              <div className="w-12 h-12 rounded-full bg-neutral-950 border border-neutral-800 flex items-center justify-center mx-auto text-xl text-neutral-500">
+            <div 
+              className="text-center py-16 px-4 rounded-2xl border border-dashed space-y-3"
+              style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+            >
+              <div 
+                className="w-12 h-12 rounded-full border flex items-center justify-center mx-auto text-xl"
+                style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
+              >
                 ✍️
               </div>
-              <h3 className="text-sm font-bold text-neutral-300 font-mono uppercase">No Posts Published Yet</h3>
-              <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+              <h3 className="text-sm font-bold font-mono uppercase" style={{ color: 'var(--color-text-primary)' }}>No Posts Published Yet</h3>
+              <p className="text-xs max-w-sm mx-auto" style={{ color: 'var(--color-text-muted)' }}>
                 Create hot takes or publish high-conviction debates to showcase them directly on your profile.
               </p>
             </div>
@@ -434,7 +445,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         setSelectedPostModal(post);
                       }
                     }}
-                    className="group relative aspect-square rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-800 hover:border-amber-500/60 transition-all cursor-pointer shadow-sm"
+                    className="group relative aspect-square rounded-2xl overflow-hidden border hover:border-amber-500/60 transition-all cursor-pointer shadow-sm"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
                   >
                     {post.imageUrl ? (
                       <img
@@ -443,19 +459,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (
-                      <div className="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-neutral-900 to-neutral-950">
+                      <div 
+                        className="w-full h-full p-4 flex flex-col justify-between"
+                        style={{ backgroundColor: 'var(--color-surface)' }}
+                      >
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-neutral-800 text-amber-400">
+                          <span 
+                            className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border"
+                            style={{
+                              backgroundColor: 'var(--color-surface-hover)',
+                              borderColor: 'var(--color-border)',
+                              color: '#d97706',
+                            }}
+                          >
                             {post.postType === 'DEBATE' ? '⚖️ DEBATE' : '🔥 TAKE'}
                           </span>
-                          <span className="text-[10px] text-neutral-500 font-mono">
+                          <span className="text-[10px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
                             {new Date(post.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                           </span>
                         </div>
-                        <p className="text-xs sm:text-sm font-bold text-neutral-200 line-clamp-3 leading-snug">
+                        <p className="text-xs sm:text-sm font-bold line-clamp-3 leading-snug" style={{ color: 'var(--color-text-primary)' }}>
                           {post.title || post.content}
                         </p>
-                        <div className="text-[10px] font-mono text-neutral-500">
+                        <div className="text-[10px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
                           {post.category || post.topic || 'General'}
                         </div>
                       </div>
@@ -480,7 +506,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             /* FEED VIEW */
             <div className="space-y-4 max-w-2xl mx-auto">
               {allMyPosts.map((post: any) => (
-                <div key={post.id} className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-4">
+                <div 
+                  key={post.id} 
+                  className="p-6 rounded-2xl border space-y-4 transition-all"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                    boxShadow: 'var(--shadow-card)',
+                  }}
+                >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <img
@@ -489,18 +523,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         className="w-10 h-10 rounded-full border border-amber-500 object-cover"
                       />
                       <div>
-                        <h4 className="text-sm font-bold text-white">@{user.username}</h4>
-                        <span className="text-[11px] font-mono text-neutral-500">
+                        <h4 className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>@{user.username}</h4>
+                        <span className="text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
                           {post.category || post.topic} • {new Date(post.createdAt).toLocaleDateString()}
                         </span>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-neutral-950 text-amber-400 border border-neutral-800 uppercase">
+                    <span 
+                      className="text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase border"
+                      style={{
+                        backgroundColor: 'var(--color-surface-hover)',
+                        borderColor: 'var(--color-border)',
+                        color: '#d97706',
+                      }}
+                    >
                       {post.postType}
                     </span>
                   </div>
 
-                  <p className="text-sm text-neutral-200 leading-relaxed font-medium">
+                  <p className="text-sm leading-relaxed font-medium" style={{ color: 'var(--color-text-primary)' }}>
                     {post.title || post.content}
                   </p>
 
@@ -508,13 +549,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <img
                       src={post.imageUrl}
                       alt="Post attachment"
-                      className="w-full max-h-80 object-cover rounded-xl border border-neutral-800"
+                      className="w-full max-h-80 object-cover rounded-xl border"
+                      style={{ borderColor: 'var(--color-border)' }}
                     />
                   )}
 
-                  <div className="flex items-center justify-between pt-2 border-t border-neutral-800 text-xs font-mono text-neutral-400">
+                  <div className="flex items-center justify-between pt-2 border-t text-xs font-mono" style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
                     <div className="flex items-center gap-4">
-                      <span className="flex items-center gap-1 text-amber-400">
+                      <span className="flex items-center gap-1 text-amber-500 font-bold">
                         <Heart className="w-4 h-4" />
                         {post.postType === 'DEBATE' ? `${post.totalVotes || 0} Votes` : `${(post.reactions?.agree || 0) + (post.reactions?.maybe || 0) + (post.reactions?.disagree || 0)} Reactions`}
                       </span>
@@ -528,7 +570,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       {post.postType === 'DEBATE' && onSelectDebate && (
                         <button
                           onClick={() => onSelectDebate(post.id)}
-                          className="text-amber-400 hover:underline font-bold"
+                          className="text-amber-500 hover:underline font-bold"
                         >
                           View Arena →
                         </button>
@@ -541,7 +583,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                               await onDeletePost(post.id, post.postType);
                             }
                           }}
-                          className="p-1.5 rounded-lg text-neutral-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer flex items-center gap-1 text-[11px]"
+                          className="p-1.5 rounded-lg hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer flex items-center gap-1 text-[11px]"
+                          style={{ color: 'var(--color-text-muted)' }}
                           title="Delete your post"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -561,10 +604,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {activeSubTab === 'SAVED' && (
         <div>
           {mySavedPosts.length === 0 ? (
-            <div className="text-center py-16 px-4 rounded-2xl bg-neutral-900/40 border border-dashed border-neutral-800 space-y-3">
-              <Bookmark className="w-10 h-10 text-neutral-600 mx-auto" />
-              <h3 className="text-sm font-bold text-neutral-300 font-mono uppercase">No Saved Posts</h3>
-              <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+            <div 
+              className="text-center py-16 px-4 rounded-2xl border border-dashed space-y-3"
+              style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+            >
+              <Bookmark className="w-10 h-10 mx-auto" style={{ color: 'var(--color-text-muted)' }} />
+              <h3 className="text-sm font-bold font-mono uppercase" style={{ color: 'var(--color-text-primary)' }}>No Saved Posts</h3>
+              <p className="text-xs max-w-sm mx-auto" style={{ color: 'var(--color-text-muted)' }}>
                 Bookmark debates, takes, and questions across FeelFreak to access them instantly from your profile.
               </p>
             </div>
@@ -574,20 +620,32 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <div
                   key={post.id}
                   onClick={() => post.postType === 'DEBATE' && onSelectDebate ? onSelectDebate(post.id) : setSelectedPostModal(post)}
-                  className="p-5 rounded-2xl bg-neutral-900 border border-neutral-800 hover:border-amber-500/50 transition-all cursor-pointer space-y-3"
+                  className="p-5 rounded-2xl border hover:border-amber-500/50 transition-all cursor-pointer space-y-3 shadow-sm"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                    boxShadow: 'var(--shadow-card)',
+                  }}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-amber-400 uppercase font-bold px-2 py-0.5 rounded bg-neutral-950 border border-neutral-800">
+                    <span 
+                      className="text-[10px] font-mono uppercase font-bold px-2 py-0.5 rounded border"
+                      style={{
+                        backgroundColor: 'var(--color-surface-hover)',
+                        borderColor: 'var(--color-border)',
+                        color: '#d97706',
+                      }}
+                    >
                       {post.postType}
                     </span>
-                    <span className="text-xs text-neutral-500 font-mono">@{post.authorUsername}</span>
+                    <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>@{post.authorUsername}</span>
                   </div>
-                  <h4 className="text-sm font-bold text-white line-clamp-2">
+                  <h4 className="text-sm font-bold line-clamp-2" style={{ color: 'var(--color-text-primary)' }}>
                     {post.title || post.content}
                   </h4>
-                  <div className="flex items-center justify-between text-xs font-mono text-neutral-400 pt-2 border-t border-neutral-800">
+                  <div className="flex items-center justify-between text-xs font-mono pt-2 border-t" style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
                     <span>{post.category || post.topic}</span>
-                    <span className="text-amber-400 font-bold">Open Post →</span>
+                    <span className="text-amber-500 font-bold">Open Post →</span>
                   </div>
                 </div>
               ))}
@@ -598,18 +656,35 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* ACHIEVEMENTS & TROPHY CASE */}
       {activeSubTab === 'BADGES' && (
-        <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-5">
+        <div 
+          className="p-6 rounded-2xl border space-y-5 transition-all"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            boxShadow: 'var(--shadow-card)',
+          }}
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-                <Trophy className="w-4 h-4 text-amber-400" />
+              <div 
+                className="w-8 h-8 rounded-lg border flex items-center justify-center"
+                style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
+              >
+                <Trophy className="w-4 h-4 text-amber-500" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white font-mono uppercase tracking-tight">TROPHY CASE & BADGES</h3>
-                <p className="text-[11px] text-neutral-400">Complete challenges, win debates and rank up to collect badges.</p>
+                <h3 className="text-base font-bold font-mono uppercase tracking-tight" style={{ color: 'var(--color-text-primary)' }}>TROPHY CASE & BADGES</h3>
+                <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>Complete challenges, win debates and rank up to collect badges.</p>
               </div>
             </div>
-            <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
+            <span 
+              className="text-xs font-mono font-bold border px-3 py-1 rounded-full"
+              style={{
+                backgroundColor: 'var(--color-surface-hover)',
+                borderColor: 'var(--color-border)',
+                color: '#d97706',
+              }}
+            >
               {(user.achievements || []).length} Unlocked
             </span>
           </div>
@@ -682,27 +757,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   return (
                     <div
                       key={badge.id}
-                      className={`p-4 rounded-xl border transition-all relative overflow-hidden flex flex-col justify-between ${
-                        isUnlocked
-                          ? 'bg-neutral-950/90 border-amber-500/30 hover:border-amber-500 shadow-md shadow-amber-500/5'
-                          : 'bg-neutral-950/40 border-neutral-800/60 opacity-60'
-                      }`}
+                      className="p-4 rounded-xl border transition-all relative overflow-hidden flex flex-col justify-between"
+                      style={{
+                        backgroundColor: isUnlocked ? 'var(--color-surface)' : 'var(--color-surface-secondary)',
+                        borderColor: isUnlocked ? '#f59e0b50' : 'var(--color-border)',
+                        opacity: isUnlocked ? 1 : 0.65,
+                        boxShadow: isUnlocked ? 'var(--shadow-card)' : 'none',
+                      }}
                     >
                       <div>
                         <div className="flex items-start justify-between gap-3 mb-2.5">
                           <div className="flex items-center gap-3">
-                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl border ${
-                              isUnlocked
-                                ? 'bg-amber-500/10 border-amber-500/30 shadow-inner'
-                                : 'bg-neutral-900 border-neutral-800 text-neutral-600'
-                            }`}>
-                              {isUnlocked ? badge.icon : <Lock className="w-5 h-5 text-neutral-600" />}
+                            <div 
+                              className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl border"
+                              style={{
+                                backgroundColor: isUnlocked ? 'var(--color-surface-hover)' : 'var(--color-surface)',
+                                borderColor: isUnlocked ? '#f59e0b40' : 'var(--color-border)',
+                              }}
+                            >
+                              {isUnlocked ? badge.icon : <Lock className="w-5 h-5" style={{ color: 'var(--color-text-muted)' }} />}
                             </div>
                             <div>
-                              <h4 className={`text-xs font-bold leading-tight ${isUnlocked ? 'text-white' : 'text-neutral-400'}`}>
+                              <h4 className="text-xs font-bold leading-tight" style={{ color: 'var(--color-text-primary)' }}>
                                 {badge.title}
                               </h4>
-                              <span className={`text-[10px] font-mono mt-0.5 inline-block ${isUnlocked ? 'text-amber-400 font-semibold' : 'text-neutral-600'}`}>
+                              <span className="text-[10px] font-mono mt-0.5 inline-block text-amber-500 font-semibold">
                                 +{badge.rewardFp} FP {isUnlocked ? 'Earned' : 'Reward'}
                               </span>
                             </div>
@@ -710,24 +789,30 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
                           <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-bold uppercase ${
                             badge.rarity === 'LEGENDARY'
-                              ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                              ? 'bg-purple-500/20 text-purple-600 border border-purple-500/30'
                               : badge.rarity === 'EPIC'
-                              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                              ? 'bg-amber-500/20 text-amber-600 border border-amber-500/30'
                               : badge.rarity === 'RARE'
-                              ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                              : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
-                          }`}>
+                              ? 'bg-cyan-500/20 text-cyan-600 border border-cyan-500/30'
+                              : 'border'
+                          }`}
+                          style={{
+                            backgroundColor: ['LEGENDARY', 'EPIC', 'RARE'].includes(badge.rarity) ? undefined : 'var(--color-surface-hover)',
+                            borderColor: ['LEGENDARY', 'EPIC', 'RARE'].includes(badge.rarity) ? undefined : 'var(--color-border)',
+                            color: ['LEGENDARY', 'EPIC', 'RARE'].includes(badge.rarity) ? undefined : 'var(--color-text-muted)',
+                          }}
+                          >
                             {badge.rarity}
                           </span>
                         </div>
 
-                        <p className="text-[11px] text-neutral-400 leading-relaxed">
+                        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
                           {badge.description}
                         </p>
                       </div>
 
-                      <div className="mt-3 pt-2.5 border-t border-neutral-900 flex items-center justify-between text-[10px] font-mono">
-                        <span className={isUnlocked ? 'text-emerald-400 font-bold' : 'text-neutral-600'}>
+                      <div className="mt-3 pt-2.5 border-t flex items-center justify-between text-[10px] font-mono" style={{ borderColor: 'var(--color-border)' }}>
+                        <span className={isUnlocked ? 'text-emerald-500 font-bold' : ''} style={{ color: isUnlocked ? undefined : 'var(--color-text-muted)' }}>
                           {isUnlocked ? '✓ UNLOCKED' : '🔒 LOCKED'}
                         </span>
                       </div>
