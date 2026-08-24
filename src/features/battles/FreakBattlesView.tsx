@@ -290,22 +290,53 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           {/* Side A */}
           <div className={`p-6 rounded-2xl border transition-all ${
-            activeBattle.userVote === 'A' ? 'bg-neutral-950 border-amber-500' : 'bg-neutral-950/60 border-neutral-800'
+            activeBattle.userVote === 'A' ? 'bg-neutral-950 border-amber-500 shadow-amber-500/10 shadow-lg' : 'bg-neutral-950/60 border-neutral-800'
           }`}>
-            <div className="flex items-center gap-4 mb-4">
-              <img
-                src={activeBattle.userA?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${activeBattle.userA?.username || 'A'}`}
-                alt={activeBattle.userA?.username || 'Side A'}
-                className="w-14 h-14 rounded-full object-cover border-2 border-amber-500"
-              />
-              <div>
-                <span className="text-[10px] uppercase font-mono text-amber-400 block font-bold">SIDE A • {activeBattle.userA?.stance || 'PRO'}</span>
-                <h3 className="text-base font-bold text-white leading-tight">@{activeBattle.userA?.username || 'Side A'}</h3>
-                <span className="text-xs text-neutral-400 font-mono">LVL {activeBattle.userA?.level || 1} • {activeBattle.userA?.title || 'Contender'}</span>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="flex items-center gap-3.5">
+                <img
+                  src={activeBattle.userA?.avatar || `https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80`}
+                  alt={activeBattle.userA?.username || 'Side A'}
+                  className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-500 shadow-md shrink-0"
+                />
+                <div>
+                  <span className="text-[10px] uppercase font-mono text-amber-400 block font-bold tracking-wider">SIDE A • {activeBattle.userA?.stance || 'PRO'}</span>
+                  <h3 className="text-base font-bold text-white leading-tight">
+                    {activeBattle.userA?.displayName || `@${activeBattle.userA?.username || 'Side A'}`}
+                  </h3>
+                  <span className="text-xs text-neutral-400 font-mono">@{activeBattle.userA?.username} • LVL {activeBattle.userA?.level || 1} • {activeBattle.userA?.title || 'Contender'}</span>
+                </div>
               </div>
+
+              {currentUser && activeBattle.userA?.userId && activeBattle.userA?.userId !== currentUser.id && (
+                <button
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    try {
+                      const res = await api.toggleFollowUser(activeBattle.userA.userId);
+                      if (res.isFollowing) {
+                        currentUser.followingUserIds = [...(currentUser.followingUserIds || []), activeBattle.userA.userId];
+                      } else {
+                        currentUser.followingUserIds = (currentUser.followingUserIds || []).filter(id => id !== activeBattle.userA.userId);
+                      }
+                      // force re-render
+                      setSelectedBattleId(activeBattle.id);
+                    } catch (err) {
+                      console.error('Failed to toggle follow', err);
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                    currentUser.followingUserIds?.includes(activeBattle.userA?.userId)
+                      ? 'bg-neutral-800 text-neutral-400 border border-neutral-700 hover:bg-red-950/40 hover:text-red-400'
+                      : 'bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500 hover:text-black'
+                  }`}
+                >
+                  {currentUser.followingUserIds?.includes(activeBattle.userA?.userId) ? '✓ Following' : '+ Follow'}
+                </button>
+              )}
             </div>
 
-            <p className="text-xs text-neutral-300  mb-4 leading-relaxed">
+            <p className="text-xs text-neutral-300 mb-4 leading-relaxed bg-neutral-900/60 p-3 rounded-xl border border-neutral-800/80">
               "{activeBattle.userA?.openingStatement || 'Ready to defend this stance with facts and conviction.'}"
             </p>
 
@@ -314,7 +345,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               
               {activeBattle.userA?.userId === currentUser?.id || activeBattle.userA?.username === currentUser?.username ? (
                 <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
-                  ⚔️ Your Corner (Cannot self-back)
+                  ⚔️ Your Corner
                 </span>
               ) : activeBattle.userB?.userId === currentUser?.id || activeBattle.userB?.username === currentUser?.username ? (
                 <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
@@ -323,9 +354,9 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               ) : (
                 <button
                   onClick={() => onVoteBattle(activeBattle.id, 'A')}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
+                  className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer transition-all ${
                     activeBattle.userVote === 'A'
-                      ? 'bg-amber-500 text-black'
+                      ? 'bg-amber-500 text-black shadow'
                       : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
                   }`}
                 >
@@ -337,22 +368,53 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
           {/* Side B */}
           <div className={`p-6 rounded-2xl border transition-all ${
-            activeBattle.userVote === 'B' ? 'bg-neutral-950 border-amber-500' : 'bg-neutral-950/60 border-neutral-800'
+            activeBattle.userVote === 'B' ? 'bg-neutral-950 border-amber-500 shadow-amber-500/10 shadow-lg' : 'bg-neutral-950/60 border-neutral-800'
           }`}>
-            <div className="flex items-center gap-4 mb-4">
-              <img
-                src={activeBattle.userB?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${activeBattle.userB?.username || 'B'}`}
-                alt={activeBattle.userB?.username || 'Side B'}
-                className="w-14 h-14 rounded-full object-cover border-2 border-neutral-700"
-              />
-              <div>
-                <span className="text-[10px] uppercase font-mono text-neutral-400 block font-bold">SIDE B • {activeBattle.userB?.stance || 'CON'}</span>
-                <h3 className="text-base font-bold text-white leading-tight">@{activeBattle.userB?.username || 'Side B'}</h3>
-                <span className="text-xs text-neutral-400 font-mono">LVL {activeBattle.userB?.level || 1} • {activeBattle.userB?.title || 'Contender'}</span>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="flex items-center gap-3.5">
+                <img
+                  src={activeBattle.userB?.avatar || `https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80`}
+                  alt={activeBattle.userB?.username || 'Side B'}
+                  className="w-14 h-14 rounded-2xl object-cover border-2 border-neutral-700 shadow-md shrink-0"
+                />
+                <div>
+                  <span className="text-[10px] uppercase font-mono text-neutral-400 block font-bold tracking-wider">SIDE B • {activeBattle.userB?.stance || 'CON'}</span>
+                  <h3 className="text-base font-bold text-white leading-tight">
+                    {activeBattle.userB?.displayName || `@${activeBattle.userB?.username || 'Side B'}`}
+                  </h3>
+                  <span className="text-xs text-neutral-400 font-mono">@{activeBattle.userB?.username} • LVL {activeBattle.userB?.level || 1} • {activeBattle.userB?.title || 'Contender'}</span>
+                </div>
               </div>
+
+              {currentUser && activeBattle.userB?.userId && activeBattle.userB?.userId !== currentUser.id && (
+                <button
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    try {
+                      const res = await api.toggleFollowUser(activeBattle.userB.userId);
+                      if (res.isFollowing) {
+                        currentUser.followingUserIds = [...(currentUser.followingUserIds || []), activeBattle.userB.userId];
+                      } else {
+                        currentUser.followingUserIds = (currentUser.followingUserIds || []).filter(id => id !== activeBattle.userB.userId);
+                      }
+                      // force re-render
+                      setSelectedBattleId(activeBattle.id);
+                    } catch (err) {
+                      console.error('Failed to toggle follow', err);
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                    currentUser.followingUserIds?.includes(activeBattle.userB?.userId)
+                      ? 'bg-neutral-800 text-neutral-400 border border-neutral-700 hover:bg-red-950/40 hover:text-red-400'
+                      : 'bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500 hover:text-black'
+                  }`}
+                >
+                  {currentUser.followingUserIds?.includes(activeBattle.userB?.userId) ? '✓ Following' : '+ Follow'}
+                </button>
+              )}
             </div>
 
-            <p className="text-xs text-neutral-300  mb-4 leading-relaxed">
+            <p className="text-xs text-neutral-300 mb-4 leading-relaxed bg-neutral-900/60 p-3 rounded-xl border border-neutral-800/80">
               "{activeBattle.userB?.openingStatement || 'Challenging assumptions and bringing real-world counterarguments.'}"
             </p>
 
@@ -361,7 +423,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               
               {activeBattle.userB?.userId === currentUser?.id || activeBattle.userB?.username === currentUser?.username ? (
                 <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
-                  ⚔️ Your Corner (Cannot self-back)
+                  ⚔️ Your Corner
                 </span>
               ) : activeBattle.userA?.userId === currentUser?.id || activeBattle.userA?.username === currentUser?.username ? (
                 <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
@@ -370,9 +432,9 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               ) : (
                 <button
                   onClick={() => onVoteBattle(activeBattle.id, 'B')}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
+                  className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer transition-all ${
                     activeBattle.userVote === 'B'
-                      ? 'bg-amber-500 text-black'
+                      ? 'bg-amber-500 text-black shadow'
                       : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
                   }`}
                 >
