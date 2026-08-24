@@ -24,10 +24,27 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'RESOLVED'>('ALL');
 
-  const categories = ['All', 'Workplace', 'Artificial Intelligence', 'Relationships', 'Finance', 'Lifestyle'];
+  // Dynamically aggregate unique categories present across debates
+  const dynamicCategories = Array.from(
+    new Set([
+      'All',
+      'Technology',
+      'Artificial Intelligence',
+      'Culture',
+      'Workplace',
+      'Philosophy',
+      'Finance',
+      ...debates.map((d) => d.category).filter(Boolean),
+    ])
+  );
 
   const filtered = debates.filter((d) => {
-    const matchCat = categoryFilter === 'All' || d.category.toLowerCase().includes(categoryFilter.toLowerCase());
+    if (!d) return false;
+    const cat = d.category || '';
+    const matchCat =
+      categoryFilter === 'All' ||
+      cat.toLowerCase().includes(categoryFilter.toLowerCase()) ||
+      categoryFilter.toLowerCase().includes(cat.toLowerCase());
     const matchStatus = statusFilter === 'ALL' || d.status === statusFilter;
     return matchCat && matchStatus;
   });
@@ -61,7 +78,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
       {/* Category Pills & Filters */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-neutral-800 pb-3">
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
-          {categories.map((cat) => (
+          {dynamicCategories.map((cat) => (
             <button
               key={cat}
               onClick={() => setCategoryFilter(cat)}

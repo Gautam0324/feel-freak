@@ -21,6 +21,14 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
   const [selectedBattleId, setSelectedBattleId] = useState<string>(battles[0]?.id || '');
   const [chatMsg, setChatMsg] = useState('');
   const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [activeRound, setActiveRound] = useState<number>(1);
+  const [roundVotes, setRoundVotes] = useState<Record<number, { votesA: number; votesB: number; winner?: string }>>({
+    1: { votesA: 14, votesB: 9, winner: 'userA' },
+    2: { votesA: 18, votesB: 22, winner: 'userB' },
+    3: { votesA: 25, votesB: 19 },
+    4: { votesA: 0, votesB: 0 },
+    5: { votesA: 0, votesB: 0 },
+  });
   const [chatMessages, setChatMessages] = useState<Array<{ id: string; user: string; text: string; side?: string }>>([
     { id: '1', user: 'LunaFreak', text: 'Spontaneous brainstorming is ruined over Zoom. There is no natural cadence.', side: 'A' },
     { id: '2', user: 'TechSage', text: 'Asynchronous documentation produces deeper insights than loud extroverts in open offices.', side: 'B' },
@@ -29,6 +37,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [topic, setTopic] = useState('');
+  const [description, setDescription] = useState('');
   const [opponentUsername, setOpponentUsername] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -56,10 +65,12 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
     try {
       await onCreateBattle({
         topic,
+        description: description.trim() || undefined,
         opponentUsername: opponentUsername || 'TechSage',
       });
       setShowScheduleModal(false);
       setTopic('');
+      setDescription('');
       setOpponentUsername('');
     } catch (e) {
       console.error(e);
@@ -233,9 +244,47 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
             )}
           </div>
 
-        <h2 className="text-xl sm:text-2xl font-black text-center text-white  uppercase tracking-tight">
-          "{activeBattle.topic}"
-        </h2>
+        <div className="space-y-1.5 text-center">
+          <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+            "{activeBattle.topic}"
+          </h2>
+          {activeBattle.description && (
+            <p className="text-xs text-neutral-400 max-w-xl mx-auto leading-relaxed">
+              {activeBattle.description}
+            </p>
+          )}
+        </div>
+
+        {/* 5-Round Polling Stepper */}
+        <div className="p-4 rounded-2xl bg-neutral-950/80 border border-neutral-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold font-mono text-amber-500 uppercase tracking-wider">
+                🎯 Round {activeRound} of 5 Poll
+              </span>
+              <span className="text-[10px] text-neutral-400 font-mono">
+                (Overall Winner decided by cumulative round vote percentage)
+              </span>
+            </div>
+            <div className="flex gap-1.5">
+              {[1, 2, 3, 4, 5].map((rnd) => (
+                <button
+                  key={rnd}
+                  onClick={() => setActiveRound(rnd)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                    activeRound === rnd
+                      ? 'bg-amber-500 text-black shadow-sm'
+                      : rnd < activeRound
+                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                      : 'bg-neutral-900 text-neutral-500 hover:text-white'
+                  }`}
+                >
+                  R{rnd} {roundVotes[rnd]?.winner ? '✓' : ''}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
 
         {/* 1v1 Combatants Stage */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
@@ -262,16 +311,27 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
             <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
               <span className="text-xs font-mono font-bold text-amber-400">{pctA}% ({votesA} Spectator Votes)</span>
-              <button
-                onClick={() => onVoteBattle(activeBattle.id, 'A')}
-                className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
-                  activeBattle.userVote === 'A'
-                    ? 'bg-amber-500 text-black'
-                    : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
-                }`}
-              >
-                Back @{activeBattle.userA?.username || 'Side A'}
-              </button>
+              
+              {activeBattle.userA?.userId === currentUser?.id || activeBattle.userA?.username === currentUser?.username ? (
+                <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
+                  ⚔️ Your Corner (Cannot self-back)
+                </span>
+              ) : activeBattle.userB?.userId === currentUser?.id || activeBattle.userB?.username === currentUser?.username ? (
+                <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
+                  🛡️ Opponent Corner
+                </span>
+              ) : (
+                <button
+                  onClick={() => onVoteBattle(activeBattle.id, 'A')}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
+                    activeBattle.userVote === 'A'
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
+                  }`}
+                >
+                  Back @{activeBattle.userA?.username || 'Side A'}
+                </button>
+              )}
             </div>
           </div>
 
@@ -298,16 +358,27 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
             <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
               <span className="text-xs font-mono font-bold text-neutral-400">{pctB}% ({votesB} Spectator Votes)</span>
-              <button
-                onClick={() => onVoteBattle(activeBattle.id, 'B')}
-                className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
-                  activeBattle.userVote === 'B'
-                    ? 'bg-amber-500 text-black'
-                    : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
-                }`}
-              >
-                Back @{activeBattle.userB?.username || 'Side B'}
-              </button>
+              
+              {activeBattle.userB?.userId === currentUser?.id || activeBattle.userB?.username === currentUser?.username ? (
+                <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
+                  ⚔️ Your Corner (Cannot self-back)
+                </span>
+              ) : activeBattle.userA?.userId === currentUser?.id || activeBattle.userA?.username === currentUser?.username ? (
+                <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
+                  🛡️ Opponent Corner
+                </span>
+              ) : (
+                <button
+                  onClick={() => onVoteBattle(activeBattle.id, 'B')}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer ${
+                    activeBattle.userVote === 'B'
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
+                  }`}
+                >
+                  Back @{activeBattle.userB?.username || 'Side B'}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -372,6 +443,19 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
                   className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-neutral-400 mb-1 font-mono">
+                  CHALLENGE REASONING & TERMS (OPTIONAL)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Provide context on why this debate matters and any specific parameters..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500 resize-none"
                 />
               </div>
 

@@ -130,6 +130,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
   const [initialAnswer, setInitialAnswer] = useState('');
   const [sideA, setSideA] = useState('PRO');
   const [sideB, setSideB] = useState('CON');
+  const [creatorStance, setCreatorStance] = useState<'A' | 'B'>('A');
   const [communityId, setCommunityId] = useState(communities[0]?.id || 'comm_ai');
   const [topic, setTopic] = useState('Technology');
   const [imageUrl, setImageUrl] = useState('');
@@ -492,55 +493,101 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
               {/* Sides / Stances (Debate & Arguments) */}
               {contentType === 'DEBATE' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div 
-                    className="space-y-1.5 p-3 rounded-2xl border"
-                    style={{ backgroundColor: 'rgba(16, 185, 129, 0.05)', borderColor: 'rgba(16, 185, 129, 0.25)' }}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-emerald-600 flex items-center gap-1.5 uppercase">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                        SIDE A (PRO / AFFIRMATIVE)
-                      </span>
+                <div className="space-y-3 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div 
+                      className="space-y-1.5 p-3 rounded-2xl border"
+                      style={{ backgroundColor: 'rgba(16, 185, 129, 0.05)', borderColor: 'rgba(16, 185, 129, 0.25)' }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-emerald-600 flex items-center gap-1.5 uppercase">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                          SIDE A (PRO / AFFIRMATIVE)
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. PRO / In Favor"
+                        value={sideA}
+                        onChange={(e) => setSideA(e.target.value)}
+                        className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 font-medium"
+                        style={{
+                          backgroundColor: 'var(--color-surface)',
+                          borderColor: 'rgba(16, 185, 129, 0.3)',
+                          color: 'var(--color-text-primary)',
+                        }}
+                      />
                     </div>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. PRO / In Favor"
-                      value={sideA}
-                      onChange={(e) => setSideA(e.target.value)}
-                      className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 font-medium"
-                      style={{
-                        backgroundColor: 'var(--color-surface)',
-                        borderColor: 'rgba(16, 185, 129, 0.3)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    />
+
+                    <div 
+                      className="space-y-1.5 p-3 rounded-2xl border"
+                      style={{ backgroundColor: 'rgba(244, 63, 94, 0.05)', borderColor: 'rgba(244, 63, 94, 0.25)' }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-rose-600 flex items-center gap-1.5 uppercase">
+                          <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                          SIDE B (CON / OPPOSITION)
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. CON / Against"
+                        value={sideB}
+                        onChange={(e) => setSideB(e.target.value)}
+                        className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/20 font-medium"
+                        style={{
+                          backgroundColor: 'var(--color-surface)',
+                          borderColor: 'rgba(244, 63, 94, 0.3)',
+                          color: 'var(--color-text-primary)',
+                        }}
+                      />
+                    </div>
                   </div>
 
+                  {/* Creator Initial Stance Choice */}
                   <div 
-                    className="space-y-1.5 p-3 rounded-2xl border"
-                    style={{ backgroundColor: 'rgba(244, 63, 94, 0.05)', borderColor: 'rgba(244, 63, 94, 0.25)' }}
+                    className="p-3 rounded-2xl border flex items-center justify-between gap-3"
+                    style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-rose-600 flex items-center gap-1.5 uppercase">
-                        <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                        SIDE B (CON / OPPOSITION)
-                      </span>
+                    <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+                      Your Initial Creator Stance:
+                    </span>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setCreatorStance('A')}
+                        className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                          creatorStance === 'A'
+                            ? 'bg-emerald-500 text-black border-emerald-500'
+                            : 'hover:opacity-80'
+                        }`}
+                        style={{
+                          backgroundColor: creatorStance === 'A' ? '#10b981' : 'var(--color-surface)',
+                          borderColor: creatorStance === 'A' ? '#10b981' : 'var(--color-border)',
+                          color: creatorStance === 'A' ? '#000000' : 'var(--color-text-primary)',
+                        }}
+                      >
+                        Argue {sideA || 'Side A'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCreatorStance('B')}
+                        className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                          creatorStance === 'B'
+                            ? 'bg-rose-500 text-white border-rose-500'
+                            : 'hover:opacity-80'
+                        }`}
+                        style={{
+                          backgroundColor: creatorStance === 'B' ? '#f43f5e' : 'var(--color-surface)',
+                          borderColor: creatorStance === 'B' ? '#f43f5e' : 'var(--color-border)',
+                          color: creatorStance === 'B' ? '#ffffff' : 'var(--color-text-primary)',
+                        }}
+                      >
+                        Argue {sideB || 'Side B'}
+                      </button>
                     </div>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. CON / Against"
-                      value={sideB}
-                      onChange={(e) => setSideB(e.target.value)}
-                      className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/20 font-medium"
-                      style={{
-                        backgroundColor: 'var(--color-surface)',
-                        borderColor: 'rgba(244, 63, 94, 0.3)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    />
                   </div>
                 </div>
               )}

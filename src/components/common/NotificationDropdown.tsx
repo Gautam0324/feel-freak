@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Notification } from '../../types';
 import { api } from '../../lib/api';
-import { Swords, Zap, Trophy, Flame, Bell } from 'lucide-react';
+import { Swords, Zap, Trophy, Flame, Bell, Shield, CheckCircle2 } from 'lucide-react';
 
 interface NotificationDropdownProps {
   notifications: Notification[];
@@ -16,7 +16,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   onSelectNotification,
   onRespondChallenge,
 }) => {
-  const [actingId, setActingId] = React.useState<string | null>(null);
+  const [actingId, setActingId] = useState<string | null>(null);
+  const [selectedLevelNotif, setSelectedLevelNotif] = useState<Notification | null>(null);
+
   return (
     <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-neutral-900 border border-neutral-800 shadow-2xl z-50 overflow-hidden text-left">
       <div className="p-4 border-b border-neutral-800 flex items-center justify-between">
@@ -145,12 +147,97 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
                       </button>
                     </div>
                   )}
+
+                  {notif.type === 'LEVEL_UP' && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedLevelNotif(notif);
+                      }}
+                      className="mt-2 text-[10px] font-mono font-bold text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>⚡ View Unlocked Tribe Capabilities</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );
           })
         )}
       </div>
+
+      {selectedLevelNotif && (
+        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-neutral-900 border border-amber-500/40 rounded-3xl w-full max-w-md p-6 space-y-5 shadow-2xl relative overflow-hidden">
+            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500 via-orange-500 to-purple-600" />
+
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+              <div className="flex items-center gap-2">
+                <Zap className="w-5 h-5 text-amber-500" />
+                <h3 className="text-sm font-bold text-white font-mono uppercase">
+                  TRIBE CAPABILITIES UNLOCKED
+                </h3>
+              </div>
+              <button
+                onClick={() => setSelectedLevelNotif(null)}
+                className="text-neutral-400 hover:text-white p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="text-center space-y-2 py-2">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center mx-auto shadow-lg shadow-amber-500/10">
+                <Shield className="w-7 h-7" />
+              </div>
+              <h4 className="text-lg font-black text-white uppercase tracking-tight">
+                Level 3 Citizen Status
+              </h4>
+              <p className="text-xs text-neutral-400 max-w-xs mx-auto">
+                {selectedLevelNotif.message || 'You have reached Citizen Tier 3 and unlocked official community authority powers.'}
+              </p>
+            </div>
+
+            {/* Unlocked Capabilities List */}
+            <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2.5 text-xs">
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold text-white block">Tribe Co-Captain & Moderation</span>
+                  <span className="text-neutral-400 text-[11px]">Pin high-conviction debates and enforce topic rules.</span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold text-white block">Host 1v1 Battle Arena</span>
+                  <span className="text-neutral-400 text-[11px]">Directly issue challenges to other debaters in the colosseum.</span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold text-white block">Exclusive Tier 3 Coupons</span>
+                  <span className="text-neutral-400 text-[11px]">Unlock higher-value merchant vouchers in the Redeem Marketplace.</span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                setSelectedLevelNotif(null);
+                onSelectNotification('/tribes');
+              }}
+              className="w-full py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-bold text-xs font-mono uppercase tracking-wider cursor-pointer shadow-md transition-all"
+            >
+              Explore Tribe Capabilities
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

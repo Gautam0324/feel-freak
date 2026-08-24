@@ -29,6 +29,9 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
   const [argSide, setArgSide] = useState<'PRO' | 'CON'>('PRO');
   const [argContent, setArgContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [openReplyArgId, setOpenReplyArgId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [argReplies, setArgReplies] = useState<Record<string, Array<{ authorUsername: string; text: string; time: string }>>>({});
 
   const loadDetail = async () => {
     try {
@@ -314,9 +317,16 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
             <textarea
               rows={3}
               required
-              placeholder={`Defend ${isAuthor ? (argSide === 'PRO' ? debate.sideA : debate.sideB) : (debate.userVote === 'A' ? debate.sideA : debate.sideB)} with empirical reasoning...`}
+              placeholder="Type your empirical reasoning, steelmanned rebuttal, or facts..."
               value={argContent}
-              onChange={(e) => setArgContent(e.target.value)}
+              onChange={(e) => {
+                let val = e.target.value;
+                // Auto-strip Pro/Con prefix if pasted or autofilled
+                if (val.toLowerCase().startsWith('pro:') || val.toLowerCase().startsWith('con:')) {
+                  val = val.replace(/^(pro|con):\s*/i, '');
+                }
+                setArgContent(val);
+              }}
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
             />
             <div className="flex items-center justify-between">
@@ -341,9 +351,9 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
         )}
       </div>
 
-      {/* 2-Column Split Arguments */}
+      {/* 2-Column Split Arguments with Nested Rebuttal Comments */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* PRO */}
+        {/* PRO ARGS */}
         <div className="space-y-3">
           <div className="pb-2 border-b border-neutral-800">
             <span className="text-[10px] font-bold font-mono text-amber-400 uppercase tracking-widest">
@@ -355,7 +365,7 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
             {proArgs.map((arg) => (
               <div
                 key={arg.id}
-                className="p-4 rounded-xl bg-neutral-900/40 border border-neutral-800 space-y-2"
+                className="p-4 rounded-xl bg-neutral-900/40 border border-neutral-800 space-y-3"
               >
                 <div className="flex items-center justify-between text-xs font-mono">
                   <span className="font-bold text-white">@{arg.authorUsername}</span>
@@ -366,19 +376,84 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                 <p className="text-xs text-neutral-300 leading-relaxed">
                   {arg.content}
                 </p>
-                <button
-                  onClick={() => handleUpvoteArg(arg.id)}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
-                >
-                  <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
-                  <span>{arg.upvotes}</span>
-                </button>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={() => handleUpvoteArg(arg.id)}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
+                  >
+                    <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
+                    <span>{arg.upvotes}</span>
+                  </button>
+                  <button
+                    onClick={() => setOpenReplyArgId(openReplyArgId === arg.id ? null : arg.id)}
+                    className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-400 hover:text-white hover:border-neutral-700 cursor-pointer"
+                  >
+                    💬 Reply / Rebut
+                  </button>
+                </div>
+
+                {/* Local Argument Reply Thread */}
+                {((argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
+                  <div className="mt-3 pt-3 border-t border-neutral-800/80 space-y-2">
+                    {argReplies[arg.id]?.map((reply, idx) => (
+                      <div key={idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
+                          <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                          <span>{reply.time}</span>
+                        </div>
+                        <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
+                      </div>
+                    ))}
+
+                    {openReplyArgId === arg.id && (
+                      <div className="flex gap-1.5 pt-1">
+                        <input
+                          type="text"
+                          placeholder="Write a direct rebuttal / counter..."
+                          value={replyText}
+                          onChange={(e) => setReplyText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && replyText.trim()) {
+                              setArgReplies(prev => ({
+                                ...prev,
+                                [arg.id]: [
+                                  ...(prev[arg.id] || []),
+                                  { authorUsername: currentUser?.username || 'You', text: replyText.trim(), time: 'Just now' }
+                                ]
+                              }));
+                              setReplyText('');
+                            }
+                          }}
+                          className="flex-1 bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!replyText.trim()) return;
+                            setArgReplies(prev => ({
+                              ...prev,
+                              [arg.id]: [
+                                ...(prev[arg.id] || []),
+                                { authorUsername: currentUser?.username || 'You', text: replyText.trim(), time: 'Just now' }
+                              ]
+                            }));
+                            setReplyText('');
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase cursor-pointer"
+                        >
+                          Send
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
         </div>
 
-        {/* CON */}
+        {/* CON ARGS */}
         <div className="space-y-3">
           <div className="pb-2 border-b border-neutral-800">
             <span className="text-[10px] font-bold font-mono text-neutral-400 uppercase tracking-widest">
@@ -390,7 +465,7 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
             {conArgs.map((arg) => (
               <div
                 key={arg.id}
-                className="p-4 rounded-xl bg-neutral-900/40 border border-neutral-800 space-y-2"
+                className="p-4 rounded-xl bg-neutral-900/40 border border-neutral-800 space-y-3"
               >
                 <div className="flex items-center justify-between text-xs font-mono">
                   <span className="font-bold text-white">@{arg.authorUsername}</span>
@@ -401,13 +476,78 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                 <p className="text-xs text-neutral-300 leading-relaxed">
                   {arg.content}
                 </p>
-                <button
-                  onClick={() => handleUpvoteArg(arg.id)}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
-                >
-                  <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
-                  <span>{arg.upvotes}</span>
-                </button>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={() => handleUpvoteArg(arg.id)}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
+                  >
+                    <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
+                    <span>{arg.upvotes}</span>
+                  </button>
+                  <button
+                    onClick={() => setOpenReplyArgId(openReplyArgId === arg.id ? null : arg.id)}
+                    className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-400 hover:text-white hover:border-neutral-700 cursor-pointer"
+                  >
+                    💬 Reply / Rebut
+                  </button>
+                </div>
+
+                {/* Local Argument Reply Thread */}
+                {((argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
+                  <div className="mt-3 pt-3 border-t border-neutral-800/80 space-y-2">
+                    {argReplies[arg.id]?.map((reply, idx) => (
+                      <div key={idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
+                          <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                          <span>{reply.time}</span>
+                        </div>
+                        <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
+                      </div>
+                    ))}
+
+                    {openReplyArgId === arg.id && (
+                      <div className="flex gap-1.5 pt-1">
+                        <input
+                          type="text"
+                          placeholder="Write a direct rebuttal / counter..."
+                          value={replyText}
+                          onChange={(e) => setReplyText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && replyText.trim()) {
+                              setArgReplies(prev => ({
+                                ...prev,
+                                [arg.id]: [
+                                  ...(prev[arg.id] || []),
+                                  { authorUsername: currentUser?.username || 'You', text: replyText.trim(), time: 'Just now' }
+                                ]
+                              }));
+                              setReplyText('');
+                            }
+                          }}
+                          className="flex-1 bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!replyText.trim()) return;
+                            setArgReplies(prev => ({
+                              ...prev,
+                              [arg.id]: [
+                                ...(prev[arg.id] || []),
+                                { authorUsername: currentUser?.username || 'You', text: replyText.trim(), time: 'Just now' }
+                              ]
+                            }));
+                            setReplyText('');
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase cursor-pointer"
+                        >
+                          Send
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -192,60 +192,102 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
               </div>
             )}
 
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-neutral-800/80">
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                {take.authorId === currentUser?.id || take.authorUsername === currentUser?.username ? (
-                  <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono text-neutral-500 bg-neutral-950 border border-neutral-800">
-                    ✍️ Your Hot Take ({take.reactions.agree} Agree • {take.reactions.disagree} Disagree)
-                  </div>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => onReact(take.id, 'AGREE')}
-                      className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                        take.userReaction === 'AGREE'
-                          ? 'bg-amber-500 text-black'
-                          : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      🔥 AGREE ({take.reactions.agree})
-                    </button>
-                    <button
-                      onClick={() => onReact(take.id, 'MAYBE')}
-                      className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                        take.userReaction === 'MAYBE'
-                          ? 'bg-amber-500 text-black'
-                          : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      🤔 MAYBE ({take.reactions.maybe})
-                    </button>
-                    <button
-                      onClick={() => onReact(take.id, 'DISAGREE')}
-                      className={`flex-1 sm:flex-none py-1.5 px-3 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                        take.userReaction === 'DISAGREE'
-                          ? 'bg-amber-500 text-black'
-                          : 'bg-neutral-950 border border-neutral-800 text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      💀 DISAGREE ({take.reactions.disagree})
-                    </button>
-                  </>
-                )}
-              </div>
+            {/* Single Competing Dual-Clash Bar (Agree vs Disagree) */}
+            {(() => {
+              const totalReactions = (take.reactions.agree || 0) + (take.reactions.disagree || 0) || 1;
+              const pctAgree = Math.round(((take.reactions.agree || 0) / totalReactions) * 100);
+              const pctDisagree = 100 - pctAgree;
+              const isAuthor = take.authorId === currentUser?.id || take.authorUsername === currentUser?.username;
 
-              {/* Actions & Challenge Host */}
-              <div className="flex items-center gap-2">
-                {take.authorId !== currentUser?.id && take.authorUsername !== currentUser?.username && (
-                  <button
-                    onClick={() => setChallengeModalTake(take)}
-                    className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
-                    title="Directly challenge host to a 1v1 Arena Battle"
+              return (
+                <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="text-emerald-500 font-bold flex items-center gap-1">
+                      🔥 Agree: {pctAgree}% <span className="text-xs font-normal opacity-80">({take.reactions.agree})</span>
+                    </span>
+                    <span className="text-rose-500 font-bold flex items-center gap-1">
+                      <span className="text-xs font-normal opacity-80">({take.reactions.disagree})</span> Disagree: {pctDisagree}% ❄️
+                    </span>
+                  </div>
+
+                  {/* Dual Competing Single Bar */}
+                  <div 
+                    className="h-3 w-full rounded-full flex overflow-hidden border p-0.5"
+                    style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
                   >
-                    <Swords className="w-3.5 h-3.5" />
-                    <span>Challenge Host</span>
-                  </button>
-                )}
+                    <div 
+                      className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-l-full transition-all duration-500" 
+                      style={{ width: `${pctAgree}%` }} 
+                    />
+                    <div 
+                      className="h-full bg-gradient-to-r from-rose-500 to-red-600 rounded-r-full transition-all duration-500" 
+                      style={{ width: `${pctDisagree}%` }} 
+                    />
+                  </div>
+
+                  {/* Reaction Buttons & Challenge Host */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+                    <div className="flex items-center gap-2">
+                      {isAuthor ? (
+                        <div 
+                          className="py-1.5 px-3 rounded-xl text-xs font-medium border"
+                          style={{
+                            backgroundColor: 'var(--color-surface-secondary)',
+                            borderColor: 'var(--color-border)',
+                            color: 'var(--color-text-muted)',
+                          }}
+                        >
+                          ✍️ Your Hot Take ({take.reactions.agree} Agree • {take.reactions.disagree} Disagree)
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => onReact(take.id, 'AGREE')}
+                            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+                              take.userReaction === 'AGREE'
+                                ? 'bg-emerald-500 text-black border-emerald-500 shadow-sm'
+                                : 'hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-500'
+                            }`}
+                            style={{
+                              backgroundColor: take.userReaction === 'AGREE' ? '#10b981' : 'var(--color-surface)',
+                              borderColor: take.userReaction === 'AGREE' ? '#10b981' : 'var(--color-border)',
+                            }}
+                          >
+                            <span>🔥 Agree</span>
+                          </button>
+                          <button
+                            onClick={() => onReact(take.id, 'DISAGREE')}
+                            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+                              take.userReaction === 'DISAGREE'
+                                ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                                : 'hover:border-rose-500/50 hover:bg-rose-500/10 text-rose-500'
+                            }`}
+                            style={{
+                              backgroundColor: take.userReaction === 'DISAGREE' ? '#f43f5e' : 'var(--color-surface)',
+                              borderColor: take.userReaction === 'DISAGREE' ? '#f43f5e' : 'var(--color-border)',
+                            }}
+                          >
+                            <span>❄️ Disagree</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Challenge Host Action */}
+                    {!isAuthor && (
+                      <button
+                        onClick={() => setChallengeModalTake(take)}
+                        className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 text-xs font-bold transition-all cursor-pointer shadow-sm"
+                        title="Directly challenge author to a 1v1 Arena Battle"
+                      >
+                        <Swords className="w-3.5 h-3.5" />
+                        <span>Challenge Host</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
                 {/* Rich Social Reactions */}
                 <ReactionBar
@@ -259,10 +301,8 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                   }}
                 />
               </div>
-            </div>
+            ))}
           </div>
-        ))}
-      </div>
 
       {/* CHALLENGE HOST CONFIRMATION MODAL */}
       {challengeModalTake && (
