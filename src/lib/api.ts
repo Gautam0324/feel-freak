@@ -280,7 +280,7 @@ export const api = {
     return json.data;
   },
 
-  async voteQuestion(questionId: string, vote: 'YES' | 'NO'): Promise<{ question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
+  async voteQuestion(questionId: string, vote: 'YES' | 'NO' | string): Promise<{ question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch(`/api/questions/${questionId}/vote`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },

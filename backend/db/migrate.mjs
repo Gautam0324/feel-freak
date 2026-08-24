@@ -85,6 +85,7 @@ const schemaQueries = [
     is_daily_global BOOLEAN DEFAULT FALSE,
     is_daily_community BOOLEAN DEFAULT FALSE,
     tags JSON,
+    options JSON,
     created_at VARCHAR(50),
     created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_community (community_id),
@@ -332,6 +333,18 @@ async function migrate() {
     process.stdout.write(`Creating table: ${tableName}... `);
     await connection.query(query);
     console.log('✅ Done');
+  }
+
+  // Safe schema updates for existing tables
+  try {
+    const [cols] = await connection.query("SHOW COLUMNS FROM questions LIKE 'options'");
+    if (!cols || (Array.isArray(cols) && cols.length === 0)) {
+      console.log('Adding options column to questions table...');
+      await connection.query('ALTER TABLE questions ADD COLUMN options JSON AFTER tags');
+      console.log('✅ options column added to questions table.');
+    }
+  } catch (err) {
+    console.warn('Schema check warning for questions.options:', err.message);
   }
 
   const [tables] = await connection.query('SHOW TABLES;');

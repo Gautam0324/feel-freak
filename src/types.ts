@@ -79,6 +79,12 @@ export interface PostReactions {
   INSIGHTFUL?: number;
 }
 
+export interface PollOption {
+  id: string;
+  text: string;
+  votes: number;
+}
+
 export interface Question {
   id: string;
   title: string;
@@ -95,7 +101,9 @@ export interface Question {
   votesYes: number;
   votesNo: number;
   totalVotes: number;
-  userVote?: 'YES' | 'NO';
+  userVote?: 'YES' | 'NO' | string;
+  options?: PollOption[];
+  userOptionId?: string;
   reactions?: PostReactions;
   userReaction?: PostReactionType;
   commentsCount: number;

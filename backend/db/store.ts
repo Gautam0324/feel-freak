@@ -37,9 +37,20 @@ class DataStore {
 
   public cache: Map<string, { value: unknown; expiry: number }> = new Map();
   private isLoaded = false;
+  private loadPromise: Promise<void> | null = null;
 
   constructor() {
-    this.initFromDb();
+    this.loadPromise = this.initFromDb();
+  }
+
+  public async ensureLoaded(): Promise<void> {
+    if (this.isLoaded) return;
+    if (this.loadPromise) {
+      await this.loadPromise;
+    } else {
+      this.loadPromise = this.initFromDb();
+      await this.loadPromise;
+    }
   }
 
   public async initFromDb(): Promise<void> {
@@ -169,6 +180,7 @@ class DataStore {
           isDailyGlobal: Boolean(q.is_daily_global),
           isDailyCommunity: Boolean(q.is_daily_community),
           tags: typeof q.tags === 'string' ? JSON.parse(q.tags || '[]') : (q.tags || []),
+          options: typeof q.options === 'string' ? JSON.parse(q.options || '[]') : (q.options || undefined),
           createdAt: q.created_at || new Date().toISOString(),
         };
         this.questions.set(parsedQ.id, parsedQ);

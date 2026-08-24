@@ -19,7 +19,7 @@ export class QuestionService {
   public static voteQuestion(
     questionId: string,
     userId: string,
-    vote: 'YES' | 'NO'
+    vote: 'YES' | 'NO' | string
   ): { question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
     const question = store.questions.get(questionId);
     if (!question) throw new Error('Question not found');
@@ -29,34 +29,59 @@ export class QuestionService {
       throw new Error('You cannot vote on your own question.');
     }
 
-    if (question.userVote === vote) {
+    const previousVote = question.userOptionId || question.userVote;
+    if (previousVote === vote) {
       return {
         question,
         xpResult: { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false },
       };
     }
 
-    const isFirstVote = !question.userVote;
+    const isFirstVote = !previousVote;
 
-    if (question.userVote) {
-      if (question.userVote === 'YES') question.votesYes--;
-      else question.votesNo--;
+    // If the question has multiple custom options
+    if (question.options && question.options.length > 0) {
+      if (previousVote) {
+        const prevOpt = question.options.find(o => o.id === previousVote || o.text === previousVote);
+        if (prevOpt && prevOpt.votes > 0) {
+          prevOpt.votes--;
+        }
+      } else {
+        question.totalVotes++;
+      }
+
+      const selectedOpt = question.options.find(o => o.id === vote || o.text === vote);
+      if (selectedOpt) {
+        selectedOpt.votes++;
+        question.userOptionId = selectedOpt.id;
+        question.userVote = selectedOpt.id;
+      } else {
+        question.userOptionId = vote;
+        question.userVote = vote;
+      }
     } else {
-      question.totalVotes++;
+      // Binary YES/NO poll fallback
+      if (question.userVote) {
+        if (question.userVote === 'YES') question.votesYes--;
+        else if (question.userVote === 'NO') question.votesNo--;
+      } else {
+        question.totalVotes++;
+      }
+
+      if (vote === 'YES') question.votesYes++;
+      else if (vote === 'NO') question.votesNo++;
+
+      question.userVote = vote as 'YES' | 'NO';
+      question.userOptionId = vote;
     }
-
-    if (vote === 'YES') question.votesYes++;
-    else question.votesNo++;
-
-    question.userVote = vote;
 
     let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
 
     // Persist question vote & user interaction to MySQL
     import('../db/mysql').then(({ pool }) => {
       pool.query(
-        'UPDATE questions SET votes_yes = ?, votes_no = ?, total_votes = ? WHERE id = ?',
-        [question.votesYes, question.votesNo, question.totalVotes, question.id]
+        'UPDATE questions SET votes_yes = ?, votes_no = ?, total_votes = ?, options = ? WHERE id = ?',
+        [question.votesYes, question.votesNo, question.totalVotes, JSON.stringify(question.options || []), question.id]
       ).catch(e => console.warn('Question vote DB update error:', e.message));
 
       pool.query(
@@ -83,10 +108,27 @@ export class QuestionService {
     category: string;
     tags?: string[];
     imageUrl?: string;
+    options?: string[] | { id: string; text: string; votes: number }[];
   }): { question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
     const user = store.users.get(userId);
     const comm = store.communities.get(data.communityId);
     if (!user || !comm) throw new Error('User or community not found');
+
+    let parsedOptions: { id: string; text: string; votes: number }[] | undefined = undefined;
+    if (data.options && Array.isArray(data.options) && data.options.length > 0) {
+      parsedOptions = data.options
+        .map((opt, idx) => {
+          if (typeof opt === 'string') {
+            const text = opt.trim();
+            if (!text) return null;
+            return { id: `opt_${idx + 1}`, text, votes: 0 };
+          } else if (opt && typeof opt === 'object' && opt.text) {
+            return { id: opt.id || `opt_${idx + 1}`, text: opt.text.trim(), votes: opt.votes || 0 };
+          }
+          return null;
+        })
+        .filter(Boolean) as { id: string; text: string; votes: number }[];
+    }
 
     const newQ: Question = {
       id: `q_${Date.now()}`,
@@ -104,6 +146,7 @@ export class QuestionService {
       votesYes: 0,
       votesNo: 0,
       totalVotes: 0,
+      options: parsedOptions,
       commentsCount: 0,
       createdAt: new Date().toISOString(),
       tags: data.tags || [comm.category],
@@ -115,8 +158,8 @@ export class QuestionService {
     // Persist to MySQL
     import('../db/mysql').then(({ pool }) => {
       pool.query(
-        `INSERT INTO questions (id, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, category, tags, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO questions (id, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, category, tags, options, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           newQ.id,
           newQ.title,
@@ -131,6 +174,7 @@ export class QuestionService {
           newQ.authorRole,
           newQ.category,
           JSON.stringify(newQ.tags),
+          JSON.stringify(newQ.options || []),
           newQ.createdAt,
         ]
       ).catch(err => console.warn('Question MySQL insert error:', err.message));

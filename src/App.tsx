@@ -217,7 +217,7 @@ export default function App() {
     }
   };
 
-  const handleVoteQuestion = async (questionId: string, vote: 'YES' | 'NO') => {
+  const handleVoteQuestion = async (questionId: string, vote: 'YES' | 'NO' | string) => {
     try {
       const res = await api.voteQuestion(questionId, vote);
       setQuestions(prev => prev.map(q => q.id === questionId ? res.question : q));

@@ -130,6 +130,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
   const [initialAnswer, setInitialAnswer] = useState('');
   const [sideA, setSideA] = useState('PRO');
   const [sideB, setSideB] = useState('CON');
+  const [pollOptions, setPollOptions] = useState<string[]>(['Option 1', 'Option 2']);
   const [creatorStance, setCreatorStance] = useState<'A' | 'B'>('A');
   const [communityId, setCommunityId] = useState(communities[0]?.id || 'comm_ai');
   const [topic, setTopic] = useState('Technology');
@@ -140,6 +141,24 @@ export const CreateModal: React.FC<CreateModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeTabConfig = TABS.find((t) => t.id === contentType) || TABS[0];
+
+  const handleAddPollOption = () => {
+    if (pollOptions.length < 20) {
+      setPollOptions([...pollOptions, `Option ${pollOptions.length + 1}`]);
+    }
+  };
+
+  const handleRemovePollOption = (index: number) => {
+    if (pollOptions.length > 2) {
+      setPollOptions(pollOptions.filter((_, i) => i !== index));
+    }
+  };
+
+  const handlePollOptionChange = (index: number, val: string) => {
+    const next = [...pollOptions];
+    next[index] = val;
+    setPollOptions(next);
+  };
 
   const processFile = async (file: File) => {
     if (!file) return;
@@ -194,7 +213,8 @@ export const CreateModal: React.FC<CreateModalProps> = ({
           imageUrl: imageUrl || undefined,
         });
       } else if (contentType === 'POLL') {
-        // Instant Binary YES/NO Poll
+        // Multiple Options Poll
+        const validOptions = pollOptions.map(o => o.trim()).filter(Boolean);
         await onSubmitQuestion({
           title: title.trim(),
           description: description.trim(),
@@ -203,6 +223,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
           communityIcon: comm?.icon || '📊',
           category: comm?.category || topic || 'Technology',
           imageUrl: imageUrl || undefined,
+          options: validOptions.length >= 2 ? validOptions : ['YES', 'NO'],
         });
       } else if (contentType === 'DEBATE') {
         // Structured Affirmative vs Opposition Debate
@@ -488,6 +509,76 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                       color: 'var(--color-text-primary)',
                     }}
                   />
+                </div>
+              )}
+
+              {/* Poll: Multiple Options Builder */}
+              {contentType === 'POLL' && (
+                <div 
+                  className="space-y-3 p-4 rounded-2xl border"
+                  style={{ backgroundColor: 'rgba(59, 130, 246, 0.04)', borderColor: 'rgba(59, 130, 246, 0.25)' }}
+                >
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-blue-600 flex items-center gap-1.5 uppercase">
+                      <BarChart2 className="w-3.5 h-3.5" />
+                      <span>Poll Options ({pollOptions.length}/20)</span>
+                    </label>
+                    <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
+                      Min 2, Max 20 options
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 max-h-72 overflow-y-auto custom-scrollbar pr-1">
+                    {pollOptions.map((opt, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <span 
+                          className="w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-bold shrink-0 border"
+                          style={{
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderColor: 'rgba(59, 130, 246, 0.3)',
+                            color: '#2563eb',
+                          }}
+                        >
+                          {idx < 26 ? String.fromCharCode(65 + idx) : `${idx + 1}`}
+                        </span>
+                        <input
+                          type="text"
+                          required
+                          maxLength={120}
+                          placeholder={`Option ${idx + 1} text...`}
+                          value={opt}
+                          onChange={(e) => handlePollOptionChange(idx, e.target.value)}
+                          className="flex-1 border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium"
+                          style={{
+                            backgroundColor: 'var(--color-surface)',
+                            borderColor: 'rgba(59, 130, 246, 0.25)',
+                            color: 'var(--color-text-primary)',
+                          }}
+                        />
+                        {pollOptions.length > 2 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePollOption(idx)}
+                            className="p-1.5 rounded-lg hover:bg-rose-500/10 hover:text-rose-500 text-neutral-400 transition-colors cursor-pointer"
+                            title="Remove option"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {pollOptions.length < 20 && (
+                    <button
+                      type="button"
+                      onClick={handleAddPollOption}
+                      className="w-full py-2 px-3 rounded-xl border border-dashed text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer hover:bg-blue-500/10 text-blue-600"
+                      style={{ borderColor: 'rgba(59, 130, 246, 0.3)' }}
+                    >
+                      <span>+ Add Another Option ({pollOptions.length}/20)</span>
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -875,22 +966,36 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
                 {/* 2. POLL PREVIEW */}
                 {contentType === 'POLL' && (
-                  <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
-                    <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-blue-600">YES: 50%</span>
-                      <span className="text-purple-600">NO: 50%</span>
-                    </div>
-                    <div className="h-2 w-full rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                      <div className="h-full bg-blue-500 w-1/2" />
-                      <div className="h-full bg-purple-500 w-1/2" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div className="py-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-600 text-xs font-bold text-center flex items-center justify-center gap-1.5">
-                        <span>👍 YES</span>
-                      </div>
-                      <div className="py-2 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-600 text-xs font-bold text-center flex items-center justify-center gap-1.5">
-                        <span>👎 NO</span>
-                      </div>
+                  <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                    <div className="space-y-2">
+                      {pollOptions.map((opt, idx) => {
+                        const count = pollOptions.length;
+                        const pct = Math.round(100 / count);
+                        const colors = ['#2563eb', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
+                        const col = colors[idx % colors.length];
+
+                        return (
+                          <div key={idx} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs font-semibold">
+                              <span className="flex items-center gap-1.5 truncate max-w-[180px]" style={{ color: 'var(--color-text-primary)' }}>
+                                <span 
+                                  className="w-4 h-4 rounded text-[9px] font-bold flex items-center justify-center shrink-0"
+                                  style={{ backgroundColor: `${col}20`, color: col }}
+                                >
+                                  {String.fromCharCode(65 + idx)}
+                                </span>
+                                <span className="truncate">{opt || `Option ${idx + 1}`}</span>
+                              </span>
+                              <span className="text-[11px] font-mono font-bold" style={{ color: col }}>
+                                {pct}% (0)
+                              </span>
+                            </div>
+                            <div className="h-2 w-full rounded-full overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                              <div className="h-full rounded-full transition-all duration-300" style={{ width: `${pct}%`, backgroundColor: col }} />
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

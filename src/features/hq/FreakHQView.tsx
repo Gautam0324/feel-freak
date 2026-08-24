@@ -1083,55 +1083,139 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       </div>
                     )}
 
-                    {/* Poll Meter */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] font-mono font-bold">
-                        <span className="text-amber-500">YES: {pctYes}% ({q.votesYes})</span>
-                        <span style={{ color: 'var(--color-text-muted)' }}>NO: {pctNo}% ({q.votesNo})</span>
+                    {/* Multi-Option Poll or Binary YES/NO Meter */}
+                    {q.options && q.options.length > 0 ? (
+                      <div className="space-y-2 pt-1">
+                        {q.options.map((opt: any, idx: number) => {
+                          const totalOpts = q.options.reduce((sum: number, o: any) => sum + (o.votes || 0), 0) || q.totalVotes || 1;
+                          const optPct = Math.round(((opt.votes || 0) / totalOpts) * 100);
+                          const isSelected = q.userOptionId === opt.id || q.userVote === opt.id || q.userVote === opt.text;
+
+                          return (
+                            <button
+                              key={opt.id || idx}
+                              disabled={isAuthor}
+                              onClick={() => onVoteQuestion(q.id, opt.id)}
+                              className={`w-full p-2.5 rounded-xl border text-left transition-all relative overflow-hidden group ${
+                                isSelected
+                                  ? 'border-amber-500 shadow-sm'
+                                  : isAuthor
+                                  ? 'border-border opacity-90 cursor-default'
+                                  : 'hover:border-amber-500/60 cursor-pointer'
+                              }`}
+                              style={{
+                                backgroundColor: isSelected ? 'rgba(245, 158, 11, 0.15)' : 'var(--color-surface-secondary)',
+                                borderColor: isSelected ? '#f59e0b' : 'var(--color-border)',
+                              }}
+                            >
+                              {/* Progress bar fill */}
+                              <div
+                                className="absolute inset-0 opacity-25 transition-all duration-500"
+                                style={{
+                                  width: `${optPct}%`,
+                                  backgroundColor: isSelected ? '#f59e0b' : 'var(--color-text-muted)',
+                                }}
+                              />
+
+                              <div className="relative z-10 flex items-center justify-between gap-3 text-xs">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className="w-5 h-5 rounded-md flex items-center justify-center font-mono font-bold text-[10px] shrink-0 border"
+                                    style={{
+                                      backgroundColor: isSelected ? '#f59e0b' : 'var(--color-surface)',
+                                      color: isSelected ? '#000000' : 'var(--color-text-secondary)',
+                                      borderColor: isSelected ? '#f59e0b' : 'var(--color-border)',
+                                    }}
+                                  >
+                                    {String.fromCharCode(65 + idx)}
+                                  </span>
+                                  <span
+                                    className="font-semibold truncate"
+                                    style={{
+                                      color: isSelected ? '#f59e0b' : 'var(--color-text-primary)',
+                                    }}
+                                  >
+                                    {opt.text}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-2 shrink-0 font-mono">
+                                  <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                                    {opt.votes || 0} votes
+                                  </span>
+                                  <span
+                                    className="font-bold text-xs"
+                                    style={{ color: isSelected ? '#f59e0b' : 'var(--color-text-primary)' }}
+                                  >
+                                    {optPct}%
+                                  </span>
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <div className="h-2 rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                        <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctYes}%` }} />
-                        <div className="h-full transition-all duration-500 opacity-60" style={{ width: `${pctNo}%`, backgroundColor: 'var(--color-border)' }} />
+                    ) : (
+                      <div className="space-y-2">
+                        {/* Binary Poll Meter */}
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[11px] font-mono font-bold">
+                            <span className="text-amber-500">YES: {pctYes}% ({q.votesYes})</span>
+                            <span style={{ color: 'var(--color-text-muted)' }}>NO: {pctNo}% ({q.votesNo})</span>
+                          </div>
+                          <div className="h-2 rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                            <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctYes}%` }} />
+                            <div className="h-full transition-all duration-500 opacity-60" style={{ width: `${pctNo}%`, backgroundColor: 'var(--color-border)' }} />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1">
+                          {isAuthor ? (
+                            <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
+                              ✍️ Your Poll ({q.votesYes} YES • {q.votesNo} NO)
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
+                              <button
+                                onClick={() => onVoteQuestion(q.id, 'YES')}
+                                className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
+                                  q.userVote === 'YES'
+                                    ? 'bg-amber-500 text-black border-amber-500'
+                                    : 'hover:border-amber-500'
+                                }`}
+                                style={{
+                                  backgroundColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-surface-hover)',
+                                  borderColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-border)',
+                                  color: q.userVote === 'YES' ? '#000000' : 'var(--color-text-primary)',
+                                }}
+                              >
+                                YES ({q.votesYes})
+                              </button>
+                              <button
+                                onClick={() => onVoteQuestion(q.id, 'NO')}
+                                className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
+                                  q.userVote === 'NO'
+                                    ? 'bg-amber-500 text-black border-amber-500'
+                                    : 'hover:border-amber-500'
+                                }`}
+                                style={{
+                                  backgroundColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-surface-hover)',
+                                  borderColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-border)',
+                                  color: q.userVote === 'NO' ? '#000000' : 'var(--color-text-primary)',
+                                }}
+                              >
+                                NO ({q.votesNo})
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     <div className="flex items-center justify-between pt-1">
-                      {isAuthor ? (
-                        <div className="py-1.5 px-3 rounded-lg text-[11px] font-mono border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
-                          ✍️ Your Poll ({q.votesYes} YES • {q.votesNo} NO)
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
-                          <button
-                            onClick={() => onVoteQuestion(q.id, 'YES')}
-                            className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
-                              q.userVote === 'YES'
-                                ? 'bg-amber-500 text-black border-amber-500'
-                                : 'hover:border-amber-500'
-                            }`}
-                            style={{
-                              backgroundColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-surface-hover)',
-                              borderColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-border)',
-                              color: q.userVote === 'YES' ? '#000000' : 'var(--color-text-primary)',
-                            }}
-                          >
-                            YES ({q.votesYes})
-                          </button>
-                          <button
-                            onClick={() => onVoteQuestion(q.id, 'NO')}
-                            className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
-                              q.userVote === 'NO'
-                                ? 'bg-amber-500 text-black border-amber-500'
-                                : 'hover:border-amber-500'
-                            }`}
-                            style={{
-                              backgroundColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-surface-hover)',
-                              borderColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-border)',
-                              color: q.userVote === 'NO' ? '#000000' : 'var(--color-text-primary)',
-                            }}
-                          >
-                            NO ({q.votesNo})
-                          </button>
+                      {isAuthor && (
+                        <div className="text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
+                          ✍️ You created this poll
                         </div>
                       )}
 

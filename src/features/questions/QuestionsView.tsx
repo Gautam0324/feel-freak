@@ -117,47 +117,117 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                 </div>
               )}
 
-              {/* Progress Bar */}
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs font-mono font-bold">
-                  <span className="text-amber-400">YES: {pctYes}% ({q.votesYes.toLocaleString()} votes)</span>
-                  <span className="text-neutral-400">NO: {pctNo}% ({q.votesNo.toLocaleString()} votes)</span>
-                </div>
-                <div className="h-2 rounded-full bg-neutral-950 flex overflow-hidden border border-neutral-800">
-                  <div
-                    className="h-full bg-amber-500 transition-all duration-500"
-                    style={{ width: `${pctYes}%` }}
-                  />
-                  <div
-                    className="h-full bg-neutral-700 transition-all duration-500"
-                    style={{ width: `${pctNo}%` }}
-                  />
-                </div>
-              </div>
+              {/* Multi-Option Poll or Binary YES/NO Meter */}
+              {q.options && q.options.length > 0 ? (
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-center justify-between text-xs font-mono text-neutral-400 pb-1">
+                    <span>{q.totalVotes.toLocaleString()} Total Votes</span>
+                    <span>{q.options.length} Choices</span>
+                  </div>
 
-              {/* Voting buttons (Open to all including author) */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <button
-                  onClick={() => onVoteQuestion(q.id, 'YES')}
-                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
-                    q.userVote === 'YES'
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
-                  }`}
-                >
-                  YES ({q.votesYes})
-                </button>
-                <button
-                  onClick={() => onVoteQuestion(q.id, 'NO')}
-                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
-                    q.userVote === 'NO'
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
-                  }`}
-                >
-                  NO ({q.votesNo})
-                </button>
-              </div>
+                  <div className="space-y-2">
+                    {q.options.map((opt: any, idx: number) => {
+                      const totalOpts = q.options.reduce((sum: number, o: any) => sum + (o.votes || 0), 0) || q.totalVotes || 1;
+                      const optPct = Math.round(((opt.votes || 0) / totalOpts) * 100);
+                      const isSelected = q.userOptionId === opt.id || q.userVote === opt.id || q.userVote === opt.text;
+                      const isAuthor = q.authorId === currentUser?.id || q.authorUsername === currentUser?.username;
+
+                      return (
+                        <button
+                          key={opt.id || idx}
+                          disabled={isAuthor}
+                          onClick={() => onVoteQuestion(q.id, opt.id)}
+                          className={`w-full p-3 rounded-xl border text-left transition-all relative overflow-hidden group ${
+                            isSelected
+                              ? 'border-amber-500 bg-amber-500/15 shadow-sm'
+                              : isAuthor
+                              ? 'border-neutral-800 bg-neutral-950/60 cursor-default'
+                              : 'border-neutral-800 bg-neutral-950 hover:border-amber-500/60 hover:bg-neutral-900 cursor-pointer'
+                          }`}
+                        >
+                          {/* Progress fill layer */}
+                          <div
+                            className={`absolute inset-0 opacity-20 transition-all duration-500 ${
+                              isSelected ? 'bg-amber-500' : 'bg-neutral-600'
+                            }`}
+                            style={{ width: `${optPct}%` }}
+                          />
+
+                          <div className="relative z-10 flex items-center justify-between gap-3 text-xs">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-5 h-5 rounded-md flex items-center justify-center font-mono font-bold text-[10px] shrink-0 border ${
+                                  isSelected
+                                    ? 'bg-amber-500 text-black border-amber-400'
+                                    : 'bg-neutral-900 text-neutral-400 border-neutral-700'
+                                }`}
+                              >
+                                {String.fromCharCode(65 + idx)}
+                              </span>
+                              <span className={`font-semibold truncate ${isSelected ? 'text-amber-300 font-bold' : 'text-neutral-200'}`}>
+                                {opt.text}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0 font-mono">
+                              <span className="text-[11px] text-neutral-400">
+                                {opt.votes || 0} votes
+                              </span>
+                              <span className={`font-bold text-xs ${isSelected ? 'text-amber-400' : 'text-neutral-300'}`}>
+                                {optPct}%
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {/* Binary YES/NO Progress Bar */}
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-xs font-mono font-bold">
+                      <span className="text-amber-400">YES: {pctYes}% ({q.votesYes.toLocaleString()} votes)</span>
+                      <span className="text-neutral-400">NO: {pctNo}% ({q.votesNo.toLocaleString()} votes)</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-neutral-950 flex overflow-hidden border border-neutral-800">
+                      <div
+                        className="h-full bg-amber-500 transition-all duration-500"
+                        style={{ width: `${pctYes}%` }}
+                      />
+                      <div
+                        className="h-full bg-neutral-700 transition-all duration-500"
+                        style={{ width: `${pctNo}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Voting buttons */}
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <button
+                      onClick={() => onVoteQuestion(q.id, 'YES')}
+                      className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
+                        q.userVote === 'YES'
+                          ? 'bg-amber-500 text-black'
+                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
+                      }`}
+                    >
+                      YES ({q.votesYes})
+                    </button>
+                    <button
+                      onClick={() => onVoteQuestion(q.id, 'NO')}
+                      className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
+                        q.userVote === 'NO'
+                          ? 'bg-amber-500 text-black'
+                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
+                      }`}
+                    >
+                      NO ({q.votesNo})
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Social Reactions */}
               <div className="pt-2 border-t border-neutral-800/80">

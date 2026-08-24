@@ -189,6 +189,8 @@ async function dispatch(request: NextRequest, params: Promise<{ slug: string[] }
   const mockRes = createMockRes();
 
   try {
+    const { store } = await import('../../../backend/db/store');
+    await store.ensureLoaded();
     await Promise.resolve(match.handler(mockReq as unknown as never, mockRes as unknown as never));
     return NextResponse.json(mockRes._data, { status: mockRes._statusCode });
   } catch (err: unknown) {
