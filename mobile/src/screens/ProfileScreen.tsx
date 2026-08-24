@@ -26,6 +26,10 @@ import {
   LogOut,
   Target,
   Sparkles,
+  Palette,
+  Sun,
+  Moon,
+  Laptop,
 } from 'lucide-react-native';
 import { api } from '../api';
 import { User as UserType, Debate, HotTake } from '../types';
@@ -43,7 +47,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onUpdateUser,
   onLogout,
 }) => {
-  const [activeTab, setActiveTab] = useState<'POSTS' | 'BADGES' | 'STATS' | 'SAVED'>('POSTS');
+  const [activeTab, setActiveTab] = useState<'POSTS' | 'BADGES' | 'STATS' | 'SAVED' | 'APPEARANCE'>('POSTS');
   const [editing, setEditing] = useState(false);
   const [bio, setBio] = useState(currentUser?.bio || '');
   const [username, setUsername] = useState(currentUser?.username || '');
@@ -244,6 +248,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             ARENA
           </Text>
         </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setActiveTab('APPEARANCE')}
+          style={[styles.tabItem, activeTab === 'APPEARANCE' && styles.tabItemActive]}
+        >
+          <Palette size={15} color={activeTab === 'APPEARANCE' ? '#f59e0b' : '#737373'} />
+          <Text style={[styles.tabItemText, activeTab === 'APPEARANCE' && styles.tabItemTextActive]}>
+            THEME
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {activeTab === 'POSTS' && (
@@ -338,6 +351,125 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <Text style={styles.combatStatLbl}>DAY STREAK</Text>
               </View>
             </View>
+          </View>
+        </View>
+      )}
+
+      {activeTab === 'APPEARANCE' && (
+        <View style={styles.tabContent}>
+          <View style={styles.appearanceCard}>
+            <View style={styles.appearanceHeader}>
+              <Palette size={18} color="#f59e0b" />
+              <View>
+                <Text style={styles.appearanceTitle}>APPEARANCE & THEME</Text>
+                <Text style={styles.appearanceSubtitle}>Customize how the application looks and feels.</Text>
+              </View>
+            </View>
+
+            {/* 1. Light Option Card */}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={async () => {
+                try {
+                  const updated = await api.updateProfile({ themePreference: 'light' });
+                  onUpdateUser(updated);
+                  Alert.alert('Theme Updated', 'Light mode preference saved!');
+                } catch (e: any) {
+                  Alert.alert('Error', e.message);
+                }
+              }}
+              style={[
+                styles.themeOptionCard,
+                (user.themePreference === 'light' || !user.themePreference) && styles.themeOptionCardSelected,
+              ]}
+            >
+              <View style={styles.themeOptionLeft}>
+                <View style={[styles.themeOptionIcon, { backgroundColor: '#fef3c7' }]}>
+                  <Sun size={20} color="#d97706" />
+                </View>
+                <View style={styles.themeOptionTextContainer}>
+                  <Text style={styles.themeOptionTitle}>☀️ Light</Text>
+                  <Text style={styles.themeOptionDesc}>Use the application's clean, bright appearance.</Text>
+                </View>
+              </View>
+              {(user.themePreference === 'light' || !user.themePreference) ? (
+                <View style={styles.themeCheckedIndicator}>
+                  <CheckCircle2 size={18} color="#f59e0b" />
+                </View>
+              ) : (
+                <View style={styles.themeUncheckedCircle} />
+              )}
+            </TouchableOpacity>
+
+            {/* 2. Dark Option Card */}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={async () => {
+                try {
+                  const updated = await api.updateProfile({ themePreference: 'dark' });
+                  onUpdateUser(updated);
+                  Alert.alert('Theme Updated', 'Dark mode preference saved!');
+                } catch (e: any) {
+                  Alert.alert('Error', e.message);
+                }
+              }}
+              style={[
+                styles.themeOptionCard,
+                user.themePreference === 'dark' && styles.themeOptionCardSelected,
+              ]}
+            >
+              <View style={styles.themeOptionLeft}>
+                <View style={[styles.themeOptionIcon, { backgroundColor: '#18181b' }]}>
+                  <Moon size={20} color="#f59e0b" />
+                </View>
+                <View style={styles.themeOptionTextContainer}>
+                  <Text style={styles.themeOptionTitle}>🌙 Dark</Text>
+                  <Text style={styles.themeOptionDesc}>Use the application's sleek dark appearance.</Text>
+                </View>
+              </View>
+              {user.themePreference === 'dark' ? (
+                <View style={styles.themeCheckedIndicator}>
+                  <CheckCircle2 size={18} color="#f59e0b" />
+                </View>
+              ) : (
+                <View style={styles.themeUncheckedCircle} />
+              )}
+            </TouchableOpacity>
+
+            {/* 3. System Option Card */}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={async () => {
+                try {
+                  const updated = await api.updateProfile({ themePreference: 'system' });
+                  onUpdateUser(updated);
+                  Alert.alert('Theme Updated', 'System default preference saved!');
+                } catch (e: any) {
+                  Alert.alert('Error', e.message);
+                }
+              }}
+              style={[
+                styles.themeOptionCard,
+                user.themePreference === 'system' && styles.themeOptionCardSelected,
+              ]}
+            >
+              <View style={styles.themeOptionLeft}>
+                <View style={[styles.themeOptionIcon, { backgroundColor: '#312e81' }]}>
+                  <Laptop size={20} color="#a5b4fc" />
+                </View>
+                <View style={styles.themeOptionTextContainer}>
+                  <Text style={styles.themeOptionTitle}>⚙️ System</Text>
+                  <Text style={styles.themeOptionDesc}>Automatically match your device's appearance settings.</Text>
+                </View>
+              </View>
+              {user.themePreference === 'system' ? (
+                <View style={styles.themeCheckedIndicator}>
+                  <CheckCircle2 size={18} color="#f59e0b" />
+                </View>
+              ) : (
+                <View style={styles.themeUncheckedCircle} />
+              )}
+            </TouchableOpacity>
           </View>
         </View>
       )}
@@ -850,5 +982,87 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     fontFamily: 'monospace',
     letterSpacing: 0.5,
+  },
+  appearanceCard: {
+    backgroundColor: '#121212',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#262626',
+    gap: 12,
+  },
+  appearanceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 4,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1f1f1f',
+  },
+  appearanceTitle: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '900',
+    fontFamily: 'monospace',
+  },
+  appearanceSubtitle: {
+    color: '#737373',
+    fontSize: 10,
+    marginTop: 1,
+  },
+  themeOptionCard: {
+    backgroundColor: '#0a0a0a',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: '#262626',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  themeOptionCardSelected: {
+    borderColor: '#f59e0b',
+    backgroundColor: '#17140f',
+  },
+  themeOptionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+    paddingRight: 10,
+  },
+  themeOptionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themeOptionTextContainer: {
+    flex: 1,
+  },
+  themeOptionTitle: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: 'bold',
+    fontFamily: 'monospace',
+    marginBottom: 2,
+  },
+  themeOptionDesc: {
+    color: '#737373',
+    fontSize: 10,
+    lineHeight: 14,
+  },
+  themeCheckedIndicator: {
+    marginLeft: 6,
+  },
+  themeUncheckedCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: '#404040',
+    marginLeft: 6,
   },
 });

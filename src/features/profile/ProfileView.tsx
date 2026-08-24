@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { User } from '../../types';
 import { api } from '../../lib/api';
+import { ThemeSelector } from '../../components/theme/ThemeSelector';
 import {
   Trophy,
   Edit3,
@@ -15,6 +16,9 @@ import {
   MessageSquare,
   Trash2,
   Loader2,
+  Palette,
+  Sun,
+  Moon,
 } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -38,7 +42,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onReactHotTake,
   onDeletePost,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'POSTS' | 'SAVED' | 'BADGES'>('POSTS');
+  const [activeSubTab, setActiveSubTab] = useState<'POSTS' | 'SAVED' | 'BADGES' | 'APPEARANCE'>('POSTS');
   const [postViewMode, setPostViewMode] = useState<'GRID' | 'FEED'>('GRID');
   const [usernameInput, setUsernameInput] = useState(user.username || '');
   const [editing, setEditing] = useState(false);
@@ -125,7 +129,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="flex flex-col gap-6 pb-16">
       {/* FREAK CHARACTER HERO */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-6">
+      <div
+        className="p-6 sm:p-8 rounded-2xl border space-y-6 transition-all"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+        }}
+      >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="relative group">
@@ -135,7 +145,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="%23f59e0b"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="black" font-size="32" fill="%23000000">${(user.username[0] || 'F').toUpperCase()}</text></svg>`;
                 }}
-                className="w-20 h-20 rounded-full object-cover border-2 border-amber-500 bg-neutral-950 shadow-lg"
+                className="w-20 h-20 rounded-full object-cover border-2 border-amber-500 shadow-lg"
+                style={{ backgroundColor: 'var(--color-bg-primary)' }}
               />
               <button
                 type="button"
@@ -156,7 +167,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute -top-1 -left-1 p-1.5 rounded-full bg-neutral-900 border border-neutral-700 text-amber-400 hover:bg-neutral-800 hover:scale-110 transition-all shadow-md cursor-pointer sm:hidden"
+                className="absolute -top-1 -left-1 p-1.5 rounded-full border text-amber-400 hover:scale-110 transition-all shadow-md cursor-pointer sm:hidden"
+                style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
                 title="Upload Photo"
               >
                 <Camera className="w-3.5 h-3.5" />
@@ -175,15 +187,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-neutral-950 text-amber-400 border border-neutral-800">
+                <span
+                  className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
+                  style={{
+                    backgroundColor: 'var(--color-bg-primary)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-primary)',
+                  }}
+                >
                   {user.freakId}
                 </span>
-                <span className="text-xs font-mono text-neutral-500">Joined Feb 2026</span>
+                <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
+                  Joined Feb 2026
+                </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black italic uppercase tracking-tighter text-white">
+              <h1
+                className="text-2xl sm:text-3xl font-black italic uppercase tracking-tighter"
+                style={{ color: 'var(--color-text-primary)' }}
+              >
                 @{user.username}
               </h1>
-              <span className="text-xs font-bold font-mono text-amber-400">
+              <span className="text-xs font-bold font-mono text-amber-500">
                 {user.title}
               </span>
             </div>
@@ -192,14 +216,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setEditing(true)}
-              className="px-4 py-2 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border"
+              style={{
+                backgroundColor: 'var(--color-surface-secondary)',
+                borderColor: 'var(--color-border)',
+                color: 'var(--color-text-primary)',
+              }}
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Bio</span>
             </button>
             <button
               onClick={() => onOpenShare(`Freak Profile: @${user.username}`, `Level ${user.level} ${user.title} • ${user.fp.toLocaleString()} FP`, 'PROFILE', {})}
-              className="p-2 rounded-full bg-white text-black hover:bg-amber-500 transition-colors cursor-pointer"
+              className="p-2 rounded-full bg-amber-500 text-black hover:bg-amber-400 transition-colors cursor-pointer shadow-sm"
             >
               <Share2 className="w-4 h-4" />
             </button>
@@ -207,17 +236,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {/* Bio Text */}
-        <p className="text-sm text-neutral-300 max-w-2xl leading-relaxed">
+        <p className="text-sm max-w-2xl leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
           {user.bio || 'High-conviction debater & AI systems enthusiast on FeelFreak.'}
         </p>
 
         {/* LEVEL PROGRESS BAR */}
-        <div className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
+        <div
+          className="p-4 rounded-xl border space-y-2"
+          style={{
+            backgroundColor: 'var(--color-bg-primary)',
+            borderColor: 'var(--color-border)',
+          }}
+        >
           <div className="flex items-center justify-between text-xs font-mono">
-            <span className="text-neutral-400">Level {user.level} Progression</span>
-            <span className="text-amber-400 font-bold">{user.fp.toLocaleString()} / {((user.level) * 500).toLocaleString()} FP</span>
+            <span style={{ color: 'var(--color-text-muted)' }}>Level {user.level} Progression</span>
+            <span className="text-amber-500 font-bold">{user.fp.toLocaleString()} / {((user.level) * 500).toLocaleString()} FP</span>
           </div>
-          <div className="w-full h-2 rounded-full bg-neutral-900 overflow-hidden border border-neutral-800">
+          <div
+            className="w-full h-2 rounded-full overflow-hidden border"
+            style={{
+              backgroundColor: 'var(--color-surface-secondary)',
+              borderColor: 'var(--color-border-subtle)',
+            }}
+          >
             <div
               className="h-full bg-amber-500 rounded-full transition-all duration-500"
               style={{ width: `${levelProgress}%` }}
@@ -227,29 +268,60 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         {/* METRICS ROW - POSTS, FOLLOWERS, FOLLOWING, REPUTATION, GLOBAL RANK */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
-          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 block font-bold">POSTS</span>
-            <span className="text-lg font-black text-white font-mono">{allMyPosts.length}</span>
+          <div
+            className="p-3.5 rounded-xl border text-center"
+            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+          >
+            <span className="text-[10px] font-mono uppercase block font-bold" style={{ color: 'var(--color-text-muted)' }}>
+              POSTS
+            </span>
+            <span className="text-lg font-black font-mono" style={{ color: 'var(--color-text-primary)' }}>
+              {allMyPosts.length}
+            </span>
           </div>
-          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-            <span className="text-[10px] font-mono uppercase text-amber-400 block font-bold">FOLLOWERS</span>
-            <span className="text-lg font-black text-amber-400 font-mono">
+          <div
+            className="p-3.5 rounded-xl border text-center"
+            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+          >
+            <span className="text-[10px] font-mono uppercase text-amber-500 block font-bold">
+              FOLLOWERS
+            </span>
+            <span className="text-lg font-black text-amber-500 font-mono">
               {user.followersCount ?? (user.followerIds?.length || 0)}
             </span>
           </div>
-          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-300 block font-bold">FOLLOWING</span>
-            <span className="text-lg font-black text-white font-mono">
+          <div
+            className="p-3.5 rounded-xl border text-center"
+            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+          >
+            <span className="text-[10px] font-mono uppercase block font-bold" style={{ color: 'var(--color-text-secondary)' }}>
+              FOLLOWING
+            </span>
+            <span className="text-lg font-black font-mono" style={{ color: 'var(--color-text-primary)' }}>
               {user.followingCount ?? (user.followingUserIds?.length || 0)}
             </span>
           </div>
-          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-400 block font-bold">REPUTATION</span>
-            <span className="text-lg font-black text-amber-400 font-mono">{user.reputation || 100}</span>
+          <div
+            className="p-3.5 rounded-xl border text-center"
+            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+          >
+            <span className="text-[10px] font-mono uppercase block font-bold" style={{ color: 'var(--color-text-muted)' }}>
+              REPUTATION
+            </span>
+            <span className="text-lg font-black text-amber-500 font-mono">
+              {user.reputation || 100}
+            </span>
           </div>
-          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-center col-span-2 sm:col-span-1">
-            <span className="text-[10px] font-mono uppercase text-neutral-400 block font-bold">GLOBAL RANK</span>
-            <span className="text-lg font-black text-white font-mono">#{user.globalRank || 1}</span>
+          <div
+            className="p-3.5 rounded-xl border text-center col-span-2 sm:col-span-1"
+            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+          >
+            <span className="text-[10px] font-mono uppercase block font-bold" style={{ color: 'var(--color-text-muted)' }}>
+              GLOBAL RANK
+            </span>
+            <span className="text-lg font-black font-mono" style={{ color: 'var(--color-text-primary)' }}>
+              #{user.globalRank || 1}
+            </span>
           </div>
         </div>
       </div>
@@ -291,6 +363,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           >
             <Trophy className="w-4 h-4" />
             <span>Trophy Case ({(user.achievements || []).length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('APPEARANCE')}
+            className={`flex items-center gap-2 px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
+              activeSubTab === 'APPEARANCE'
+                ? 'border-amber-500 text-amber-400 bg-amber-500/5'
+                : 'border-transparent text-neutral-400 hover:text-white'
+            }`}
+          >
+            <Palette className="w-4 h-4" />
+            <span>Appearance & Theme</span>
           </button>
         </div>
 
@@ -653,6 +737,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             );
           })()}
+        </div>
+      )}
+
+      {/* APPEARANCE & THEME SETTINGS TAB CONTENT */}
+      {activeSubTab === 'APPEARANCE' && (
+        <div
+          className="p-6 sm:p-8 rounded-2xl border transition-all"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+          }}
+        >
+          <ThemeSelector />
         </div>
       )}
 

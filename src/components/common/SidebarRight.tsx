@@ -39,21 +39,27 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
   }, [user]);
 
   return (
-    <aside className="w-72 shrink-0 hidden xl:flex flex-col sticky top-16 h-[calc(100vh-64px)] overflow-y-auto p-6 border-l border-neutral-800 bg-[#0A0A0A] gap-8">
+    <aside
+      className="w-72 shrink-0 hidden xl:flex flex-col sticky top-16 h-[calc(100vh-64px)] overflow-y-auto p-6 border-l gap-8 transition-all"
+      style={{
+        backgroundColor: 'var(--sidebar-bg)',
+        borderColor: 'var(--color-border)',
+      }}
+    >
       {/* Global Rank */}
       <div>
-        <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-neutral-500 mb-4 font-sans">
+        <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] mb-4 font-sans" style={{ color: 'var(--color-text-muted)' }}>
           Global Rank
         </h3>
         <div className="flex items-baseline gap-3 mb-2">
-          <div className="text-4xl font-black italic text-white">
+          <div className="text-4xl font-black italic" style={{ color: 'var(--color-text-primary)' }}>
             #{user.globalRank.toLocaleString()}
           </div>
-          <div className="text-green-500 text-sm font-bold">
+          <div className="text-emerald-500 text-sm font-bold">
             ↑ {user.rankDelta || 0}
           </div>
         </div>
-        <div className="text-[10px] text-neutral-600 uppercase font-bold tracking-wider">
+        <div className="text-[10px] uppercase font-bold tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
           Weekly Movement
         </div>
       </div>

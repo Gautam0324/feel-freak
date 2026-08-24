@@ -99,21 +99,24 @@ export class UserService {
     if (data.frame !== undefined) user.frame = data.frame;
     if (data.favoriteCommunityId !== undefined) user.favoriteCommunityId = data.favoriteCommunityId;
     if (data.interests !== undefined) user.interests = data.interests;
+    if (data.themePreference !== undefined) user.themePreference = data.themePreference;
 
     // Persist to MySQL
     try {
       const { pool } = await import('../db/mysql');
+      const changedAtDate = user.usernameChangedAt ? new Date(user.usernameChangedAt).toISOString().slice(0, 19).replace('T', ' ') : null;
       await pool.query(
-        'UPDATE users SET username = ?, username_changed_at = ?, display_name = ?, bio = ?, avatar = ?, frame = ?, favorite_community_id = ?, interests = ? WHERE id = ?',
+        'UPDATE users SET username = ?, username_changed_at = ?, display_name = ?, bio = ?, avatar = ?, frame = ?, favorite_community_id = ?, interests = ?, theme_preference = ? WHERE id = ?',
         [
           user.username,
-          user.usernameChangedAt || null,
-          user.displayName,
-          user.bio,
-          user.avatar,
-          user.frame,
-          user.favoriteCommunityId,
-          JSON.stringify(user.interests),
+          changedAtDate,
+          user.displayName || user.username,
+          user.bio || '',
+          user.avatar || '',
+          user.frame || 'standard',
+          user.favoriteCommunityId || null,
+          JSON.stringify(user.interests || {}),
+          user.themePreference || 'light',
           user.id,
         ]
       );
@@ -304,5 +307,81 @@ export class UserService {
     if (!user) throw new Error('User not found');
     user.role = newRole;
     return user;
+  }
+
+  public static async updateUserStatus(
+    userId: string, 
+    action: 'SUSPEND' | 'BAN' | 'UNSUSPEND' | 'UNBAN', 
+    reason?: string, 
+    durationDays?: number
+  ): Promise<User> {
+    let isSuspended = false;
+    let suspendedUntil: string | null = null;
+    let isBanned = false;
+    let banReason: string | null = null;
+
+    if (action === 'SUSPEND') {
+      isSuspended = true;
+      const days = durationDays || 7;
+      suspendedUntil = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+      banReason = reason || `Account suspended for ${days} days due to platform policy violations.`;
+    } else if (action === 'BAN') {
+      isBanned = true;
+      isSuspended = false;
+      suspendedUntil = null;
+      banReason = reason || 'Account permanently banned due to severe violations.';
+    } else if (action === 'UNSUSPEND' || action === 'UNBAN') {
+      isSuspended = false;
+      isBanned = false;
+      suspendedUntil = null;
+      banReason = null;
+    }
+
+    // Direct Synchronous MySQL Update
+    try {
+      const { pool } = await import('../db/mysql');
+      const mysqlDate = suspendedUntil ? new Date(suspendedUntil).toISOString().slice(0, 19).replace('T', ' ') : null;
+      await pool.query(
+        'UPDATE users SET is_suspended = ?, suspended_until = ?, is_banned = ?, ban_reason = ? WHERE id = ? OR username = ?',
+        [
+          isSuspended ? 1 : 0,
+          mysqlDate,
+          isBanned ? 1 : 0,
+          banReason,
+          userId,
+          userId
+        ]
+      );
+    } catch (e: any) {
+      console.warn('Direct MySQL user status update error:', e.message);
+    }
+
+    // Update In-Memory Store
+    let user = store.users.get(userId);
+    if (!user) {
+      // Find by username if ID mismatch
+      for (const u of store.users.values()) {
+        if (u.username === userId || u.id === userId) {
+          user = u;
+          break;
+        }
+      }
+    }
+
+    if (user) {
+      user.isSuspended = isSuspended;
+      user.suspendedUntil = suspendedUntil || undefined;
+      user.isBanned = isBanned;
+      user.banReason = banReason || undefined;
+    }
+
+    return user || {
+      id: userId,
+      username: userId,
+      isSuspended,
+      suspendedUntil: suspendedUntil || undefined,
+      isBanned,
+      banReason: banReason || undefined,
+    } as any;
   }
 }

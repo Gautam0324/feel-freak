@@ -8,18 +8,21 @@ import {
   Trophy,
   User,
   HelpCircle,
+  Shield,
 } from 'lucide-react';
-import { Role } from '../../types';
+import { Role, User as UserType } from '../../types';
 
 interface SidebarLeftProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  currentUser?: UserType | null;
   userRole?: Role;
 }
 
 export const SidebarLeft: React.FC<SidebarLeftProps> = ({
   activeTab,
   setActiveTab,
+  currentUser,
 }) => {
   const navItems = [
     { id: 'hq', label: 'Freak HQ', icon: Flame, badge: 'LOBBY' },
@@ -33,10 +36,16 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
   ];
 
   return (
-    <aside className="w-64 shrink-0 hidden lg:block sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto p-4 border-r border-zinc-800/80 bg-zinc-950/60">
+    <aside
+      className="w-64 shrink-0 hidden lg:block sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto p-4 border-r transition-all"
+      style={{
+        backgroundColor: 'var(--sidebar-bg)',
+        borderColor: 'var(--color-border)',
+      }}
+    >
       {/* Primary Navigation */}
       <div className="space-y-1">
-        <p className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500 font-mono">
+        <p className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--color-text-muted)' }}>
           GAMEPLAY
         </p>
         {navItems.map((item) => {
@@ -49,15 +58,19 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
               onClick={() => setActiveTab(item.id)}
               className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-sm transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-indigo-600/15 text-indigo-300 border border-indigo-500/30 font-semibold shadow-inner'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60 border border-transparent'
+                  ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-semibold shadow-inner'
+                  : 'hover:bg-neutral-500/10 border border-transparent'
               }`}
+              style={{
+                color: isActive ? '#f59e0b' : 'var(--color-text-secondary)',
+              }}
             >
               <div className="flex items-center gap-3">
                 <Icon
                   className={`w-4 h-4 ${
-                    isActive ? 'text-indigo-400 fill-indigo-400/20' : 'text-zinc-400'
+                    isActive ? 'text-amber-500 fill-amber-500/20' : ''
                   }`}
+                  style={{ color: isActive ? '#f59e0b' : 'var(--color-text-muted)' }}
                 />
                 <span>{item.label}</span>
               </div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { useTheme } from '../../context/ThemeContext';
 
 interface FreakNexusProps {
   reducedMotion?: boolean;
@@ -7,6 +8,8 @@ interface FreakNexusProps {
 
 export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === 'light';
 
   useEffect(() => {
     if (!containerRef.current || typeof window === 'undefined') return;
@@ -14,9 +17,15 @@ export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false })
     const container = containerRef.current;
     let animationFrameId: number;
 
+    // Clear previous canvases
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+
     // 1. Scene & Camera
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x06070b, 0.002);
+    const bgColor = isLight ? 0xf8fafc : 0x06070b;
+    scene.fog = new THREE.FogExp2(bgColor, 0.002);
 
     const camera = new THREE.PerspectiveCamera(
       60,
@@ -36,7 +45,7 @@ export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false })
       });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setClearColor(0x06070b, 1);
+      renderer.setClearColor(bgColor, 1);
       container.appendChild(renderer.domElement);
     } catch (e) {
       console.warn('WebGL not supported, falling back to ambient CSS background:', e);

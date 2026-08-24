@@ -41,6 +41,7 @@ export interface User {
   followingCommunityIds: string[];
   bookmarkedIds: string[];
   usernameChangedAt?: string;
+  themePreference?: 'light' | 'dark' | 'system';
 }
 
 export interface Community {

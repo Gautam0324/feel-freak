@@ -20,7 +20,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#0A0A0A] border-t border-neutral-800 lg:hidden px-2 py-1.5 flex items-center justify-around">
+    <nav
+      className="fixed bottom-0 left-0 right-0 z-40 lg:hidden px-2 py-1.5 flex items-center justify-around border-t backdrop-blur-md transition-all"
+      style={{
+        backgroundColor: 'var(--nav-bg)',
+        borderColor: 'var(--color-border)',
+      }}
+    >
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
@@ -32,8 +38,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg transition-colors cursor-pointer ${
               isActive
                 ? 'text-amber-500 font-bold'
-                : 'text-neutral-500 hover:text-neutral-300'
+                : 'hover:opacity-80'
             }`}
+            style={{
+              color: isActive ? '#f59e0b' : 'var(--color-text-muted)',
+            }}
           >
             <Icon className="w-4 h-4" />
             <span className="text-[10px] font-mono tracking-tight">{tab.label}</span>

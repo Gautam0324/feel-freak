@@ -213,12 +213,39 @@ export class AuthService {
       console.warn('MySQL login search fallback:', e.message);
     }
 
-    // In-memory fallback if not yet in MySQL
+    if (dbUser) {
+      // Check Sanctions directly from MySQL record
+      const isBanned = Boolean(dbUser.is_banned) || Number(dbUser.is_banned) === 1;
+      if (isBanned) {
+        throw new Error(`Your account has been permanently BANNED by Admin. Reason: ${dbUser.ban_reason || 'Violation of Community Terms'}`);
+      }
+
+      const isSuspended = Boolean(dbUser.is_suspended) || Number(dbUser.is_suspended) === 1;
+      if (isSuspended) {
+        if (!dbUser.suspended_until || new Date(dbUser.suspended_until).getTime() > Date.now()) {
+          const remainingHours = dbUser.suspended_until 
+            ? Math.max(1, Math.ceil((new Date(dbUser.suspended_until).getTime() - Date.now()) / (1000 * 60 * 60)))
+            : 24;
+          throw new Error(`Your account is currently SUSPENDED by Admin for another ${remainingHours} hour(s). Reason: ${dbUser.ban_reason || 'Platform Policy Violation'}`);
+        }
+      }
+    }
+
+    // In-memory fallback if not found in MySQL
     if (!dbUser) {
       const memUser = Array.from(store.users.values()).find(
         u => u.username.toLowerCase() === cleanLogin || u.email.toLowerCase() === cleanLogin
       );
       if (memUser) {
+        if (memUser.isBanned) {
+          throw new Error(`Your account has been permanently BANNED. Reason: ${memUser.banReason || 'Violation of Community Terms'}`);
+        }
+        if (memUser.isSuspended) {
+          if (memUser.suspendedUntil && new Date(memUser.suspendedUntil).getTime() > Date.now()) {
+            const remainingHours = Math.ceil((new Date(memUser.suspendedUntil).getTime() - Date.now()) / (1000 * 60 * 60));
+            throw new Error(`Your account is currently SUSPENDED for another ${remainingHours} hour(s). Reason: ${memUser.banReason || 'Policy Violation'}`);
+          }
+        }
         // Allow demo user password if matched
         const token = this.signToken({
           userId: memUser.id,
@@ -230,6 +257,7 @@ export class AuthService {
       throw new Error('Account not found. Please check your credentials or register.');
     }
 
+
     // Verify Password if stored with hash
     if (dbUser.password) {
       const isValid = await bcrypt.compare(password, dbUser.password);
@@ -237,6 +265,7 @@ export class AuthService {
         throw new Error('Incorrect password');
       }
     }
+
 
     // Parse JSON fields
     const parsedUser: User = {
@@ -292,17 +321,31 @@ export class AuthService {
     const payload = this.verifyToken(token);
     if (!payload) return null;
 
-    const user = store.users.get(payload.userId);
-    if (user) return user;
-
-    // Check DB
+    // 1. Direct MySQL Verification (Ground Truth)
     try {
       const [rows] = await pool.query<any[]>(
-        'SELECT * FROM users WHERE id = ? LIMIT 1',
-        [payload.userId]
+        'SELECT * FROM users WHERE id = ? OR username = ? LIMIT 1',
+        [payload.userId, payload.username]
       );
       if (rows.length > 0) {
         const dbUser = rows[0];
+
+        // Strict DB sanction enforcement
+        if (dbUser.is_banned || dbUser.is_banned === 1) {
+          // Update in-memory cache to sync
+          const mem = store.users.get(dbUser.id);
+          if (mem) { mem.isBanned = true; mem.banReason = dbUser.ban_reason; }
+          return null;
+        }
+
+        if (dbUser.is_suspended || dbUser.is_suspended === 1) {
+          if (dbUser.suspended_until && new Date(dbUser.suspended_until).getTime() > Date.now()) {
+            const mem = store.users.get(dbUser.id);
+            if (mem) { mem.isSuspended = true; mem.suspendedUntil = dbUser.suspended_until; }
+            return null;
+          }
+        }
+
         const parsedUser: User = {
           id: dbUser.id,
           username: dbUser.username,
@@ -330,12 +373,26 @@ export class AuthService {
           followingUserIds: typeof dbUser.following_user_ids === 'string' ? JSON.parse(dbUser.following_user_ids || '[]') : (dbUser.following_user_ids || []),
           followingCommunityIds: typeof dbUser.following_community_ids === 'string' ? JSON.parse(dbUser.following_community_ids || '[]') : (dbUser.following_community_ids || []),
           bookmarkedIds: typeof dbUser.bookmarked_ids === 'string' ? JSON.parse(dbUser.bookmarked_ids || '[]') : (dbUser.bookmarked_ids || []),
+          isSuspended: Boolean(dbUser.is_suspended),
+          suspendedUntil: dbUser.suspended_until,
+          isBanned: Boolean(dbUser.is_banned),
+          banReason: dbUser.ban_reason,
         };
         store.users.set(parsedUser.id, parsedUser);
         return parsedUser;
       }
     } catch (e: any) {
       console.warn('MySQL getUserFromToken fallback:', e.message);
+    }
+
+    // 2. In-Memory fallback
+    const user = store.users.get(payload.userId);
+    if (user) {
+      if (user.isBanned) return null;
+      if (user.isSuspended && user.suspendedUntil && new Date(user.suspendedUntil).getTime() > Date.now()) {
+        return null;
+      }
+      return user;
     }
 
     return null;

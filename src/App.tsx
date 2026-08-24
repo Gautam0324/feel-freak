@@ -34,6 +34,7 @@ import { QuestionsView } from './features/questions/QuestionsView';
 import { LeaderboardsView } from './features/leaderboards/LeaderboardsView';
 import { ProfileView } from './features/profile/ProfileView';
 import { AdminView } from './features/admin/AdminView';
+import { ThemeProvider } from './context/ThemeContext';
 
 export default function App() {
   // Preloader & Auth Flow States
@@ -53,8 +54,21 @@ export default function App() {
   const [communities, setCommunities] = useState<Community[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Navigation state
-  const [activeTab, setActiveTab] = useState<string>('hq');
+  // Navigation state (supports direct URL hash / ?tab=admin)
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash.replace('#', '').toLowerCase();
+      if (['hq', 'debates', 'takes', 'battles', 'communities', 'questions', 'leaderboards', 'profile', 'admin'].includes(hash)) {
+        return hash;
+      }
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab')?.toLowerCase();
+      if (tabParam && ['hq', 'debates', 'takes', 'battles', 'communities', 'questions', 'leaderboards', 'profile', 'admin'].includes(tabParam)) {
+        return tabParam;
+      }
+    }
+    return 'hq';
+  });
   const [selectedDebateId, setSelectedDebateId] = useState<string | null>(null);
   const [selectedCommunitySlug, setSelectedCommunitySlug] = useState<string | null>(null);
   const [inspectedUsername, setInspectedUsername] = useState<string | null>(null);
@@ -395,35 +409,43 @@ export default function App() {
   };
 
   if (showPreloader) {
-    return <Preloader onComplete={() => setShowPreloader(false)} />;
+    return (
+      <ThemeProvider userThemePreference={currentUser?.themePreference}>
+        <Preloader onComplete={() => setShowPreloader(false)} />
+      </ThemeProvider>
+    );
   }
 
   if (!currentUser && !loading) {
     return (
-      <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4">
-        <AuthModal
-          onSuccess={handleAuthSuccess}
-          initialMode="login"
-          canClose={false}
-          availableCommunities={communities}
-        />
-      </div>
+      <ThemeProvider userThemePreference={currentUser?.themePreference}>
+        <div className="min-h-screen flex items-center justify-center p-4 bg-transparent">
+          <AuthModal
+            onSuccess={handleAuthSuccess}
+            initialMode="login"
+            canClose={false}
+            availableCommunities={communities}
+          />
+        </div>
+      </ThemeProvider>
     );
   }
 
   if (loading || !currentUser) {
     return (
-      <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center space-y-4 text-center p-4">
-        <div className="w-12 h-12 rounded-full border-2 border-amber-500 bg-neutral-900 flex items-center justify-center shadow-lg animate-pulse">
-          <Zap className="w-6 h-6 text-amber-500 fill-amber-500" />
+      <ThemeProvider userThemePreference={currentUser?.themePreference}>
+        <div className="min-h-screen flex flex-col items-center justify-center space-y-4 text-center p-4">
+          <div className="w-12 h-12 rounded-full border-2 border-amber-500 bg-neutral-900 flex items-center justify-center shadow-lg animate-pulse">
+            <Zap className="w-6 h-6 text-amber-500 fill-amber-500" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-xl font-black italic tracking-tighter text-amber-500 uppercase font-sans">
+              FEEL<span className="text-white">FREAK</span>
+            </h2>
+            <p className="text-xs font-mono text-neutral-500">Initializing high-conviction debate lobbies...</p>
+          </div>
         </div>
-        <div className="space-y-1">
-          <h2 className="text-xl font-black italic tracking-tighter text-amber-500 uppercase font-sans">
-            FEEL<span className="text-white">FREAK</span>
-          </h2>
-          <p className="text-xs font-mono text-neutral-500">Initializing high-conviction debate lobbies...</p>
-        </div>
-      </div>
+      </ThemeProvider>
     );
   }
 
@@ -431,8 +453,15 @@ export default function App() {
   const pendingChallenge = notifications.find(n => n.type === 'CHALLENGE_RECEIVED' && !n.read);
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#FAFAFA] flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-black">
-      {/* Vivo-Style OriginOS Floating Notification Badge / Dynamic Island Pill */}
+    <ThemeProvider userThemePreference={currentUser?.themePreference}>
+      <div
+        className="min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-black transition-colors duration-200"
+        style={{
+          backgroundColor: 'var(--color-bg-primary)',
+          color: 'var(--color-text-primary)',
+        }}
+      >
+        {/* Vivo-Style OriginOS Floating Notification Badge / Dynamic Island Pill */}
       {pendingChallenge && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md animate-in fade-in slide-in-from-top-4 duration-300">
           <div className="p-3.5 rounded-2xl bg-neutral-900/95 backdrop-blur-xl border border-red-500/40 shadow-2xl shadow-red-950/40 flex items-center justify-between gap-3">
@@ -538,15 +567,16 @@ export default function App() {
 
       {/* Primary Layout Container */}
       <div className="max-w-[90%] w-full mx-auto flex-1 flex">
-        {/* Left Sidebar */}
+        {/* Left Navigation Sidebar */}
         <SidebarLeft
           activeTab={activeTab}
+          currentUser={currentUser}
+          userRole={currentUser.role}
           setActiveTab={(tab) => {
             setSelectedDebateId(null);
             setSelectedCommunitySlug(null);
             setActiveTab(tab);
           }}
-          userRole={currentUser.role}
         />
 
         {/* Main Content Area */}
@@ -795,6 +825,7 @@ export default function App() {
           onClose={() => setShowAuthModal(false)}
         />
       )}
-    </div>
+      </div>
+    </ThemeProvider>
   );
 }

@@ -41,6 +41,11 @@ export interface User {
   followingCommunityIds: string[];
   bookmarkedIds: string[];
   usernameChangedAt?: string;
+  themePreference?: 'light' | 'dark' | 'system';
+  isSuspended?: boolean;
+  suspendedUntil?: string;
+  isBanned?: boolean;
+  banReason?: string;
 }
 
 export interface Community {

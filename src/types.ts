@@ -41,6 +41,11 @@ export interface User {
   followingCommunityIds: string[];
   bookmarkedIds: string[];
   usernameChangedAt?: string;
+  themePreference?: 'light' | 'dark' | 'system';
+  isSuspended?: boolean;
+  suspendedUntil?: string;
+  isBanned?: boolean;
+  banReason?: string;
 }
 
 export interface Community {
@@ -299,3 +304,14 @@ export interface LeaderboardEntry {
   rankDelta: number;
   highlightTag?: string;
 }
+
+export interface ModerationReport {
+  id: string;
+  targetType: 'DEBATE' | 'QUESTION' | 'HOT_TAKE' | 'COMMENT' | 'USER';
+  targetId: string;
+  reporterUsername: string;
+  reason: string;
+  status: 'PENDING' | 'RESOLVED' | 'DISMISSED';
+  createdAt: string;
+}
+

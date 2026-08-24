@@ -115,7 +115,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   const hasAnyResults = userResults.length > 0 || matchingDebates.length > 0 || matchingCommunities.length > 0;
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 lg:px-6 py-2.5">
+    <header
+      className="sticky top-0 z-40 w-full backdrop-blur-md px-4 lg:px-6 py-2.5 border-b transition-all"
+      style={{
+        backgroundColor: 'var(--nav-bg)',
+        borderColor: 'var(--nav-border)',
+      }}
+    >
       <div className="max-w-[90%] mx-auto flex items-center justify-between gap-4">
         {/* Brand */}
         <div className="flex items-center gap-3">
@@ -128,7 +134,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Flame className="w-5 h-5 text-white fill-white" />
             </div>
             <div>
-              <span className="text-xl font-black tracking-tight text-white flex items-center gap-1.5 font-mono">
+              <span
+                className="text-xl font-black tracking-tight flex items-center gap-1.5 font-mono"
+                style={{ color: 'var(--color-text-primary)' }}
+              >
                 FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-indigo-400">FREAK</span>
               </span>
             </div>

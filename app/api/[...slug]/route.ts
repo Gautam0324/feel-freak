@@ -103,8 +103,11 @@ const ROUTES: RouteEntry[] = [
   { method: 'POST',  segments: ['chat', ':roomType', ':roomId'],                   handler: AppController.sendChat },
 
   // Admin & Moderation
+  { method: 'POST',  segments: ['admin', 'login'],                                 handler: AppController.adminLogin },
   { method: 'GET',   segments: ['admin', 'dashboard'],                             handler: AppController.getAdminDashboard },
   { method: 'POST',  segments: ['admin', 'users', 'role'],                         handler: AppController.changeUserRole },
+  { method: 'POST',  segments: ['admin', 'users', 'status'],                       handler: AppController.changeUserStatus },
+  { method: 'POST',  segments: ['admin', 'communities'],                           handler: AppController.adminCreateCommunity },
   { method: 'POST',  segments: ['moderation', 'report'],                           handler: AppController.reportContent },
   { method: 'PATCH', segments: ['moderation', 'reports', ':id'],                   handler: AppController.resolveReport },
 ];

@@ -109,7 +109,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
       {/* 1. Header / Level Status Row */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-3xl sm:text-4xl font-black italic uppercase tracking-tighter text-white">
+          <h1
+            className="text-3xl sm:text-4xl font-black italic uppercase tracking-tighter"
+            style={{ color: 'var(--color-text-primary)' }}
+          >
             Freak HQ Feed
           </h1>
           <button
@@ -121,9 +124,16 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-6 sm:gap-12 sm:items-end p-6 bg-neutral-900/40 border border-neutral-800 rounded-2xl">
+        <div
+          className="flex flex-col sm:flex-row gap-6 sm:gap-12 sm:items-end p-6 border rounded-2xl transition-all"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            boxShadow: 'var(--shadow-card)',
+          }}
+        >
           <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-widest text-neutral-500 font-bold">
+            <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: 'var(--color-text-muted)' }}>
               Current Level
             </span>
             <span className="text-5xl font-black text-amber-500 font-sans leading-none mt-1">
@@ -132,11 +142,17 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           </div>
 
           <div className="flex-1 pb-1">
-            <div className="flex justify-between text-xs mb-2 uppercase font-bold tracking-widest text-neutral-400">
+            <div className="flex justify-between text-xs mb-2 uppercase font-bold tracking-widest" style={{ color: 'var(--color-text-secondary)' }}>
               <span>{user.fp.toLocaleString()} FP</span>
               <span>Top 8% Global</span>
             </div>
-            <div className="h-3 w-full bg-neutral-900 border border-neutral-800 rounded-sm p-0.5">
+            <div
+              className="h-3 w-full border rounded-sm p-0.5"
+              style={{
+                backgroundColor: 'var(--color-bg-primary)',
+                borderColor: 'var(--color-border)',
+              }}
+            >
               <div
                 className="h-full bg-amber-500 transition-all duration-500"
                 style={{ width: `${levelProgress}%` }}
@@ -285,13 +301,20 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
       {/* 4. Complete Unified Stream (For You, Debates, Takes, Polls, Tribes) */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-b border-neutral-800 pb-3 flex-wrap gap-2">
+        <div className="flex items-center justify-between border-b pb-3 flex-wrap gap-2" style={{ borderColor: 'var(--color-border)' }}>
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               onClick={() => setFeedFilter('ALL')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
-                feedFilter === 'ALL' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'ALL'
+                  ? 'text-black bg-amber-500 shadow-sm'
+                  : 'hover:opacity-80 border'
               }`}
+              style={{
+                backgroundColor: feedFilter === 'ALL' ? '#f59e0b' : 'var(--color-surface)',
+                borderColor: feedFilter === 'ALL' ? '#f59e0b' : 'var(--color-border)',
+                color: feedFilter === 'ALL' ? '#000000' : 'var(--color-text-secondary)',
+              }}
             >
               <Compass className="w-3.5 h-3.5" />
               <span>For You (Everything)</span>
@@ -299,9 +322,16 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
             <button
               onClick={() => setFeedFilter('HOT_TAKES')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
-                feedFilter === 'HOT_TAKES' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'HOT_TAKES'
+                  ? 'text-black bg-amber-500 shadow-sm'
+                  : 'hover:opacity-80 border'
               }`}
+              style={{
+                backgroundColor: feedFilter === 'HOT_TAKES' ? '#f59e0b' : 'var(--color-surface)',
+                borderColor: feedFilter === 'HOT_TAKES' ? '#f59e0b' : 'var(--color-border)',
+                color: feedFilter === 'HOT_TAKES' ? '#000000' : 'var(--color-text-secondary)',
+              }}
             >
               <Flame className="w-3.5 h-3.5" />
               <span>Hot Takes ({hotTakes.length})</span>
@@ -309,9 +339,16 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
             <button
               onClick={() => setFeedFilter('DEBATES')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
-                feedFilter === 'DEBATES' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'DEBATES'
+                  ? 'text-black bg-amber-500 shadow-sm'
+                  : 'hover:opacity-80 border'
               }`}
+              style={{
+                backgroundColor: feedFilter === 'DEBATES' ? '#f59e0b' : 'var(--color-surface)',
+                borderColor: feedFilter === 'DEBATES' ? '#f59e0b' : 'var(--color-border)',
+                color: feedFilter === 'DEBATES' ? '#000000' : 'var(--color-text-secondary)',
+              }}
             >
               <Scale className="w-3.5 h-3.5" />
               <span>Debates ({debates.length})</span>
@@ -319,9 +356,16 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
             <button
               onClick={() => setFeedFilter('POLLS')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
-                feedFilter === 'POLLS' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'POLLS'
+                  ? 'text-black bg-amber-500 shadow-sm'
+                  : 'hover:opacity-80 border'
               }`}
+              style={{
+                backgroundColor: feedFilter === 'POLLS' ? '#f59e0b' : 'var(--color-surface)',
+                borderColor: feedFilter === 'POLLS' ? '#f59e0b' : 'var(--color-border)',
+                color: feedFilter === 'POLLS' ? '#000000' : 'var(--color-text-secondary)',
+              }}
             >
               <HelpCircle className="w-3.5 h-3.5" />
               <span>Polls ({questions.length})</span>
@@ -329,16 +373,23 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
             <button
               onClick={() => setFeedFilter('TRIBES')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
-                feedFilter === 'TRIBES' ? 'text-black bg-amber-500' : 'text-neutral-400 bg-neutral-900/60 hover:text-white'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                feedFilter === 'TRIBES'
+                  ? 'text-black bg-amber-500 shadow-sm'
+                  : 'hover:opacity-80 border'
               }`}
+              style={{
+                backgroundColor: feedFilter === 'TRIBES' ? '#f59e0b' : 'var(--color-surface)',
+                borderColor: feedFilter === 'TRIBES' ? '#f59e0b' : 'var(--color-border)',
+                color: feedFilter === 'TRIBES' ? '#000000' : 'var(--color-text-secondary)',
+              }}
             >
               <Users className="w-3.5 h-3.5" />
               <span>New Tribes ({communities.length})</span>
             </button>
           </div>
 
-          <span className="text-[11px] font-mono text-neutral-500">
+          <span className="text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
             {filteredFeed.length} Latest Items
           </span>
         </div>

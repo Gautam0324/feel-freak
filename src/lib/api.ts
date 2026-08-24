@@ -303,6 +303,15 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ reaction }),
     });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      let errMsg = 'Failed to react to hot take';
+      try {
+        const errJson = JSON.parse(errText);
+        errMsg = errJson.error?.message || errJson.message || errMsg;
+      } catch {}
+      throw new Error(errMsg);
+    }
     const json = await res.json();
     return json.data;
   },
@@ -313,6 +322,15 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify({ reaction }),
     });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      let errMsg = 'Failed to react to hot take';
+      try {
+        const errJson = JSON.parse(errText);
+        errMsg = errJson.error?.message || errJson.message || errMsg;
+      } catch {}
+      throw new Error(errMsg);
+    }
     const json = await res.json();
     return json.data;
   },
@@ -469,6 +487,20 @@ export const api = {
   },
 
   // Admin & Moderation
+  async adminLogin(username: string, password: string): Promise<{ user: User; token: string }> {
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
+    if (json.data?.token) {
+      localStorage.setItem('feelfreak_token', json.data.token);
+    }
+    return json.data;
+  },
+
   async getAdminDashboard(): Promise<{ analytics: Record<string, number>; reports: unknown[]; users: User[]; communities: Community[] }> {
     const res = await fetch('/api/admin/dashboard');
     const json = await res.json();
@@ -502,4 +534,38 @@ export const api = {
     const json = await res.json();
     return json.data;
   },
+
+  async changeUserStatus(
+    userId: string, 
+    action: 'SUSPEND' | 'BAN' | 'UNSUSPEND' | 'UNBAN', 
+    reason?: string, 
+    durationDays?: number
+  ): Promise<User> {
+    const res = await fetch('/api/admin/users/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, action, reason, durationDays }),
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
+    return json.data;
+  },
+
+  async adminCreateCommunity(data: {
+    name: string;
+    description: string;
+    category?: string;
+    icon?: string;
+    rules?: string[];
+  }): Promise<Community> {
+    const res = await fetch('/api/admin/communities', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
+    return json.data;
+  },
 };
+

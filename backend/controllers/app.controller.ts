@@ -577,6 +577,69 @@ export class AppController {
   }
 
   // Admin & Moderation
+  public static async adminLogin(req: Request, res: Response) {
+    try {
+      const { username, password } = req.body;
+      if (!username || !password) {
+        return res.status(400).json({ success: false, error: { message: 'Username and password are required' } });
+      }
+
+      // Check default sovereign admin credentials or database ADMIN role users
+      const cleanUser = username.trim().toLowerCase();
+      
+      // Built-in Super Admin root access
+      if ((cleanUser === 'admin' || cleanUser === 'sovereign') && (password === 'admin123' || password === 'sovereign2026!')) {
+        let adminUser = Array.from(store.users.values()).find(u => u.role === 'ADMIN');
+        if (!adminUser) {
+          adminUser = {
+            id: 'usr_admin_root',
+            username: 'admin',
+            displayName: 'Sovereign Admin',
+            freakId: '#FF000001',
+            email: 'admin@feelfreak.com',
+            avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=admin',
+            bio: 'Platform Sovereign Administrator & Arena Overseer',
+            role: 'ADMIN',
+            title: 'Sovereign Admin',
+            frame: 'gold',
+            level: 99,
+            fp: 99999,
+            totalFpEarned: 99999,
+            reputation: 9999,
+            globalRank: 1,
+            rankDelta: 0,
+            streakDays: 365,
+            lastActiveDate: new Date().toISOString(),
+            joinedAt: new Date().toISOString(),
+            interests: { ADMIN: 100 },
+            stats: { debatesWon: 0, debatesParticipated: 0, questionsCreated: 0, hotTakesCreated: 0, predictionsCorrect: 0, predictionsTotal: 0, upvotesReceived: 0, commentsCount: 0 },
+            achievements: [],
+            followingUserIds: [],
+            followingCommunityIds: [],
+            bookmarkedIds: [],
+          };
+          store.users.set(adminUser.id, adminUser);
+        }
+        const token = AuthService.signToken({
+          userId: adminUser.id,
+          username: adminUser.username,
+          role: 'ADMIN',
+        });
+        return res.json({ success: true, data: { user: adminUser, token } });
+      }
+
+      // Standard user login with admin role verification
+      const authRes = await AuthService.login({ login: username, password });
+      if (authRes.user.role !== 'ADMIN' && (authRes.user.role as any) !== 'SUPER_ADMIN') {
+        return res.status(403).json({ success: false, error: { message: 'Access denied. Account does not have Administrator privileges.' } });
+      }
+
+      return res.json({ success: true, data: authRes });
+    } catch (e: unknown) {
+      return res.status(401).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
   public static getAdminDashboard(req: Request, res: Response) {
     try {
       const analytics = ModerationService.getAdminAnalytics();
@@ -594,6 +657,27 @@ export class AppController {
       const { userId, role } = req.body;
       const user = UserService.setUserRole(userId, role);
       return res.json({ success: true, data: user });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async changeUserStatus(req: Request, res: Response) {
+    try {
+      const { userId, action, reason, durationDays } = req.body;
+      const user = await UserService.updateUserStatus(userId, action, reason, durationDays);
+      return res.json({ success: true, data: user });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async adminCreateCommunity(req: Request, res: Response) {
+    try {
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      const result = CommunityService.create(user.id, req.body);
+      return res.status(201).json({ success: true, data: result });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
     }
