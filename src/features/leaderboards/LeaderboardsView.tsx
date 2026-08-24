@@ -99,13 +99,20 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
       </div>
 
       {/* Entries List */}
-      <div className="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
+      <div 
+        className="p-6 rounded-2xl border space-y-3"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
         {loading ? (
-          <div className="text-center py-20 text-neutral-500 font-mono text-xs animate-pulse">
-            Calculating rankings from database...
+          <div className="text-center py-20 font-mono text-xs animate-pulse" style={{ color: 'var(--color-text-muted)' }}>
+            Calculating rankings based on FP telemetry...
           </div>
         ) : entries.length === 0 ? (
-          <div className="text-center py-16 text-neutral-500 font-mono text-xs">
+          <div className="text-center py-16 font-mono text-xs" style={{ color: 'var(--color-text-muted)' }}>
             No registered rank entries found for this category yet.
           </div>
         ) : (
@@ -118,24 +125,22 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
               <div
                 key={user.id || user.username || index}
                 onClick={() => onSelectUser?.(user.username)}
-                className={`p-4 rounded-xl border transition-all flex items-center justify-between gap-4 cursor-pointer group ${
-                  isCurrentUser
-                    ? 'bg-neutral-950 border-amber-500 shadow-lg shadow-amber-950/20 hover:border-amber-400'
-                    : isTop3
-                    ? 'bg-neutral-950/90 border-neutral-800 hover:border-amber-500/50'
-                    : 'bg-neutral-950/40 border-neutral-800/80 hover:border-neutral-700 hover:bg-neutral-900/40'
-                }`}
+                className="p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 cursor-pointer group hover:border-amber-500/50 hover:shadow-sm"
+                style={{
+                  backgroundColor: isCurrentUser ? 'rgba(245, 158, 11, 0.05)' : 'var(--color-surface-secondary)',
+                  borderColor: isCurrentUser ? '#f59e0b' : 'var(--color-border)',
+                }}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="w-8 flex items-center justify-center font-mono font-black text-sm shrink-0">
                     {index === 0 ? (
                       <Crown className="w-5 h-5 text-amber-400" />
                     ) : index === 1 ? (
-                      <Medal className="w-5 h-5 text-neutral-300" />
+                      <Medal className="w-5 h-5 text-neutral-400" />
                     ) : index === 2 ? (
                       <Medal className="w-5 h-5 text-amber-700" />
                     ) : (
-                      <span className="text-neutral-500">#{entry.rank || index + 1}</span>
+                      <span style={{ color: 'var(--color-text-muted)' }}>#{entry.rank || index + 1}</span>
                     )}
                   </div>
 
@@ -143,16 +148,17 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
                     src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
                     alt={user.username}
                     className={`w-10 h-10 rounded-full object-cover shrink-0 group-hover:scale-105 transition-transform ${
-                      isTop3 ? 'border-2 border-amber-500' : 'border border-neutral-700'
+                      isTop3 ? 'border-2 border-amber-500' : 'border'
                     }`}
+                    style={!isTop3 ? { borderColor: 'var(--color-border)' } : {}}
                   />
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-bold text-white group-hover:text-amber-400 transition-colors truncate">
+                      <span className="text-sm font-bold group-hover:text-amber-500 transition-colors truncate" style={{ color: 'var(--color-text-primary)' }}>
                         {user.displayName || user.username}
                       </span>
-                      <span className="text-xs text-neutral-400 font-mono">
+                      <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
                         @{user.username}
                       </span>
                       {isCurrentUser && (
@@ -161,13 +167,13 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
                         </span>
                       )}
                       {entry.highlightTag && (
-                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-900/60 border border-purple-500/40 text-purple-300 font-bold">
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-500 font-bold">
                           {entry.highlightTag}
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] text-neutral-400 font-mono mt-0.5">
-                      <span className="text-amber-400 font-semibold">{user.title || 'Rookie Freak'}</span>
+                    <div className="flex items-center gap-2 text-[11px] font-mono mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                      <span className="text-amber-500 font-semibold">{user.title || 'Rookie Freak'}</span>
                       <span>•</span>
                       <span>LVL {user.level || 1}</span>
                       <span>•</span>
@@ -178,21 +184,21 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
 
                 <div className="flex items-center gap-6 shrink-0">
                   <div className="text-right font-mono">
-                    <span className="text-sm font-bold text-white block">
-                      {(entry.score ?? user.fp ?? 0).toLocaleString()} {activeBoard === 'DEBATE' ? 'Debates Won' : activeBoard === 'PREDICTION' ? 'Predictions Won' : activeBoard === 'CAPTAINS' ? 'Reputation' : 'FP'}
+                    <span className="text-sm font-bold text-amber-500 block">
+                      {(entry.score ?? user.fp ?? 0).toLocaleString()} FP
                     </span>
-                    <span className="text-[10px] text-neutral-500">
+                    <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                       {user.stats?.debatesWon || 0} Debates Won
                     </span>
                   </div>
 
                   <div className="w-12 text-right hidden sm:block">
                     {(entry.rankDelta || 0) > 0 ? (
-                      <span className="text-xs font-mono font-bold text-emerald-400 flex items-center justify-end gap-0.5">
+                      <span className="text-xs font-mono font-bold text-emerald-500 flex items-center justify-end gap-0.5">
                         <TrendingUp className="w-3 h-3" />+{entry.rankDelta}
                       </span>
                     ) : (
-                      <span className="text-xs font-mono text-neutral-500">-</span>
+                      <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>-</span>
                     )}
                   </div>
                 </div>

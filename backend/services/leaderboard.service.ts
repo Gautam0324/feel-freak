@@ -63,25 +63,24 @@ export class LeaderboardService {
     let sorted = [...allUsers];
 
     if (type === 'GLOBAL') {
-      sorted.sort((a, b) => b.fp - a.fp);
+      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
     } else if (type === 'WEEKLY' || type === 'RISING') {
-      sorted.sort((a, b) => ((b.stats?.upvotesReceived || 0) * 2 + (b.stats?.debatesWon || 0) * 10) - ((a.stats?.upvotesReceived || 0) * 2 + (a.stats?.debatesWon || 0) * 10));
+      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
     } else if (type === 'MONTHLY') {
-      sorted.sort((a, b) => (b.totalFpEarned || b.fp) - (a.totalFpEarned || a.fp));
+      sorted.sort((a, b) => (b.totalFpEarned || b.fp || 0) - (a.totalFpEarned || a.fp || 0));
     } else if (type === 'DEBATE') {
-      sorted.sort((a, b) => (b.stats?.debatesWon || 0) - (a.stats?.debatesWon || 0));
+      // Top Debaters ranked on the basis of FP
+      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
     } else if (type === 'PREDICTION') {
-      sorted.sort((a, b) => (b.stats?.predictionsCorrect || 0) - (a.stats?.predictionsCorrect || 0));
+      // Prediction Oracles ranked on the basis of FP
+      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
     } else if (type === 'CAPTAINS') {
       sorted = sorted.filter(u => u.role === 'CAPTAIN' || u.role === 'MODERATOR' || u.role === 'ADMIN');
-      sorted.sort((a, b) => b.reputation - a.reputation);
+      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
     }
 
     const entries: LeaderboardEntry[] = sorted.map((user, index) => {
-      let score = user.fp || 0;
-      if (type === 'DEBATE') score = user.stats?.debatesWon || 0;
-      if (type === 'PREDICTION') score = user.stats?.predictionsCorrect || 0;
-      if (type === 'CAPTAINS') score = user.reputation || 0;
+      const score = user.fp || 0;
 
       return {
         rank: index + 1,
