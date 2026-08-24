@@ -143,14 +143,16 @@ export default function App() {
   useEffect(() => {
     loadAppData();
 
-    // Background sync for notifications & live battles.
-    // 30s is sufficient for near-real-time feel; 4s was burning backend quota
-    // and mobile data (7.5× more calls than needed).
+    // Real-Time Background Synchronization
+    // Syncs live votes, new automated posts, polls, debates, battles, and notifications
     const interval = setInterval(async () => {
       try {
-        const [meData, battlesData] = await Promise.all([
+        const [meData, questionsData, debatesData, hotTakesData, battlesData] = await Promise.all([
           api.getMe().catch(() => null),
-          api.getBattles().catch(() => []),
+          api.getQuestions().catch(() => null),
+          api.getDebates().catch(() => null),
+          api.getHotTakes().catch(() => null),
+          api.getBattles().catch(() => null),
         ]);
 
         if (meData?.user) {
@@ -158,11 +160,27 @@ export default function App() {
           if (meData.notifications) setNotifications(meData.notifications);
           if (meData.missions) setMissions(meData.missions);
         }
-        if (battlesData) setBattles(battlesData);
+
+        if (questionsData?.questions) {
+          setQuestions(questionsData.questions);
+          if (questionsData.daily) setDailyQuestion(questionsData.daily);
+        }
+
+        if (debatesData) {
+          setDebates(debatesData);
+        }
+
+        if (hotTakesData) {
+          setHotTakes(hotTakesData);
+        }
+
+        if (battlesData) {
+          setBattles(battlesData);
+        }
       } catch (err) {
         // silent background sync
       }
-    }, 30000); // 30s — was 4s (too aggressive, caused polling storm)
+    }, 4000); // 4s real-time live refresh rate
 
     return () => clearInterval(interval);
   }, []);

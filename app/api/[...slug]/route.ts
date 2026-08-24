@@ -122,8 +122,8 @@ const ROUTES: RouteEntry[] = [
   { method: 'PATCH',  segments: ['admin', 'coupons', ':id', 'status'],              handler: AppController.adminToggleCoupon },
   { method: 'DELETE', segments: ['admin', 'coupons', ':id'],                        handler: AppController.adminDeleteCoupon },
 
-  // Automater API Route
-  { method: 'POST',   segments: ['admin', 'automater', 'trigger'],                  handler: AppController.triggerAutomater },
+  // Automater API Route (Supports both GET for browser direct visits & POST for API calls)
+  { method: ['GET', 'POST'], segments: ['admin', 'automater', 'trigger'], handler: AppController.triggerAutomater },
 ];
 
 // Start the 10-minute automated post & interaction daemon
