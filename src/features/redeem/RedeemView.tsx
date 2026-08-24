@@ -303,7 +303,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
               {filteredCoupons.map((coupon) => {
                 const canAfford = currentUser.fp >= coupon.costFp;
                 const meetsLevel = currentUser.level >= coupon.minLevel;
@@ -313,30 +313,24 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                 return (
                   <div
                     key={coupon.id}
-                    className="relative [perspective:1000px] min-h-[440px]"
+                    className="border rounded-2xl overflow-hidden transition-all duration-200 hover:shadow-md flex flex-col justify-between"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
                   >
-                    <div 
-                      className={`w-full h-full transition-transform duration-500 [transform-style:preserve-3d] flex flex-col ${
-                        isFlipped ? '[transform:rotateY(180deg)]' : ''
-                      }`}
-                    >
-                      {/* === FRONT OF CARD === */}
-                      <div
-                        className="w-full h-full [backface-visibility:hidden] border rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 group"
-                        style={{
-                          backgroundColor: 'var(--color-surface)',
-                          borderColor: 'var(--color-border)',
-                          boxShadow: 'var(--shadow-card)',
-                        }}
-                      >
-                        {/* Top Accent Strip */}
-                        <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 via-orange-500 to-purple-600" />
+                    {/* Top Accent Strip */}
+                    <div className="h-1 bg-gradient-to-r from-amber-500 via-orange-500 to-purple-600" />
 
-                        <div className="space-y-4">
-                          {/* Optional Coupon Image Banner */}
-                          {coupon.imageUrl && (
+                    {!isFlipped ? (
+                      /* === FRONT VIEW === */
+                      <div className="p-4 sm:p-5 flex flex-col justify-between space-y-3.5">
+                        <div className="space-y-3">
+                          {/* Image Banner if Present */}
+                          {coupon.imageUrl ? (
                             <div 
-                              className="w-full h-44 rounded-2xl overflow-hidden border relative bg-neutral-900 shadow-inner group-hover:scale-[1.01] transition-transform duration-300"
+                              className="w-full h-36 rounded-xl overflow-hidden border relative bg-neutral-900 shadow-inner"
                               style={{ borderColor: 'var(--color-border)' }}
                             >
                               <img 
@@ -345,17 +339,18 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                                 className="w-full h-full object-cover" 
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />
-                              <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md text-amber-400 font-bold text-xs border border-amber-500/30">
+                              <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-black/80 backdrop-blur-md text-amber-400 font-bold text-[11px] border border-amber-500/30">
                                 {coupon.discountValue}
                               </span>
                             </div>
-                          )}
+                          ) : null}
 
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3">
+                          {/* Header: Partner + Category + Discount / Flip Button */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
                               {!coupon.imageUrl && (
                                 <div 
-                                  className="w-12 h-12 rounded-2xl border flex items-center justify-center text-2xl shadow-inner shrink-0 overflow-hidden"
+                                  className="w-9 h-9 rounded-xl border flex items-center justify-center text-lg shadow-inner shrink-0 overflow-hidden"
                                   style={{
                                     backgroundColor: 'var(--color-surface-secondary)',
                                     borderColor: 'var(--color-border)',
@@ -364,12 +359,12 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                                   {coupon.icon || '🎁'}
                                 </div>
                               )}
-                              <div>
-                                <span className="text-xs block uppercase font-bold text-amber-500 tracking-wider">
+                              <div className="min-w-0">
+                                <span className="text-xs block uppercase font-bold text-amber-500 tracking-wider truncate">
                                   {coupon.partnerName}
                                 </span>
                                 <span 
-                                  className="text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full border inline-block mt-0.5"
+                                  className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border inline-block mt-0.5"
                                   style={{
                                     backgroundColor: 'var(--color-surface-hover)',
                                     borderColor: 'var(--color-border)',
@@ -381,17 +376,16 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5 shrink-0">
                               {!coupon.imageUrl && (
-                                <span className="px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 font-bold text-xs uppercase tracking-tight shadow-sm shrink-0">
+                                <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 font-bold text-xs uppercase tracking-tight shadow-sm">
                                   {coupon.discountValue}
                                 </span>
                               )}
-                              {/* Flip to Back Button */}
                               <button
                                 onClick={(e) => toggleFlip(coupon.id, e)}
                                 title="Click to view details & terms"
-                                className="px-2.5 py-1.5 rounded-xl border transition-all hover:bg-amber-500/10 hover:border-amber-500/30 hover:text-amber-500 cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+                                className="px-2 py-1 rounded-xl border transition-all hover:bg-amber-500/10 hover:border-amber-500/30 hover:text-amber-500 cursor-pointer flex items-center gap-1 text-[11px] font-semibold"
                                 style={{
                                   backgroundColor: 'var(--color-surface-secondary)',
                                   borderColor: 'var(--color-border)',
@@ -406,29 +400,29 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
 
                           {/* Title & Description */}
                           <div>
-                            <h3 className="text-base font-bold leading-snug group-hover:text-amber-500 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
+                            <h3 className="text-sm font-bold leading-snug hover:text-amber-500 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
                               {coupon.title}
                             </h3>
-                            <p className="text-xs mt-1.5 line-clamp-2 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                            <p className="text-xs mt-1 line-clamp-2 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
                               {coupon.description}
                             </p>
                           </div>
 
                           {/* Requirements & Stock Stats */}
                           <div 
-                            className="p-3.5 rounded-2xl border space-y-2 text-xs"
+                            className="p-2.5 rounded-xl border space-y-1 text-xs"
                             style={{
                               backgroundColor: 'var(--color-surface-secondary)',
                               borderColor: 'var(--color-border)',
                             }}
                           >
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between text-[11px]">
                               <span style={{ color: 'var(--color-text-muted)' }}>Level Req:</span>
                               <span className={meetsLevel ? 'text-emerald-500 font-semibold' : 'text-amber-500 font-semibold'}>
                                 {meetsLevel ? `✓ Level ${coupon.minLevel}+` : `🔒 Level ${coupon.minLevel}`}
                               </span>
                             </div>
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between text-[11px]">
                               <span style={{ color: 'var(--color-text-muted)' }}>Remaining:</span>
                               <span className="font-medium" style={{ color: 'var(--color-text-primary)' }}>
                                 {isOut ? (
@@ -442,12 +436,12 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                         </div>
 
                         {/* Cost & Action Button */}
-                        <div className="pt-4 mt-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--color-border)' }}>
+                        <div className="pt-3 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--color-border)' }}>
                           <div className="flex flex-col">
                             <span className="text-[10px] uppercase font-semibold tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
                               Cost
                             </span>
-                            <div className="flex items-center gap-1 font-bold text-lg text-amber-500">
+                            <div className="flex items-center gap-1 font-bold text-base text-amber-500">
                               <span>{coupon.costFp.toLocaleString()}</span>
                               <span className="text-xs">FP</span>
                             </div>
@@ -456,7 +450,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                           {coupon.isRedeemed ? (
                             <button
                               onClick={() => setActiveTab('MY_COUPONS')}
-                              className="px-4 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 text-emerald-500 bg-emerald-500/10 border-emerald-500/30"
+                              className="px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 text-emerald-500 bg-emerald-500/10 border-emerald-500/30"
                             >
                               <Check className="w-4 h-4" />
                               <span>Claimed (View Code)</span>
@@ -464,7 +458,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                           ) : isOut ? (
                             <button
                               disabled
-                              className="px-4 py-2.5 rounded-xl text-xs font-bold border opacity-50 cursor-not-allowed"
+                              className="px-4 py-2 rounded-xl text-xs font-bold border opacity-50 cursor-not-allowed"
                               style={{
                                 backgroundColor: 'var(--color-surface-hover)',
                                 borderColor: 'var(--color-border)',
@@ -476,7 +470,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                           ) : !meetsLevel ? (
                             <button
                               disabled
-                              className="px-4 py-2.5 rounded-xl text-xs font-bold border opacity-60 cursor-not-allowed flex items-center gap-1.5"
+                              className="px-4 py-2 rounded-xl text-xs font-bold border opacity-60 cursor-not-allowed flex items-center gap-1.5"
                               style={{
                                 backgroundColor: 'var(--color-surface-hover)',
                                 borderColor: 'var(--color-border)',
@@ -489,7 +483,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                           ) : !canAfford ? (
                             <button
                               disabled
-                              className="px-4 py-2.5 rounded-xl text-xs font-bold border opacity-60 cursor-not-allowed"
+                              className="px-4 py-2 rounded-xl text-xs font-bold border opacity-60 cursor-not-allowed"
                               style={{
                                 backgroundColor: 'var(--color-surface-hover)',
                                 borderColor: 'var(--color-border)',
@@ -502,7 +496,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                             <button
                               onClick={() => handleRedeem(coupon)}
                               disabled={redeemingId === coupon.id}
-                              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-bold text-xs uppercase tracking-wider shadow-md hover:shadow-amber-500/20 transition-all cursor-pointer flex items-center gap-1.5 transform hover:-translate-y-0.5"
+                              className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
                             >
                               <Sparkles className="w-4 h-4" />
                               <span>{redeemingId === coupon.id ? 'Claiming...' : 'Redeem Now'}</span>
@@ -510,26 +504,16 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                           )}
                         </div>
                       </div>
-
-                      {/* === BACK OF CARD (FLIP SIDE) === */}
-                      <div
-                        className="w-full h-full absolute inset-0 [transform:rotateY(180deg)] [backface-visibility:hidden] border rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden shadow-2xl transition-all duration-300"
-                        style={{
-                          backgroundColor: 'var(--color-surface)',
-                          borderColor: 'var(--color-border)',
-                          boxShadow: 'var(--shadow-card)',
-                        }}
-                      >
-                        {/* Top Accent Strip */}
-                        <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-purple-500 via-amber-500 to-orange-500" />
-
-                        <div className="space-y-4">
-                          {/* Back Header with Return Button */}
-                          <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--color-border)' }}>
-                            <div className="flex items-center gap-2">
+                    ) : (
+                      /* === BACK VIEW (DETAILS & TERMS) === */
+                      <div className="p-4 sm:p-5 flex flex-col justify-between space-y-3.5">
+                        <div className="space-y-3">
+                          {/* Back Header */}
+                          <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
+                            <div className="flex items-center gap-1.5">
                               <Info className="w-4 h-4 text-amber-500" />
                               <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--color-text-primary)' }}>
-                                Reward Terms & Details
+                                Reward Details & Terms
                               </span>
                             </div>
 
@@ -543,11 +527,11 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                               }}
                             >
                               <RotateCw className="w-3.5 h-3.5 text-amber-500" />
-                              <span>Flip Back</span>
+                              <span>Back</span>
                             </button>
                           </div>
 
-                          {/* Full Detailed Description */}
+                          {/* Full Description */}
                           <div className="space-y-1">
                             <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
                               PERK DESCRIPTION
@@ -559,7 +543,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
 
                           {/* Detailed Specs Grid */}
                           <div 
-                            className="p-3.5 rounded-2xl border space-y-2 text-xs"
+                            className="p-3 rounded-xl border space-y-1.5 text-xs"
                             style={{
                               backgroundColor: 'var(--color-surface-secondary)',
                               borderColor: 'var(--color-border)',
@@ -603,7 +587,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
 
                           {/* How to Redeem Tip */}
                           <div 
-                            className="p-3 rounded-xl border flex items-start gap-2 text-xs leading-relaxed"
+                            className="p-2.5 rounded-xl border flex items-start gap-2 text-xs leading-relaxed"
                             style={{
                               backgroundColor: 'var(--color-surface-hover)',
                               borderColor: 'var(--color-border)',
@@ -630,7 +614,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                           </button>
                         </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 );
               })}
