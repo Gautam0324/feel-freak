@@ -303,6 +303,22 @@ export class AppController {
     }
   }
 
+  public static async replyArgument(req: Request, res: Response) {
+    try {
+      const { id, argId } = req.params as any;
+      const { text } = req.body;
+      if (!text || !text.trim()) {
+        return res.status(400).json({ success: false, error: { message: 'Reply text is required' } });
+      }
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      const result = await DebateService.replyToArgument(id, argId, user.id, text.trim());
+      return res.status(201).json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
   public static async createDebate(req: Request, res: Response) {
     try {
       const user = await AppController.getAuthUser(req);

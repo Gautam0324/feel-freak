@@ -1,6 +1,6 @@
 import { store } from '../db/store';
 import { pool } from '../db/mysql';
-import { Debate, DebateArgument } from '../types/index';
+import { Debate, DebateArgument, ArgumentReply } from '../types/index';
 import { XpEngine } from './game/xp.engine';
 import { ReputationEngine } from './game/reputation.engine';
 import { AchievementEngine } from './game/achievement.engine';
@@ -265,6 +265,64 @@ export class DebateService {
     }
 
     return { argument: target, xpAwarded: 2 };
+  }
+
+  public static async replyToArgument(
+    debateId: string,
+    argumentId: string,
+    userId: string,
+    text: string
+  ): Promise<{ reply: ArgumentReply; argument: DebateArgument; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
+    const args = store.debateArguments.get(debateId) || [];
+    const target = args.find(a => a.id === argumentId);
+    const user = store.users.get(userId);
+    if (!target || !user) throw new Error('Argument or user not found');
+
+    const newReply: ArgumentReply = {
+      id: `rep_${Date.now()}`,
+      authorId: user.id,
+      authorUsername: user.username,
+      authorAvatar: user.avatar,
+      text,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (!target.replies) {
+      target.replies = [];
+    }
+    target.replies.push(newReply);
+
+    // Persist to MySQL debate_arguments.replies JSON column and comments table
+    try {
+      await pool.query(
+        'UPDATE debate_arguments SET replies = ? WHERE id = ?',
+        [JSON.stringify(target.replies), target.id]
+      );
+
+      await pool.query(
+        `INSERT INTO comments (id, target_type, target_id, author_id, author_username, author_avatar, author_role, author_level, content, reply_to_id, created_at)
+         VALUES (?, 'DEBATE', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newReply.id,
+          debateId,
+          user.id,
+          user.username,
+          user.avatar,
+          user.role,
+          user.level,
+          text,
+          argumentId,
+          newReply.createdAt,
+        ]
+      );
+    } catch (e: any) {
+      console.error('[DB Error] Failed to persist debate argument reply:', e.message);
+    }
+
+    const xpResult = XpEngine.awardXP(userId, 5, `Replied to debate argument`, 'DEBATE');
+    ReputationEngine.adjustReputation(userId, 2);
+
+    return { reply: newReply, argument: target, xpResult };
   }
 
   public static createDebate(userId: string, data: {

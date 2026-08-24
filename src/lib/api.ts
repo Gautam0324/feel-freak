@@ -11,6 +11,7 @@ import {
   Notification,
   ChatMessage,
   DebateArgument,
+  ArgumentReply,
   Coupon,
   UserRedemption,
 } from '../types';
@@ -246,6 +247,16 @@ export const api = {
     const res = await fetch(`/api/debates/${debateId}/arguments/${argId}/upvote`, {
       method: 'POST',
       headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    return json.data;
+  },
+
+  async replyToArgument(debateId: string, argId: string, text: string): Promise<{ reply: ArgumentReply; argument: DebateArgument; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
+    const res = await fetch(`/api/debates/${debateId}/arguments/${argId}/reply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ text }),
     });
     const json = await res.json();
     return json.data;

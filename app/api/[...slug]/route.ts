@@ -66,6 +66,7 @@ const ROUTES: RouteEntry[] = [
   { method: 'POST',   segments: ['debates', ':id', 'react'],                        handler: AppController.reactDebate },
   { method: 'POST',   segments: ['debates', ':id', 'arguments'],                    handler: AppController.addArgument },
   { method: 'POST',   segments: ['debates', ':id', 'arguments', ':argId', 'upvote'], handler: AppController.upvoteArgument },
+  { method: 'POST',   segments: ['debates', ':id', 'arguments', ':argId', 'reply'],  handler: AppController.replyArgument },
 
   // Questions
   { method: 'GET',    segments: ['questions'],                                      handler: AppController.getQuestions },

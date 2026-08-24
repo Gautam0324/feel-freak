@@ -229,7 +229,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </p>
               </div>
 
-              {/* Stats Bar (Followers, Following, FP, Debates Won) */}
+              {/* Stats Bar (Followers, Following, FP, Reputation) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
                 <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                   <span className="text-[10px] font-mono uppercase block" style={{ color: 'var(--color-text-muted)' }}>Followers</span>
@@ -244,15 +244,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                  <span className="text-[10px] font-mono uppercase block" style={{ color: 'var(--color-text-muted)' }}>Reputation (FP)</span>
-                  <span className="text-base font-black font-mono text-amber-500">
-                    {(profileUser.fp || 0).toLocaleString()} FP
+                  <span className="text-[10px] font-mono uppercase block text-amber-500 font-bold">FEEL POINTS (FP)</span>
+                  <span className="text-base font-black font-mono text-amber-400">
+                    {(profileUser.fp || 0).toLocaleString()} <span className="text-[10px] text-neutral-400">FP</span>
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                  <span className="text-[10px] font-mono uppercase block" style={{ color: 'var(--color-text-muted)' }}>Debates Won</span>
-                  <span className="text-base font-black font-mono text-emerald-500">
-                    {profileUser.stats?.debatesWon || 0}
+                  <span className="text-[10px] font-mono uppercase block text-indigo-400 font-bold">REPUTATION</span>
+                  <span className="text-base font-black font-mono text-indigo-300">
+                    {profileUser.reputation || 100}
                   </span>
                 </div>
               </div>

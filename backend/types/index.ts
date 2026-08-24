@@ -120,6 +120,15 @@ export interface DebateOption {
   percentage: number;
 }
 
+export interface ArgumentReply {
+  id: string;
+  authorId: string;
+  authorUsername: string;
+  authorAvatar: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface DebateArgument {
   id: string;
   debateId: string;
@@ -133,6 +142,7 @@ export interface DebateArgument {
   downvotes: number;
   upvotedUserIds?: string[];
   isStrongest?: boolean;
+  replies?: ArgumentReply[];
   createdAt: string;
 }
 

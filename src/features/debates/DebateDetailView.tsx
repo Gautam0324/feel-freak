@@ -86,15 +86,38 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
   const handleUpvoteArg = async (argId: string) => {
     try {
       const res = await api.upvoteArgument(debateId, argId);
-      setData(prev => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          arguments: prev.arguments.map(a => (a.id === argId ? res.argument : a)),
-        };
-      });
+      if (res && res.argument) {
+        setData(prev => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            arguments: prev.arguments.map(a => a.id === argId ? res.argument : a),
+          };
+        });
+      }
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const handleSendReply = async (argId: string) => {
+    if (!replyText.trim() || !currentUser) return;
+    const textToSend = replyText.trim();
+    setReplyText('');
+
+    try {
+      const res = await api.replyToArgument(debateId, argId, textToSend);
+      if (res && res.argument) {
+        setData(prev => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            arguments: prev.arguments.map(a => a.id === argId ? res.argument : a),
+          };
+        });
+      }
+    } catch (e) {
+      console.error('Failed to submit reply to argument:', e);
     }
   };
 
@@ -478,9 +501,19 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                   </button>
                 </div>
 
-                {/* Local Argument Reply Thread */}
-                {((argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
+                {/* Database & Local Argument Reply Thread */}
+                {((arg.replies && arg.replies.length > 0) || (argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
                   <div className="mt-3 pt-3 border-t border-neutral-800/80 space-y-2">
+                    {arg.replies?.map((reply, idx) => (
+                      <div key={reply.id || idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
+                          <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                          <span>{reply.createdAt ? new Date(reply.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
+                        </div>
+                        <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
+                      </div>
+                    ))}
+
                     {argReplies[arg.id]?.map((reply, idx) => (
                       <div key={idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
                         <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
@@ -499,32 +532,15 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                           value={replyText}
                           onChange={(e) => setReplyText(e.target.value)}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter' && replyText.trim()) {
-                              setArgReplies(prev => ({
-                                ...prev,
-                                [arg.id]: [
-                                  ...(prev[arg.id] || []),
-                                  { authorUsername: currentUser?.username || 'You', text: replyText.trim(), time: 'Just now' }
-                                ]
-                              }));
-                              setReplyText('');
+                            if (e.key === 'Enter') {
+                              handleSendReply(arg.id);
                             }
                           }}
                           className="flex-1 bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                         />
                         <button
                           type="button"
-                          onClick={() => {
-                            if (!replyText.trim()) return;
-                            setArgReplies(prev => ({
-                              ...prev,
-                              [arg.id]: [
-                                ...(prev[arg.id] || []),
-                                { authorUsername: currentUser?.username || 'You', text: replyText.trim(), time: 'Just now' }
-                              ]
-                            }));
-                            setReplyText('');
-                          }}
+                          onClick={() => handleSendReply(arg.id)}
                           className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase cursor-pointer"
                         >
                           Send
@@ -578,9 +594,19 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                   </button>
                 </div>
 
-                {/* Local Argument Reply Thread */}
-                {((argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
+                {/* Database & Local Argument Reply Thread */}
+                {((arg.replies && arg.replies.length > 0) || (argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
                   <div className="mt-3 pt-3 border-t border-neutral-800/80 space-y-2">
+                    {arg.replies?.map((reply, idx) => (
+                      <div key={reply.id || idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
+                          <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                          <span>{reply.createdAt ? new Date(reply.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
+                        </div>
+                        <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
+                      </div>
+                    ))}
+
                     {argReplies[arg.id]?.map((reply, idx) => (
                       <div key={idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
                         <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
@@ -599,32 +625,15 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                           value={replyText}
                           onChange={(e) => setReplyText(e.target.value)}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter' && replyText.trim()) {
-                              setArgReplies(prev => ({
-                                ...prev,
-                                [arg.id]: [
-                                  ...(prev[arg.id] || []),
-                                  { authorUsername: currentUser?.username || 'You', text: replyText.trim(), time: 'Just now' }
-                                ]
-                              }));
-                              setReplyText('');
+                            if (e.key === 'Enter') {
+                              handleSendReply(arg.id);
                             }
                           }}
                           className="flex-1 bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                         />
                         <button
                           type="button"
-                          onClick={() => {
-                            if (!replyText.trim()) return;
-                            setArgReplies(prev => ({
-                              ...prev,
-                              [arg.id]: [
-                                ...(prev[arg.id] || []),
-                                { authorUsername: currentUser?.username || 'You', text: replyText.trim(), time: 'Just now' }
-                              ]
-                            }));
-                            setReplyText('');
-                          }}
+                          onClick={() => handleSendReply(arg.id)}
                           className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase cursor-pointer"
                         >
                           Send

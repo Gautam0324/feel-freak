@@ -265,6 +265,7 @@ class DataStore {
           upvotes: arg.upvotes || 0,
           downvotes: arg.downvotes || 0,
           isStrongest: Boolean(arg.is_strongest),
+          replies: typeof arg.replies === 'string' ? JSON.parse(arg.replies || '[]') : (arg.replies || []),
           createdAt: arg.created_at || new Date().toISOString(),
           upvotedUserIds: [],
         };
