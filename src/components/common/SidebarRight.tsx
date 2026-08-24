@@ -40,7 +40,7 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
 
   return (
     <aside
-      className="w-72 shrink-0 hidden xl:flex flex-col sticky top-16 h-[calc(100vh-64px)] overflow-y-auto p-6 border-l gap-8 transition-all"
+      className="w-72 shrink-0 hidden xl:flex flex-col sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto p-6 border-l gap-8 transition-all z-30 custom-scrollbar self-start"
       style={{
         backgroundColor: 'var(--sidebar-bg)',
         borderColor: 'var(--color-border)',
