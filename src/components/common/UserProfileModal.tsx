@@ -100,22 +100,32 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 lg:p-6 animate-fade-scale overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 lg:p-6 animate-fade-scale overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div 
-        className="relative bg-[#0d0f17]/95 border border-white/10 rounded-3xl w-full lg:w-[65%] max-w-4xl shadow-[0_24px_70px_rgba(0,0,0,0.8),0_0_50px_rgba(245,158,11,0.08)] overflow-hidden my-auto backdrop-filter backdrop-blur-xl"
+        className="relative border rounded-3xl w-full lg:w-[65%] max-w-4xl shadow-2xl overflow-hidden my-auto backdrop-filter backdrop-blur-xl"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+        }}
       >
-        {/* Banner Cover (LinkedIn / Instagram Style) */}
-        <div className="relative h-36 sm:h-48 w-full bg-gradient-to-r from-amber-600/30 via-purple-600/20 to-cyan-600/30 overflow-hidden border-b border-white/10">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/20 via-transparent to-black/80" />
+        {/* Banner Cover */}
+        <div className="relative h-36 sm:h-48 w-full bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-purple-500/20 overflow-hidden border-b" style={{ borderColor: 'var(--color-border)' }}>
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-black/30" />
           
           {/* Close Button */}
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-black/60 hover:bg-black text-neutral-300 hover:text-white flex items-center justify-center border border-white/10 transition-all cursor-pointer shadow-lg"
+            className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full border transition-all cursor-pointer shadow-md flex items-center justify-center"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-text-primary)',
+            }}
           >
             <X className="w-4 h-4" />
           </button>
@@ -129,12 +139,16 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <img
                 src={profileUser?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`}
                 alt={username}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-[#0d0f17] bg-neutral-950 shadow-2xl"
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 shadow-2xl"
+                style={{
+                  backgroundColor: 'var(--color-surface-secondary)',
+                  borderColor: 'var(--color-surface)',
+                }}
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" fill="%23f59e0b"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="black" font-size="36" fill="%23000000">${(username[0] || 'F').toUpperCase()}</text></svg>`;
                 }}
               />
-              <span className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-[#0d0f17] shadow" title="Active on FeelFreak" />
+              <span className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 shadow" style={{ borderColor: 'var(--color-surface)' }} title="Active on FeelFreak" />
             </div>
 
             {/* Actions: Follow / 1v1 Challenge */}
@@ -145,9 +159,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   disabled={followLoading}
                   className={`flex-1 sm:flex-initial px-5 py-2 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md ${
                     following
-                      ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700'
+                      ? 'border'
                       : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-black'
                   }`}
+                  style={following ? {
+                    backgroundColor: 'var(--color-surface-secondary)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-text-primary)',
+                  } : {}}
                 >
                   {followLoading ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -170,7 +189,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       onChallengeUser(profileUser.username, 'Open Challenge');
                       onClose();
                     }}
-                    className="px-4 py-2 rounded-xl text-xs font-bold font-mono bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-xs font-bold font-mono bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Swords className="w-3.5 h-3.5" />
                     <span>1v1 Battle</span>
@@ -182,71 +201,71 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
           {/* User Details */}
           {loading ? (
-            <div className="py-8 text-center text-xs text-neutral-500 font-mono animate-pulse">
+            <div className="py-8 text-center text-xs font-mono animate-pulse" style={{ color: 'var(--color-text-muted)' }}>
               Loading @{username} profile telemetry...
             </div>
           ) : profileUser ? (
             <div className="space-y-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                  <h1 className="text-xl sm:text-2xl font-black tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
                     {profileUser.displayName || profileUser.username}
                   </h1>
-                  <span className="text-xs font-mono text-neutral-400">
+                  <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
                     @{profileUser.username}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-amber-500/15 text-amber-500 border border-amber-500/30">
                     {profileUser.title || `Level ${profileUser.level || 1} Freak`}
                   </span>
                   {profileUser.role === 'CAPTAIN' && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-purple-500/15 text-purple-400 border border-purple-500/30">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-purple-500/15 text-purple-500 border border-purple-500/30">
                       Tribe Captain
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-neutral-300 mt-2 leading-relaxed max-w-2xl">
+                <p className="text-xs mt-2 leading-relaxed max-w-2xl" style={{ color: 'var(--color-text-secondary)' }}>
                   {profileUser.bio || "Debater, idea tester, and high-conviction thinker."}
                 </p>
               </div>
 
               {/* Stats Bar (Followers, Following, FP, Debates Won) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
-                <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
-                  <span className="text-[10px] font-mono text-neutral-400 uppercase block">Followers</span>
-                  <span className="text-base font-black font-mono text-white">
+                <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                  <span className="text-[10px] font-mono uppercase block" style={{ color: 'var(--color-text-muted)' }}>Followers</span>
+                  <span className="text-base font-black font-mono" style={{ color: 'var(--color-text-primary)' }}>
                     {profileUser.followersCount || profileUser.followerIds?.length || 0}
                   </span>
                 </div>
-                <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
-                  <span className="text-[10px] font-mono text-neutral-400 uppercase block">Following</span>
-                  <span className="text-base font-black font-mono text-white">
+                <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                  <span className="text-[10px] font-mono uppercase block" style={{ color: 'var(--color-text-muted)' }}>Following</span>
+                  <span className="text-base font-black font-mono" style={{ color: 'var(--color-text-primary)' }}>
                     {profileUser.followingCount || profileUser.followingUserIds?.length || 0}
                   </span>
                 </div>
-                <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
-                  <span className="text-[10px] font-mono text-neutral-400 uppercase block">Reputation (FP)</span>
-                  <span className="text-base font-black font-mono text-amber-400">
+                <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                  <span className="text-[10px] font-mono uppercase block" style={{ color: 'var(--color-text-muted)' }}>Reputation (FP)</span>
+                  <span className="text-base font-black font-mono text-amber-500">
                     {(profileUser.fp || 0).toLocaleString()} FP
                   </span>
                 </div>
-                <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
-                  <span className="text-[10px] font-mono text-neutral-400 uppercase block">Debates Won</span>
-                  <span className="text-base font-black font-mono text-emerald-400">
+                <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                  <span className="text-[10px] font-mono uppercase block" style={{ color: 'var(--color-text-muted)' }}>Debates Won</span>
+                  <span className="text-base font-black font-mono text-emerald-500">
                     {profileUser.stats?.debatesWon || 0}
                   </span>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="py-8 text-center text-xs text-rose-400 font-mono">
+            <div className="py-8 text-center text-xs text-rose-500 font-mono">
               User @{username} not found.
             </div>
           )}
         </div>
 
         {/* Sub-tabs Navigation */}
-        <div className="px-6 sm:px-8 border-b border-white/[0.08] flex items-center gap-4 bg-black/30">
+        <div className="px-6 sm:px-8 border-b flex items-center gap-4" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
           {[
             { id: 'POSTS', label: `All Activity (${allPosts.length})` },
             { id: 'DEBATES', label: `Debates (${userDebates.length})` },
@@ -258,9 +277,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               onClick={() => setActiveTab(tab.id as any)}
               className={`py-3 text-xs font-mono font-bold transition-all border-b-2 cursor-pointer ${
                 activeTab === tab.id
-                  ? 'border-amber-400 text-white'
-                  : 'border-transparent text-neutral-400 hover:text-neutral-200'
+                  ? 'border-amber-500 text-amber-500'
+                  : 'border-transparent hover:text-amber-500'
               }`}
+              style={activeTab !== tab.id ? { color: 'var(--color-text-muted)' } : {}}
             >
               {tab.label}
             </button>
@@ -279,7 +299,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
               if (displayList.length === 0) {
                 return (
-                  <div className="py-12 text-center text-neutral-500 font-mono text-xs">
+                  <div className="py-12 text-center font-mono text-xs" style={{ color: 'var(--color-text-muted)' }}>
                     No posts shared yet by @{username}.
                   </div>
                 );
@@ -294,28 +314,38 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       onClose();
                     }
                   }}
-                  className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-amber-500/40 transition-all space-y-2 cursor-pointer group"
+                  className="p-4 rounded-2xl border transition-all space-y-2 cursor-pointer group hover:border-amber-500/50 hover:shadow-sm"
+                  style={{
+                    backgroundColor: 'var(--color-surface-secondary)',
+                    borderColor: 'var(--color-border)',
+                  }}
                 >
                   <div className="flex items-center justify-between text-xs font-mono">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/[0.05] text-amber-400 border border-white/5">
+                      <span 
+                        className="text-[10px] font-bold uppercase px-2 py-0.5 rounded border text-amber-500"
+                        style={{
+                          backgroundColor: 'var(--color-surface)',
+                          borderColor: 'var(--color-border)',
+                        }}
+                      >
                         {item.category || item.topic || 'General'}
                       </span>
-                      <span className="text-neutral-500 text-[10px]">
+                      <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                         {new Date(item.createdAt).toLocaleDateString()}
                       </span>
                     </div>
-                    <span className="text-[10px] text-neutral-500 uppercase font-mono">
+                    <span className="text-[10px] uppercase font-mono" style={{ color: 'var(--color-text-muted)' }}>
                       {item.sideA ? '⚔️ DEBATE' : item.votesYes !== undefined ? '📊 POLL' : '🔥 HOT TAKE'}
                     </span>
                   </div>
 
-                  <h4 className="text-sm font-bold text-neutral-100 group-hover:text-amber-400 transition-colors">
+                  <h4 className="text-sm font-bold group-hover:text-amber-500 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
                     {item.title || item.content}
                   </h4>
 
                   {item.description && (
-                    <p className="text-xs text-neutral-400 line-clamp-2 leading-relaxed">
+                    <p className="text-xs line-clamp-2 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
                       {item.description}
                     </p>
                   )}
@@ -334,14 +364,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   key={badge.name}
                   className={`p-3.5 rounded-2xl border flex items-center gap-3 ${
                     badge.earned
-                      ? 'bg-amber-500/[0.04] border-amber-500/30'
-                      : 'bg-white/[0.02] border-white/5 opacity-50'
+                      ? 'border-amber-500/30'
+                      : 'opacity-50'
                   }`}
+                  style={{
+                    backgroundColor: badge.earned ? 'rgba(245, 158, 11, 0.05)' : 'var(--color-surface-secondary)',
+                    borderColor: 'var(--color-border)',
+                  }}
                 >
                   <span className="text-2xl">{badge.icon}</span>
                   <div>
-                    <span className="text-xs font-bold text-white block">{badge.name}</span>
-                    <span className="text-[10px] text-neutral-400">{badge.desc}</span>
+                    <span className="text-xs font-bold block" style={{ color: 'var(--color-text-primary)' }}>{badge.name}</span>
+                    <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>{badge.desc}</span>
                   </div>
                 </div>
               ))}
