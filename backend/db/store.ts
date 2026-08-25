@@ -66,6 +66,7 @@ class DataStore {
           freakId: u.freak_id,
           email: u.email,
           avatar: u.avatar,
+          country: u.country || 'Global',
           bio: u.bio || '',
           role: u.role,
           title: u.title || 'Rookie Freak',

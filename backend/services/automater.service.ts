@@ -341,69 +341,89 @@ const BRAND_COMPARISON_POOL = [
   {
     type: 'DEBATE',
     isBrand: true,
-    title: 'Booking.com vs MakeMyTrip: Which one is better for hotel and stay reservations?',
-    description: 'Booking.com offers transparent total prices with free cancellation, whereas MakeMyTrip offers domestic coupons but hidden convenience fees. Which platform delivers true value?',
-    sideA: 'Booking.com (Global Inventory & Zero Hidden Fees)',
-    sideB: 'MakeMyTrip (Better Domestic Deals & UPI Discounts)',
+    title: 'Booking.com vs MakeMyTrip: Transparent total pricing or local app discounts?',
+    description: 'Booking.com gives you upfront pricing with hassle-free cancellation, while MakeMyTrip gives domestic airline coupons with convenience fees. Where do you book your stays?',
+    sideA: 'Booking.com (Zero Hidden Fees & Clean Booking)',
+    sideB: 'MakeMyTrip (Higher Domestic Cashback & Deals)',
     communityId: 'comm_travel',
     category: 'Travel'
   },
   {
     type: 'POLL',
     isBrand: true,
-    title: 'Booking.com vs MakeMyTrip: Which one is better when booking vacations?',
-    description: 'When booking your next flight or hotel, where do you put your money?',
+    title: 'When planning your next vacation, where do you actually put your money?',
+    description: 'Everyone has a favorite platform when booking flights, hotels, or holiday rentals.',
     communityId: 'comm_travel',
     category: 'Travel',
     options: [
-      'Booking.com — Cleaner UI & dependable free cancellation',
-      'MakeMyTrip — Higher cashback and domestic airline loyalty',
-      'Airbnb — Prefer entire private apartments over hotels',
-      'Direct Hotel Website — Best price match guarantee'
+      'Booking.com — Clean UI and stress-free cancellation',
+      'MakeMyTrip / Agoda — Loyalty cashback and domestic discounts',
+      'Airbnb — Prefer private apartments & unique stays over hotels',
+      'Direct Hotel Website — Best price match & direct room upgrades'
     ]
   },
   {
     type: 'DEBATE',
     isBrand: true,
-    title: 'Apple iPhone vs Samsung Galaxy: Which one is better as a daily driver flagship?',
-    description: 'iMessage, AirDrop, and seamless Mac sync versus USB-C freedom, superior zoom cameras, and open sideloading.',
-    sideA: 'Apple iPhone (Superior Polish & Resale Value)',
-    sideB: 'Samsung Galaxy (Customization & Innovation)',
-    communityId: 'comm_ai',
+    title: 'If you had to use one phone for the next 5 years: iPhone or Samsung Galaxy?',
+    description: 'Apple ecosystem reliability and AirDrop polish versus Samsung 100x zoom cameras, multitasking, and battery freedom.',
+    sideA: 'iPhone (Seamless Ecosystem & Long-Term Polish)',
+    sideB: 'Samsung Galaxy (Raw Customization & Display Tech)',
+    communityId: 'comm_technology',
     category: 'Technology'
   },
   {
     type: 'DEBATE',
     isBrand: true,
-    title: 'Uber vs Traditional Taxis / Metros: Which one is better for daily urban commute?',
-    description: 'Instant GPS safety and cashless tracking versus fixed taxi rates and zero app surcharges during rain.',
-    sideA: 'Uber (Safety, Seamless Tech & Route Tracking)',
-    sideB: 'Traditional Taxis / Metros (Fixed Rates & Zero App Surcharges)',
-    communityId: 'comm_startup',
+    title: 'Tesla Model S Plaid or Porsche Taycan Turbo: Raw tech speed vs driving soul?',
+    description: 'Tesla delivers unmatched software, Autopilot, and straight-line acceleration. Porsche delivers true sports car handling and German engineering.',
+    sideA: 'Tesla (Tech Dominance & Supercharger Network)',
+    sideB: 'Porsche EV (True Driving Dynamics & Luxury Build)',
+    communityId: 'comm_business',
     category: 'Business'
   },
   {
     type: 'DEBATE',
     isBrand: true,
-    title: 'Netflix vs YouTube Premium: Which one is better value for your monthly subscription?',
-    description: 'Binge-worthy original drama series versus infinite educational creator content with background play and zero ads.',
-    sideA: 'YouTube Premium (Unmatched Daily Utility & Knowledge)',
-    sideB: 'Netflix (High Budget Cinematic Masterpieces)',
-    communityId: 'comm_gaming',
-    category: 'Entertainment'
+    title: 'Who actually wins the sneaker and running game right now: Nike or Adidas?',
+    description: 'Nike marathon dominance and global hype versus Adidas Ultraboost comfort and timeless retro streetwear.',
+    sideA: 'Nike (Air Zoom Tech & Iconic Culture)',
+    sideB: 'Adidas (Boost Comfort & Retro Streetwear)',
+    communityId: 'comm_fashion',
+    category: 'Fashion'
+  },
+  {
+    type: 'DEBATE',
+    isBrand: true,
+    title: 'Real Madrid vs FC Barcelona: Which football club defined the modern era?',
+    description: '15 Champions League European trophies versus La Masia football philosophy and the legendary tiki-taka dominance.',
+    sideA: 'Real Madrid (Champions League Dynasties)',
+    sideB: 'FC Barcelona (Pure Football Art & La Masia)',
+    communityId: 'comm_sports',
+    category: 'Sports'
+  },
+  {
+    type: 'DEBATE',
+    isBrand: true,
+    title: 'Spotify or Apple Music: Is Lossless Audio worth giving up Spotify algorithms?',
+    description: 'Spotify Discover Weekly and shared playlists versus Apple Music Spatial Audio and crisp lossless sound.',
+    sideA: 'Spotify (Unmatched Music Discovery Algorithms)',
+    sideB: 'Apple Music (Lossless Audio Quality & Clean UI)',
+    communityId: 'comm_movies_music',
+    category: 'Movies & Music'
   },
   {
     type: 'POLL',
     isBrand: true,
-    title: 'Zomato vs Swiggy: Which one is better for food delivery in 2026?',
-    description: 'Comparing delivery speed, customer service dispute resolution, and subscription perks (Gold vs One).',
-    communityId: 'comm_startup',
-    category: 'Business',
+    title: 'It is 9 PM on a rainy Friday. Which food app are you opening first?',
+    description: 'Comparing delivery speed, membership discounts, and customer support when your order arrives late.',
+    communityId: 'comm_food',
+    category: 'Food',
     options: [
-      'Zomato — Faster delivery and superior dining out discounts',
-      'Swiggy — Better Instamart quick commerce & reliable support',
-      'Neither — Both inflate restaurant menu prices excessively',
-      'Pick up in person — Support local restaurants directly'
+      'Zomato — Faster delivery & Gold dining perks',
+      'Swiggy — Better Instamart quick commerce & support',
+      'Neither — Both inflate food menu prices too much',
+      'Cook at home or call the local restaurant directly'
     ]
   }
 ];
@@ -479,7 +499,13 @@ export class AutomaterService {
 
       // Randomized probabilistic selection: ~16.7% chance (1 in 6) to pick a Brand comparison without any fixed modulo sequence
       const isBrandComparison = Math.random() < 0.167;
-      const postType: 'DEBATE' | 'POLL' | 'HOT_TAKE' = Math.random() > 0.5 ? 'DEBATE' : 'POLL';
+      
+      // Randomly cycle across ALL platform formats: DEBATE, POLL, HOT_TAKE, 1v1 BATTLE
+      const randFormat = Math.random();
+      const postType: 'DEBATE' | 'POLL' | 'HOT_TAKE' = 
+        randFormat < 0.35 ? 'DEBATE' : 
+        randFormat < 0.70 ? 'POLL' : 
+        'HOT_TAKE';
 
       // 1. Generate 100% UNIQUE topic on-the-fly via OpenAI
       let template: any = null;
@@ -491,7 +517,7 @@ export class AutomaterService {
       } catch (e) {}
 
       // 2. Fallback to pool if OpenAI generation is offline
-      if (!template || !template.title) {
+      if (!template || (!template.title && !template.content)) {
         const poolToUse = isBrandComparison ? BRAND_COMPARISON_POOL : AUTO_CONTENT_POOL;
         template = poolToUse[Math.floor(Math.random() * poolToUse.length)];
       }

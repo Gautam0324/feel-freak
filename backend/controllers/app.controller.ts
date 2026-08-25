@@ -668,8 +668,11 @@ export class AppController {
   // Leaderboards
   public static async getLeaderboards(req: Request, res: Response) {
     try {
-      const { type = 'GLOBAL' } = req.query as { type?: 'GLOBAL' | 'WEEKLY' | 'MONTHLY' | 'RISING' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS' };
-      const entries = await LeaderboardService.getLeaderboard(type);
+      const { type = 'GLOBAL', country } = req.query as { 
+        type?: 'GLOBAL' | 'WEEKLY' | 'MONTHLY' | 'RISING' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS' | 'REGIONAL';
+        country?: string;
+      };
+      const entries = await LeaderboardService.getLeaderboard(type, country);
       return res.json({ success: true, data: entries });
     } catch (e: unknown) {
       return res.status(500).json({ success: false, error: { message: (e as Error).message } });

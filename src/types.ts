@@ -7,6 +7,7 @@ export interface User {
   freakId: string;
   email: string;
   avatar: string;
+  country?: string;
   bio: string;
   stanceTag?: string;
   role: Role;

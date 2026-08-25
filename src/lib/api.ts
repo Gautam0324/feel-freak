@@ -86,6 +86,7 @@ export const api = {
     email: string;
     password: string;
     displayName?: string;
+    country?: string;
     stanceTag?: string;
     bio?: string;
     selectedCommunityIds?: string[];
@@ -557,8 +558,12 @@ export const api = {
   },
 
   // Leaderboards
-  async getLeaderboards(type: string): Promise<LeaderboardEntry[]> {
-    const res = await fetch(`/api/leaderboards?type=${type}`);
+  async getLeaderboards(type: string, country?: string): Promise<LeaderboardEntry[]> {
+    const params = new URLSearchParams({ type });
+    if (country && country !== 'ALL') {
+      params.append('country', country);
+    }
+    const res = await fetch(`/api/leaderboards?${params.toString()}`);
     const json = await res.json();
     return json.data;
   },

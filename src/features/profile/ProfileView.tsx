@@ -22,6 +22,8 @@ import {
   Sparkles,
   Shield,
   Zap,
+  MapPin,
+  Globe,
 } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -215,7 +217,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             <div>
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span
                   className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
                   style={{
@@ -226,6 +228,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 >
                   {user.freakId}
                 </span>
+
+                {user.country && (
+                  <span
+                    className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border flex items-center gap-1"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
+                    <MapPin className="w-2.5 h-2.5 text-amber-500" />
+                    <span>{user.country}</span>
+                  </span>
+                )}
+
                 <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
                   Joined Feb 2026
                 </span>
@@ -236,9 +253,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               >
                 @{user.username}
               </h1>
-              <span className="text-xs font-bold font-mono text-amber-500">
-                {user.title}
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-bold font-mono text-amber-500">
+                  {user.title}
+                </span>
+              </div>
             </div>
           </div>
 

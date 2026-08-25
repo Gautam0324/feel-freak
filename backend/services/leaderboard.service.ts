@@ -11,7 +11,10 @@ export interface LeaderboardEntry {
 }
 
 export class LeaderboardService {
-  public static async getLeaderboard(type: 'GLOBAL' | 'WEEKLY' | 'MONTHLY' | 'RISING' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS'): Promise<LeaderboardEntry[]> {
+  public static async getLeaderboard(
+    type: 'GLOBAL' | 'WEEKLY' | 'MONTHLY' | 'RISING' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS' | 'REGIONAL' = 'GLOBAL',
+    country?: string
+  ): Promise<LeaderboardEntry[]> {
     let allUsers: User[] = Array.from(store.users.values());
 
     // Query MySQL directly to guarantee freshness
@@ -25,6 +28,7 @@ export class LeaderboardService {
           freakId: u.freak_id,
           email: u.email,
           avatar: u.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${u.username}`,
+          country: u.country || 'Global',
           bio: u.bio || '',
           role: u.role || 'FREAK',
           title: u.title || 'Rookie Freak',
@@ -62,18 +66,35 @@ export class LeaderboardService {
 
     let sorted = [...allUsers];
 
-    if (type === 'CAPTAINS') {
-      sorted = sorted.filter(u => u.role === 'CAPTAIN' || u.role === 'MODERATOR' || u.role === 'ADMIN');
+    // Filter by specific country if provided
+    if (country && country !== 'ALL' && country !== 'Global') {
+      sorted = sorted.filter(u => u.country?.toLowerCase() === country.toLowerCase());
     }
 
-    // Sort strictly by CURRENT FP (b.fp - a.fp)
-    sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
+    if (type === 'CAPTAINS') {
+      sorted = sorted.filter(u => u.role === 'CAPTAIN' || u.role === 'MODERATOR' || u.role === 'ADMIN');
+    } else if (type === 'DEBATE') {
+      sorted.sort((a, b) => (b.stats?.debatesWon || 0) - (a.stats?.debatesWon || 0));
+    } else if (type === 'PREDICTION') {
+      sorted.sort((a, b) => (b.stats?.predictionsCorrect || 0) - (a.stats?.predictionsCorrect || 0));
+    } else if (type === 'RISING') {
+      sorted.sort((a, b) => (b.rankDelta || 0) - (a.rankDelta || 0));
+    }
 
-    // Limit strictly to Top 10 Freaks
-    const top10 = sorted.slice(0, 10);
+    // Default sort strictly by CURRENT FP (b.fp - a.fp)
+    if (type !== 'DEBATE' && type !== 'PREDICTION' && type !== 'RISING') {
+      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
+    }
 
-    const entries: LeaderboardEntry[] = top10.map((user, index) => {
-      const score = user.fp || 0;
+    // Limit strictly to Top 25 Freaks for rich regional view
+    const topList = sorted.slice(0, 25);
+
+    const entries: LeaderboardEntry[] = topList.map((user, index) => {
+      const score = type === 'DEBATE' 
+        ? user.stats?.debatesWon || 0 
+        : type === 'PREDICTION' 
+        ? user.stats?.predictionsCorrect || 0 
+        : user.fp || 0;
 
       return {
         rank: index + 1,

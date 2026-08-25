@@ -217,41 +217,83 @@ Generate exactly ${count} distinct, high-quality debate threads (split evenly be
 
     try {
       const prompt = params.isBrand
-        ? `Generate ONE brand-new, ultra-compelling brand comparison ${params.type} comparing two competing brands/services/products.
-IMPORTANT RULE: The title MUST follow the format "Brand A vs Brand B: Which one is better [context]?"
-Examples of comparison topics:
-- Airbnb vs Hotels
-- Swiggy vs Zomato
-- Notion vs Obsidian
-- AWS vs Google Cloud
-- PlayStation 5 vs Xbox Series X
-- Figma vs Adobe XD
-- Tesla vs Porsche EV
-- Shopify vs WooCommerce
-- Nike vs Adidas running shoes
-- ChatGPT vs Claude AI
-- Zepto vs Blinkit
-- Stripe vs Razorpay
-- Spotify vs Apple Music
-- Kindle vs Physical Books
+        ? `Generate ONE brand-new, fresh, punchy brand showdown or comparison topic for ${params.type}.
+CRITICAL INSTRUCTIONS FOR VARIETY & SIMPLICITY:
+- DO NOT use the boring formula "Brand A vs Brand B: Which one is better for X?".
+- Write in simple, casual, conversational English that real people talk in on Twitter / Reddit / WhatsApp.
+- Frame each question with a unique catchy angle, dilemma, or trade-off.
 
-Categories to choose from: 'Technology' (comm_ai), 'Business' (comm_startup), 'Finance' (comm_money), 'Entertainment' (comm_gaming), 'Travel' (comm_travel), 'Life' (comm_relationship).`
-        : `Generate ONE brand-new, viral, highly engaging, open-ended question or debate about modern lifestyle, technology, relationships, startup dilemmas, gaming, or money.
-Avoid cliches. Speak to modern 2026 realities.
+CREATIVE FRAMING EXAMPLES:
+- "If you had to pick one phone for the next 5 years: iPhone or Samsung Galaxy?"
+- "Tesla Model S Plaid or Porsche Taycan Turbo: Raw tech speed vs luxury driving soul?"
+- "Who actually wins the sneaker game right now: Nike or Adidas?"
+- "Swiggy vs Zomato: Which app gets food to your doorstep faster on a Friday night?"
+- "Spotify or Apple Music: Is lossless audio worth giving up Spotify's AI discover weekly?"
+- "Booking.com zero hidden fees vs MakeMyTrip flight discounts: Where do you book your trips?"
+- "PlayStation 5 exclusives vs Xbox Game Pass value: What would you buy today?"
+- "Would you rather build a store on Shopify or WooCommerce?"
+- "ChatGPT vs Claude: Which AI assistant gives smarter answers without hallucinating?"
 
-Categories to choose from: 'Technology' (comm_ai), 'Business' (comm_startup), 'Finance' (comm_money), 'Entertainment' (comm_gaming), 'Travel' (comm_travel), 'Life' (comm_relationship).`;
+Categories & Tribes to choose from:
+- AI (comm_ai)
+- Money (comm_money)
+- Startup (comm_startup)
+- Relationship (comm_relationship)
+- Gaming (comm_gaming)
+- Travel (comm_travel)
+- Technology (comm_technology)
+- Business (comm_business)
+- Life (comm_life)
+- Movies & Music (comm_movies_music)
+- Entertainment (comm_entertainment)
+- Fashion (comm_fashion)
+- Food (comm_food)
+- Sports (comm_sports)`
+        : `Generate ONE brand-new, viral, punchy, conversational question or debate for ${params.type}.
+CRITICAL INSTRUCTIONS FOR QUALITY:
+- Use simple, everyday, human language (no academic jargon or cliches).
+- Ask high-conviction questions about modern realities, dilemma trade-offs, lifestyle choices, money habits, or tech decisions.
+- Make it impossible NOT to have an opinion.
+
+CREATIVE EXAMPLES:
+- "Would you take a 20% pay cut if your job was 100% remote forever?"
+- "Is buying a home in your 20s still a smart goal or a financial trap?"
+- "Should couples share phone passwords, or is privacy healthy in love?"
+- "Will AI coding tools replace junior software engineers within 2 years?"
+- "Is fine dining / luxury hotels actually worth the hype or mostly marketing?"
+- "Are designer logos and luxury fashion officially dead?"
+- "Can men and women ever be 100% platonic best friends without secret feelings?"
+- "Would you rather earn $100K passive income or $300K working 60 hours a week?"
+
+Categories & Tribes to choose from:
+- AI (comm_ai)
+- Money (comm_money)
+- Startup (comm_startup)
+- Relationship (comm_relationship)
+- Gaming (comm_gaming)
+- Travel (comm_travel)
+- Technology (comm_technology)
+- Business (comm_business)
+- Life (comm_life)
+- Movies & Music (comm_movies_music)
+- Entertainment (comm_entertainment)
+- Fashion (comm_fashion)
+- Food (comm_food)
+- Sports (comm_sports)`;
 
       const systemPrompt = `You are the lead content creator for FeelFreak. Return ONLY valid JSON:
 {
   "type": "${params.type}",
   "isBrand": ${params.isBrand},
-  "title": "Topic title",
-  "description": "2 sentence provocative description",
-  "sideA": "Option / Side A (required if DEBATE)",
-  "sideB": "Option / Side B (required if DEBATE)",
-  "options": ["Choice 1", "Choice 2", "Choice 3", "Choice 4"] (required if POLL),
-  "category": "Technology" | "Business" | "Finance" | "Entertainment" | "Travel" | "Life",
-  "communityId": "comm_ai" | "comm_startup" | "comm_money" | "comm_gaming" | "comm_travel" | "comm_relationship"
+  "title": "A catchy, conversational, punchy question or title",
+  "description": "1-2 sentence real-life context in simple, relatable words",
+  "sideA": "Option A / Pro Stance (required if DEBATE)",
+  "sideB": "Option B / Con Stance (required if DEBATE)",
+  "content": "A bold, punchy 1-2 sentence hot take (required if HOT_TAKE)",
+  "topic": "Category name",
+  "options": ["Option 1", "Option 2", "Option 3", "Option 4"] (required if POLL),
+  "category": "AI" | "Money" | "Startup" | "Relationship" | "Gaming" | "Travel" | "Technology" | "Business" | "Life" | "Movies & Music" | "Entertainment" | "Fashion" | "Food" | "Sports",
+  "communityId": "comm_ai" | "comm_money" | "comm_startup" | "comm_relationship" | "comm_gaming" | "comm_travel" | "comm_technology" | "comm_business" | "comm_life" | "comm_movies_music" | "comm_entertainment" | "comm_fashion" | "comm_food" | "comm_sports"
 }`;
 
       const response = await openai.chat.completions.create({

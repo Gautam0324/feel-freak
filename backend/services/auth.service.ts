@@ -60,12 +60,13 @@ export class AuthService {
     email: string;
     password: string;
     displayName?: string;
+    country?: string;
     stanceTag?: string;
     bio?: string;
     selectedCommunityIds?: string[];
     interests?: Record<string, number>;
   }): Promise<{ user: User; token: string }> {
-    const { username, email, password, displayName, stanceTag, bio, selectedCommunityIds, interests } = data;
+    const { username, email, password, displayName, country, stanceTag, bio, selectedCommunityIds, interests } = data;
 
     if (!username || !email || !password) {
       throw new Error('Username, email, and password are required');
@@ -109,6 +110,7 @@ export class AuthService {
     const now = new Date().toISOString();
     const finalDisplayName = displayName?.trim() || cleanUsername;
     const avatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanUsername}`;
+    const userCountry = country?.trim() || 'Global';
 
     const chosenCommunities = (selectedCommunityIds && selectedCommunityIds.length > 0)
       ? selectedCommunityIds
@@ -123,6 +125,7 @@ export class AuthService {
       freakId,
       email: email.toLowerCase(),
       avatar,
+      country: userCountry,
       bio: bio || (stanceTag ? `Debate Stance: ${stanceTag} 🔥 Ready to debate & predict.` : `Fresh Freak on FeelFreak 🔥 Ready to debate & predict.`),
       role: 'FREAK',
       title: stanceTag || 'Rookie Freak',
@@ -158,11 +161,11 @@ export class AuthService {
     try {
       await pool.query(
         `INSERT INTO users (
-          id, username, display_name, freak_id, email, password, avatar, bio, role, title, frame,
+          id, username, display_name, freak_id, email, password, avatar, country, bio, role, title, frame,
           level, fp, total_fp_earned, reputation, global_rank, rank_delta, streak_days,
           last_active_date, joined_at, interests, stats, achievements, following_user_ids,
           following_community_ids, bookmarked_ids, stance_tag
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           newUser.id,
           newUser.username,
@@ -171,6 +174,7 @@ export class AuthService {
           newUser.email,
           hashedPassword,
           newUser.avatar,
+          newUser.country,
           newUser.bio,
           newUser.role,
           newUser.title,

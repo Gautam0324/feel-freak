@@ -24,6 +24,7 @@ import {
   FileText,
   KeyRound,
   RotateCcw,
+  Globe,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { User, Community } from '../../types';
@@ -100,6 +101,25 @@ const POPULAR_STANCES = [
   'Pragmatic Realist',
 ];
 
+export const COUNTRIES = [
+  { code: 'US', name: 'United States', flag: '🇺🇸' },
+  { code: 'IN', name: 'India', flag: '🇮🇳' },
+  { code: 'GB', name: 'United Kingdom', flag: '🇬🇧' },
+  { code: 'CA', name: 'Canada', flag: '🇨🇦' },
+  { code: 'DE', name: 'Germany', flag: '🇩🇪' },
+  { code: 'JP', name: 'Japan', flag: '🇯🇵' },
+  { code: 'AU', name: 'Australia', flag: '🇦🇺' },
+  { code: 'SG', name: 'Singapore', flag: '🇸🇬' },
+  { code: 'AE', name: 'United Arab Emirates', flag: '🇦🇪' },
+  { code: 'FR', name: 'France', flag: '🇫🇷' },
+  { code: 'BR', name: 'Brazil', flag: '🇧🇷' },
+  { code: 'KR', name: 'South Korea', flag: '🇰🇷' },
+  { code: 'NL', name: 'Netherlands', flag: '🇳🇱' },
+  { code: 'SE', name: 'Sweden', flag: '🇸🇪' },
+  { code: 'CH', name: 'Switzerland', flag: '🇨🇭' },
+  { code: 'GLOBAL', name: 'Global / International', flag: '🌐' },
+];
+
 export const AuthModal: React.FC<AuthModalProps> = ({
   onSuccess,
   initialMode = 'login',
@@ -132,6 +152,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [stanceTag, setStanceTag] = useState('Tech Accelerationist (e/acc)');
+  const [country, setCountry] = useState('United States');
   const [bio, setBio] = useState('');
 
   // Selected tribes
@@ -312,6 +333,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         displayName: displayName || username,
         email,
         password,
+        country,
         stanceTag,
         bio,
         selectedCommunityIds: selectedTribes,
@@ -1008,24 +1030,53 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </div>
                   </div>
 
-                  <div>
-                    <label className={`block text-[10px] font-mono uppercase tracking-wider mb-1 ${isLight ? 'text-slate-600' : 'text-neutral-400'}`}>
-                      Email Address *
-                    </label>
-                    <div className="relative group">
-                      <Mail className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
-                        }`} />
-                      <input
-                        type="email"
-                        required
-                        placeholder="elena@example.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className={`w-full border rounded-xl pl-10 pr-3 py-2 text-xs font-mono focus:outline-none ${isLight
-                          ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500'
-                          : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500'
-                          }`}
-                      />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className={`block text-[10px] font-mono uppercase tracking-wider mb-1 ${isLight ? 'text-slate-600' : 'text-neutral-400'}`}>
+                        Email Address *
+                      </label>
+                      <div className="relative group">
+                        <Mail className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
+                          }`} />
+                        <input
+                          type="email"
+                          required
+                          placeholder="elena@example.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className={`w-full border rounded-xl pl-10 pr-3 py-2 text-xs font-mono focus:outline-none ${isLight
+                            ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500'
+                            : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500'
+                            }`}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className={`block text-[10px] font-mono uppercase tracking-wider mb-1 ${isLight ? 'text-slate-600' : 'text-neutral-400'}`}>
+                        Country / Region *
+                      </label>
+                      <div className="relative group">
+                        <Globe className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-amber-600' : 'text-neutral-500 group-focus-within:text-amber-400'
+                          }`} />
+                        <select
+                          value={country}
+                          onChange={(e) => setCountry(e.target.value)}
+                          className={`w-full border rounded-xl pl-10 pr-4 py-2 text-xs font-mono focus:outline-none cursor-pointer appearance-none ${isLight
+                            ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-amber-500'
+                            : 'bg-[#05060b]/90 border-neutral-800 text-white focus:border-amber-500'
+                            }`}
+                        >
+                          {COUNTRIES.map((c) => (
+                            <option key={c.code} value={c.name} className="bg-neutral-900 text-white">
+                              {c.flag} {c.name}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-xs opacity-60">
+                          ▼
+                        </div>
+                      </div>
                     </div>
                   </div>
 

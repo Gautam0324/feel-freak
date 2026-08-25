@@ -84,6 +84,13 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   const [challenging, setChallenging] = useState(false);
   const [featuredCoupons, setFeaturedCoupons] = useState<Coupon[]>([]);
   const [flippedHqCouponIds, setFlippedHqCouponIds] = useState<Set<string>>(new Set());
+  const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
+  const [commentsMap, setCommentsMap] = useState<Record<string, any[]>>({});
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [newCommentText, setNewCommentText] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
+  const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
 
   useEffect(() => {
     api.getCoupons()
@@ -99,6 +106,71 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
       else next.add(id);
       return next;
     });
+  };
+
+  const togglePollComments = async (pollId: string) => {
+    if (openCommentsId === pollId) {
+      setOpenCommentsId(null);
+      return;
+    }
+    setOpenCommentsId(pollId);
+    if (!commentsMap[pollId]) {
+      setLoadingComments(true);
+      try {
+        const res: any = await api.getQuestionComments(pollId);
+        const list = Array.isArray(res) ? res : res?.comments || [];
+        setCommentsMap(prev => ({ ...prev, [pollId]: list }));
+      } catch (err) {
+        console.error('Failed to load poll comments:', err);
+      } finally {
+        setLoadingComments(false);
+      }
+    }
+  };
+
+  const handlePostPollComment = async (e: React.FormEvent, pollId: string) => {
+    e.preventDefault();
+    if (!newCommentText.trim() || submittingComment) return;
+    setSubmittingComment(true);
+    try {
+      const res = await api.addQuestionComment(pollId, newCommentText.trim());
+      if (res?.comment) {
+        setCommentsMap(prev => ({
+          ...prev,
+          [pollId]: [res.comment, ...(prev[pollId] || [])]
+        }));
+        setNewCommentText('');
+        // Update comments count on question item
+        const targetQ = questions.find(q => q.id === pollId);
+        if (targetQ) targetQ.commentsCount = (targetQ.commentsCount || 0) + 1;
+      }
+    } catch (err) {
+      console.error('Failed to post comment:', err);
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
+
+  const handleSendPollReply = async (pollId: string, commentId: string) => {
+    if (!replyText.trim()) return;
+    try {
+      const res = await api.replyQuestionComment(pollId, commentId, replyText.trim());
+      if (res?.reply) {
+        setCommentsMap(prev => ({
+          ...prev,
+          [pollId]: (prev[pollId] || []).map(c => {
+            if (c.id === commentId) {
+              return { ...c, replies: [...(c.replies || []), res.reply] };
+            }
+            return c;
+          })
+        }));
+        setReplyText('');
+        setReplyTargetId(null);
+      }
+    } catch (err) {
+      console.error('Failed to send reply:', err);
+    }
   };
 
   // Calculate exact FP progress and FP needed for next level
@@ -1233,12 +1305,30 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between pt-1">
-                      {isAuthor && (
-                        <div className="text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
-                          ✍️ You created this poll
-                        </div>
-                      )}
+                    <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        {isAuthor && (
+                          <div className="text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
+                            ✍️ You created this poll
+                          </div>
+                        )}
+                        <button
+                          onClick={() => togglePollComments(q.id)}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold font-mono transition-all flex items-center gap-1.5 cursor-pointer border ${
+                            openCommentsId === q.id
+                              ? 'bg-amber-500 text-black border-amber-500'
+                              : 'hover:border-amber-500'
+                          }`}
+                          style={{
+                            backgroundColor: openCommentsId === q.id ? '#f59e0b' : 'var(--color-surface-hover)',
+                            borderColor: openCommentsId === q.id ? '#f59e0b' : 'var(--color-border)',
+                            color: openCommentsId === q.id ? '#000000' : 'var(--color-text-primary)',
+                          }}
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>{q.commentsCount || 0} Arguments</span>
+                        </button>
+                      </div>
 
                       <div className="flex items-center gap-2" style={{ color: 'var(--color-text-muted)' }}>
                         <button
@@ -1264,6 +1354,138 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         )}
                       </div>
                     </div>
+
+                    {/* Collapsible Argument & Discussion Drawer in HQ Feed */}
+                    {openCommentsId === q.id && (
+                      <div className="pt-3 border-t space-y-3" style={{ borderColor: 'var(--color-border)' }}>
+                        {/* Argument Submission Form */}
+                        <form onSubmit={(e) => handlePostPollComment(e, q.id)} className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newCommentText}
+                            onChange={(e) => setNewCommentText(e.target.value)}
+                            placeholder="Add your argument or perspective..."
+                            className="flex-1 px-3 py-2 rounded-xl text-xs border focus:outline-none focus:border-amber-500 transition-all"
+                            style={{
+                              backgroundColor: 'var(--color-surface-secondary)',
+                              borderColor: 'var(--color-border)',
+                              color: 'var(--color-text-primary)',
+                            }}
+                          />
+                          <button
+                            type="submit"
+                            disabled={submittingComment || !newCommentText.trim()}
+                            className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold text-xs transition-colors cursor-pointer shrink-0"
+                          >
+                            Argue
+                          </button>
+                        </form>
+
+                        {/* Arguments List */}
+                        <div className="space-y-2.5">
+                          {loadingComments ? (
+                            <div className="text-center py-3 text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
+                              Loading arguments...
+                            </div>
+                          ) : (commentsMap[q.id] || []).length > 0 ? (
+                            (commentsMap[q.id] || []).map((comm: any) => (
+                              <div
+                                key={comm.id}
+                                className="p-3 rounded-xl border space-y-1.5"
+                                style={{
+                                  backgroundColor: 'var(--color-surface-secondary)',
+                                  borderColor: 'var(--color-border)',
+                                }}
+                              >
+                                <div className="flex items-center justify-between text-xs">
+                                  <div className="flex items-center gap-2">
+                                    <img
+                                      src={comm.author_avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${comm.author_username}`}
+                                      alt={comm.author_username}
+                                      className="w-5 h-5 rounded-full object-cover border border-amber-500/30"
+                                    />
+                                    <span className="font-bold" style={{ color: 'var(--color-text-primary)' }}>
+                                      @{comm.author_username}
+                                    </span>
+                                    <span
+                                      className="text-[9px] px-1.5 py-0.5 rounded font-mono border"
+                                      style={{
+                                        backgroundColor: 'var(--color-surface)',
+                                        borderColor: 'var(--color-border)',
+                                        color: '#f59e0b',
+                                      }}
+                                    >
+                                      Lvl {comm.author_level || 1}
+                                    </span>
+                                  </div>
+                                  <button
+                                    onClick={() => setReplyTargetId(replyTargetId === comm.id ? null : comm.id)}
+                                    className="text-[10px] font-mono text-amber-500 hover:text-amber-400 font-bold cursor-pointer"
+                                  >
+                                    Reply / Rebut
+                                  </button>
+                                </div>
+
+                                <p className="text-xs leading-relaxed pl-7" style={{ color: 'var(--color-text-secondary)' }}>
+                                  {comm.content}
+                                </p>
+
+                                {/* Nested Reply Input */}
+                                {replyTargetId === comm.id && (
+                                  <div className="pl-7 pt-2 flex gap-2">
+                                    <input
+                                      type="text"
+                                      value={replyText}
+                                      onChange={(e) => setReplyText(e.target.value)}
+                                      placeholder={`Rebut @${comm.author_username}...`}
+                                      className="flex-1 px-3 py-1.5 rounded-lg text-xs border focus:outline-none focus:border-amber-500"
+                                      style={{
+                                        backgroundColor: 'var(--color-surface)',
+                                        borderColor: 'var(--color-border)',
+                                        color: 'var(--color-text-primary)',
+                                      }}
+                                    />
+                                    <button
+                                      onClick={() => handleSendPollReply(q.id, comm.id)}
+                                      className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold cursor-pointer shrink-0"
+                                    >
+                                      Reply
+                                    </button>
+                                  </div>
+                                )}
+
+                                {/* Nested Counter Rebuttals */}
+                                {comm.replies && comm.replies.length > 0 && (
+                                  <div className="pl-7 pt-1 space-y-1.5">
+                                    {comm.replies.map((rep: any, rIdx: number) => (
+                                      <div
+                                        key={rep.id || rIdx}
+                                        className="p-2 rounded-lg border text-xs flex items-start gap-2"
+                                        style={{
+                                          backgroundColor: 'var(--color-surface)',
+                                          borderColor: 'var(--color-border)',
+                                        }}
+                                      >
+                                        <span className="font-bold shrink-0 text-amber-500 font-mono">
+                                          ↳ @{rep.author_username || rep.authorUsername}:
+                                        </span>
+                                        <span style={{ color: 'var(--color-text-secondary)' }}>
+                                          {rep.content || rep.text}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ))
+                          ) : (
+                            <div className="text-center py-2 text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
+                              No arguments yet. Be the first to share your perspective!
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               }

@@ -9,6 +9,9 @@ import {
   Sparkles,
   Shield,
   Zap,
+  Globe,
+  MapPin,
+  Flame,
 } from 'lucide-react';
 
 interface LeaderboardsViewProps {
@@ -16,8 +19,24 @@ interface LeaderboardsViewProps {
   onSelectUser?: (username: string) => void;
 }
 
+const REGIONS_LIST = [
+  { code: 'ALL', name: 'Global (All Regions)', flag: '🌐' },
+  { code: 'United States', name: 'United States', flag: '🇺🇸' },
+  { code: 'India', name: 'India', flag: '🇮🇳' },
+  { code: 'United Kingdom', name: 'United Kingdom', flag: '🇬🇧' },
+  { code: 'Canada', name: 'Canada', flag: '🇨🇦' },
+  { code: 'Germany', name: 'Germany', flag: '🇩🇪' },
+  { code: 'Japan', name: 'Japan', flag: '🇯🇵' },
+  { code: 'Australia', name: 'Australia', flag: '🇦🇺' },
+  { code: 'Singapore', name: 'Singapore', flag: '🇸🇬' },
+  { code: 'United Arab Emirates', name: 'United Arab Emirates', flag: '🇦🇪' },
+  { code: 'France', name: 'France', flag: '🇫🇷' },
+  { code: 'Brazil', name: 'Brazil', flag: '🇧🇷' },
+];
+
 export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser, onSelectUser }) => {
-  const [activeBoard, setActiveBoard] = useState<'GLOBAL' | 'WEEKLY' | 'MONTHLY' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS'>('GLOBAL');
+  const [activeBoard, setActiveBoard] = useState<'GLOBAL' | 'WEEKLY' | 'RISING' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS'>('GLOBAL');
+  const [selectedCountry, setSelectedCountry] = useState<string>('ALL');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,7 +44,7 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
     const fetchBoard = async () => {
       try {
         setLoading(true);
-        const data = await api.getLeaderboards(activeBoard);
+        const data = await api.getLeaderboards(activeBoard, selectedCountry);
         setEntries(data || []);
       } catch (e) {
         console.error(e);
@@ -34,29 +53,41 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
       }
     };
     fetchBoard();
-  }, [activeBoard]);
+  }, [activeBoard, selectedCountry]);
 
   return (
     <div className="flex flex-col gap-6 pb-16">
       {/* Header */}
-      <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div 
+        className="p-6 rounded-2xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+        }}
+      >
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-bold font-sans">
-              Top 10 Arenas
+            <span className="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-bold font-mono">
+              ⚡ REPUTATION ARENA
             </span>
           </div>
-          <h1 className="text-3xl font-black uppercase tracking-tighter text-white">
-            Top 10 Global Leaderboard
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter" style={{ color: 'var(--color-text-primary)' }}>
+            Freak Leaderboard &amp; Regional Ranks
           </h1>
-          <p className="text-xs text-neutral-400 mt-1 max-w-xl">
-            Rankings of the top 10 freaks with the highest current FREAK POINTS (FP) across the arena.
+          <p className="text-xs mt-1 max-w-xl" style={{ color: 'var(--color-text-muted)' }}>
+            Compete globally or filter by your country/region to climb the local rankings and earn Freak reputation.
           </p>
         </div>
 
         {/* Current User Standing */}
         {currentUser && (
-          <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 flex items-center gap-3">
+          <div 
+            className="p-3.5 rounded-xl border flex items-center gap-3 shrink-0"
+            style={{
+              backgroundColor: 'var(--color-surface-secondary)',
+              borderColor: 'var(--color-border)',
+            }}
+          >
             <img
               src={currentUser.avatar}
               alt={currentUser.username}
@@ -64,37 +95,80 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
             />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-white">Your Rank: #{currentUser.globalRank || 1}</span>
-                <span className="text-[10px] font-mono font-bold text-emerald-400">+{currentUser.rankDelta || 0} ↑</span>
+                <span className="text-xs font-bold" style={{ color: 'var(--color-text-primary)' }}>
+                  Your Rank: #{currentUser.globalRank || 1}
+                </span>
+                <span className="text-[10px] font-mono font-bold text-emerald-500">
+                  +{currentUser.rankDelta || 0} ↑
+                </span>
               </div>
-              <span className="text-[11px] font-mono text-neutral-400">
-                {currentUser.fp.toLocaleString()} FP • LVL {currentUser.level}
-              </span>
+              <div className="text-[11px] font-mono flex items-center gap-1.5" style={{ color: 'var(--color-text-muted)' }}>
+                <span>{currentUser.fp.toLocaleString()} FP</span>
+                <span>•</span>
+                <span>LVL {currentUser.level}</span>
+                {currentUser.country && (
+                  <>
+                    <span>•</span>
+                    <span className="text-amber-500 font-semibold">{currentUser.country}</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Board Selector */}
-      <div className="flex items-center gap-2 border-b border-neutral-800 pb-2 overflow-x-auto">
-        {[
-          { id: 'GLOBAL', label: 'All-Time FP' },
-          { id: 'WEEKLY', label: 'Weekly Momentum' },
-          { id: 'DEBATE', label: 'Debate Masters' },
-          { id: 'PREDICTION', label: 'Prediction Oracles' },
-          { id: 'CAPTAINS', label: 'Tribe Captains' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveBoard(tab.id as any)}
-            className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${activeBoard === tab.id
-                ? 'bg-neutral-900 text-white border border-neutral-700 font-mono shadow-md'
-                : 'text-neutral-500 hover:text-white'
+      {/* Board & Regional Country Selectors */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--color-border)' }}>
+        {/* Tier Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          {[
+            { id: 'GLOBAL', label: 'All-Time FP' },
+            { id: 'RISING', label: '🚀 Rising Freaks' },
+            { id: 'WEEKLY', label: 'Weekly Momentum' },
+            { id: 'DEBATE', label: 'Debate Masters' },
+            { id: 'PREDICTION', label: 'Predictions' },
+            { id: 'CAPTAINS', label: 'Tribe Captains' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveBoard(tab.id as any)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer border ${
+                activeBoard === tab.id
+                  ? 'bg-amber-500 text-black border-amber-500 font-mono shadow-sm'
+                  : 'hover:border-amber-500/50'
               }`}
+              style={{
+                backgroundColor: activeBoard === tab.id ? '#f59e0b' : 'var(--color-surface-hover)',
+                borderColor: activeBoard === tab.id ? '#f59e0b' : 'var(--color-border)',
+                color: activeBoard === tab.id ? '#000000' : 'var(--color-text-secondary)',
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Regional Country Dropdown Filter */}
+        <div className="flex items-center gap-2 shrink-0">
+          <Globe className="w-4 h-4 text-amber-500 shrink-0" />
+          <select
+            value={selectedCountry}
+            onChange={(e) => setSelectedCountry(e.target.value)}
+            className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border focus:outline-none focus:border-amber-500 cursor-pointer appearance-none pr-8 relative"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-text-primary)',
+            }}
           >
-            {tab.label}
-          </button>
-        ))}
+            {REGIONS_LIST.map((reg) => (
+              <option key={reg.code} value={reg.code} className="bg-neutral-900 text-white">
+                {reg.flag} {reg.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Entries List */}
@@ -191,10 +265,19 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] font-mono mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                    <div className="flex items-center gap-2 text-[11px] font-mono mt-0.5 flex-wrap" style={{ color: 'var(--color-text-muted)' }}>
                       <span className="text-amber-500 font-semibold">{user.title || 'Rookie Freak'}</span>
                       <span>•</span>
                       <span>LVL {user.level || 1}</span>
+                      {user.country && (
+                        <>
+                          <span>•</span>
+                          <span className="flex items-center gap-1 font-semibold text-cyan-500">
+                            <MapPin className="w-2.5 h-2.5" />
+                            {user.country}
+                          </span>
+                        </>
+                      )}
                       <span>•</span>
                       <span>{user.streakDays || 1}d Streak</span>
                     </div>
