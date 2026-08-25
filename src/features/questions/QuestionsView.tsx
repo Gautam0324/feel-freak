@@ -211,8 +211,8 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
               )}
 
               {q.imageUrl && (
-                <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-96 bg-neutral-950/80 flex items-center justify-center shadow-inner">
-                  <img src={q.imageUrl} alt={q.title} className="w-full max-h-96 object-cover" />
+                <div className="rounded-2xl overflow-hidden border border-neutral-800 max-h-[520px] bg-neutral-950/80 flex items-center justify-center my-3 shadow-inner relative">
+                  <img src={q.imageUrl} alt={q.title} className="w-full max-h-[520px] object-contain" />
                 </div>
               )}
 

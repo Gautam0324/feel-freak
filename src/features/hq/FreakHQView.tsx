@@ -1194,8 +1194,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                     )}
 
                     {q.imageUrl && (
-                      <div className="rounded-xl overflow-hidden border max-h-96 flex items-center justify-center my-2 shadow-inner" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                        <img src={q.imageUrl} alt={q.title} className="w-full max-h-96 object-cover" />
+                      <div className="rounded-2xl overflow-hidden border max-h-[520px] flex items-center justify-center my-3 shadow-inner relative" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                        <img src={q.imageUrl} alt={q.title} className="w-full max-h-[520px] object-contain" />
                       </div>
                     )}
 
