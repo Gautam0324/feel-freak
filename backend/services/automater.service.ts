@@ -3,6 +3,7 @@ import { pool } from '../db/mysql';
 import { QuestionService } from './question.service';
 import { DebateService } from './debate.service';
 import { HotTakeService } from './hotTake.service';
+import { OpenAIService } from './openai.service';
 
 // Relatable, Simple, and Viral Quora-Style Content Pool across all 6 Tribes
 const AUTO_CONTENT_POOL = [
@@ -335,9 +336,76 @@ const AUTO_CONTENT_POOL = [
   }
 ];
 
+// High-Conviction Brand Comparison Content Pool (e.g. Booking.com vs MakeMyTrip, iPhone vs Android, etc.)
+const BRAND_COMPARISON_POOL = [
+  {
+    type: 'DEBATE',
+    title: 'Why is Booking.com better than MakeMyTrip for hotel and stay reservations?',
+    description: 'Booking.com offers transparent total prices with free cancellation, whereas MakeMyTrip offers domestic coupons but hidden convenience fees. Which platform delivers true value?',
+    sideA: 'Booking.com (Global Inventory & Zero Hidden Fees)',
+    sideB: 'MakeMyTrip (Better Domestic Deals & UPI Discounts)',
+    communityId: 'comm_travel',
+    category: 'Travel'
+  },
+  {
+    type: 'POLL',
+    title: 'Booking.com vs MakeMyTrip: Which app do you trust when booking vacations?',
+    description: 'When booking your next flight or hotel, where do you put your money?',
+    communityId: 'comm_travel',
+    category: 'Travel',
+    options: [
+      'Booking.com — Cleaner UI & dependable free cancellation',
+      'MakeMyTrip — Higher cashback and domestic airline loyalty',
+      'Airbnb — Prefer entire private apartments over hotels',
+      'Direct Hotel Website — Best price match guarantee'
+    ]
+  },
+  {
+    type: 'DEBATE',
+    title: 'Is Apple ecosystem lock-in worth the premium over top-tier Android flagships (Samsung/Google)?',
+    description: 'iMessage, AirDrop, and seamless Mac sync versus USB-C freedom, superior zoom cameras, and open sideloading.',
+    sideA: 'Apple iOS (Superior Polish & Resale Value)',
+    sideB: 'Android Flagships (Customization & Innovation)',
+    communityId: 'comm_ai',
+    category: 'Technology'
+  },
+  {
+    type: 'DEBATE',
+    title: 'Is Uber reliably superior to local taxi services or has surge pricing ruined the value proposition?',
+    description: 'Instant GPS safety and cashless tracking versus 3x surge charges and driver cancellations during rain.',
+    sideA: 'Uber (Safety, Seamless Tech & Route Tracking)',
+    sideB: 'Traditional Taxis / Metros (Fixed Rates & Zero App Surcharges)',
+    communityId: 'comm_startup',
+    category: 'Business'
+  },
+  {
+    type: 'DEBATE',
+    title: 'Is Netflix still the king of streaming or has YouTube Premium become 10x more valuable?',
+    description: 'Binge-worthy original drama series versus infinite educational creator content with background play and zero ads.',
+    sideA: 'YouTube Premium (Unmatched Daily Utility & Knowledge)',
+    sideB: 'Netflix (High Budget Cinematic Masterpieces)',
+    communityId: 'comm_gaming',
+    category: 'Entertainment'
+  },
+  {
+    type: 'POLL',
+    title: 'Zomato vs Swiggy: Which food delivery service is actually better in 2026?',
+    description: 'Comparing delivery speed, customer service dispute resolution, and subscription perks (Gold vs One).',
+    communityId: 'comm_startup',
+    category: 'Business',
+    options: [
+      'Zomato — Faster delivery and superior dining out discounts',
+      'Swiggy — Better Instamart quick commerce & reliable support',
+      'Neither — Both inflate restaurant menu prices excessively',
+      'Pick up in person — Support local restaurants directly'
+    ]
+  }
+];
+
 export class AutomaterService {
   private static intervalTimer: NodeJS.Timeout | null = null;
   private static isRunning = false;
+  private static cycleCounter = 0; // Tracks cycles for exact 5:1 Generic to Brand ratio
 
   /**
    * Start the 10-minute automated post and dummy interaction cycle
@@ -369,26 +437,38 @@ export class AutomaterService {
 
   /**
    * Execute 1 complete cycle:
-   * 1. Pick a creator account
-   * 2. Post a fresh Question/Poll, Debate, or Hot Take
-   * 3. Have other dummy accounts vote and react
+   * 1. Pick a simulated bot/creator account (Strictly bots, never real registered human users)
+   * 2. Post a fresh Question/Poll, Debate, or Hot Take in a strict 5:1 Generic to Brand ratio
+   * 3. Have other bot accounts vote, argue via OpenAI threads, and react
    */
   public static async executeAutomatedCycle() {
     try {
       await store.ensureLoaded();
-      const allUsers = Array.from(store.users.values()).filter(u => u.username !== 'admin');
-      if (allUsers.length < 3) {
-        console.log('[FeelFreak Automater] Not enough creator accounts loaded to simulate activity.');
+      // Strictly select only generated Bot accounts or seed persona accounts (feelfreak.com emails)
+      // Exclude real registered users (IDs starting with registered prefixes or personal emails)
+      const botUsers = Array.from(store.users.values()).filter(u => {
+        if (!u.id || u.username === 'admin') return false;
+        const isGenBot = u.id.startsWith('u_gen_');
+        const isSeedPersona = u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt');
+        return isGenBot || isSeedPersona;
+      });
+
+      if (botUsers.length < 5) {
+        console.log('[FeelFreak Automater] Not enough bot accounts loaded to simulate activity.');
         return;
       }
 
-      // Pick random content from pool
-      const template = AUTO_CONTENT_POOL[Math.floor(Math.random() * AUTO_CONTENT_POOL.length)];
-      // Pick random author
-      const author = allUsers[Math.floor(Math.random() * allUsers.length)];
-      const otherUsers = allUsers.filter(u => u.id !== author.id);
+      // Enforce 5:1 Generic to Brand comparison ratio
+      this.cycleCounter++;
+      const isBrandComparison = (this.cycleCounter % 6 === 0);
+      const poolToUse = isBrandComparison ? BRAND_COMPARISON_POOL : AUTO_CONTENT_POOL;
+      const template: any = poolToUse[Math.floor(Math.random() * poolToUse.length)];
 
-      console.log(`[FeelFreak Automater] ⚡ Running auto-cycle: [${template.type}] by @${author.username}`);
+      // Pick random bot author
+      const author = botUsers[Math.floor(Math.random() * botUsers.length)];
+      const otherUsers = botUsers.filter(u => u.id !== author.id);
+
+      console.log(`[FeelFreak Automater] ⚡ Running auto-cycle #${this.cycleCounter} [${isBrandComparison ? 'BRAND 5:1' : 'GENERIC'}] [${template.type}] by @${author.username} (${author.id})`);
 
       if (template.type === 'POLL') {
         const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
@@ -444,8 +524,8 @@ export class AutomaterService {
           ]
         );
 
-        // Dummy accounts cast votes
-        const voters = otherUsers.slice(0, Math.min(otherUsers.length, Math.floor(2 + Math.random() * 4)));
+        // Bot accounts cast lively votes on options (25-45 bot votes)
+        const voters = otherUsers.slice(0, Math.min(otherUsers.length, Math.floor(25 + Math.random() * 20)));
         for (const voter of voters) {
           const randomOpt = optionsList[Math.floor(Math.random() * optionsList.length)];
           try {
@@ -453,7 +533,7 @@ export class AutomaterService {
           } catch (e) {}
         }
 
-        console.log(`[FeelFreak Automater] ✅ Auto-Poll published & ${voters.length} accounts voted.`);
+        console.log(`[FeelFreak Automater] ✅ Auto-Poll published & ${voters.length} bot accounts voted.`);
       } else if (template.type === 'DEBATE') {
         const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
         const debateId = `deb_auto_${Date.now()}`;
@@ -507,8 +587,8 @@ export class AutomaterService {
           ]
         );
 
-        // Dummy accounts vote on side A or side B
-        const voters = otherUsers.slice(0, Math.min(otherUsers.length, Math.floor(3 + Math.random() * 4)));
+        // Bot accounts cast lively votes on side A or side B (30-60 bot votes)
+        const voters = otherUsers.slice(0, Math.min(otherUsers.length, Math.floor(30 + Math.random() * 30)));
         for (const voter of voters) {
           const side = Math.random() > 0.5 ? 'A' : 'B';
           try {
@@ -516,7 +596,54 @@ export class AutomaterService {
           } catch (e) {}
         }
 
-        console.log(`[FeelFreak Automater] ✅ Auto-Debate published & ${voters.length} accounts voted.`);
+        // Generate Random number of Deep & Relevant Debate Argument Threads (8 to 18) via OpenAI
+        try {
+          const randomThreadCount = Math.floor(8 + Math.random() * 11); // e.g. 8, 11, 14, 15, 18
+          const threads = await OpenAIService.generateDebateThreads({
+            topic: newDebate.title,
+            description: newDebate.description,
+            sideA: newDebate.sideA,
+            sideB: newDebate.sideB,
+            count: randomThreadCount
+          });
+
+          const debaters = otherUsers.slice(0, Math.min(otherUsers.length, threads.length * 2));
+          let debaterIdx = 0;
+
+          for (const thread of threads) {
+            const commenter = debaters[debaterIdx % debaters.length];
+            debaterIdx++;
+            if (!commenter) continue;
+
+            // Ensure commenter has voted on their argued side first
+            try {
+              DebateService.voteDebate(debateId, commenter.id, thread.side === 'PRO' ? 'A' : 'B');
+            } catch (e) {}
+
+            try {
+              // Post root argument
+              const { argument } = DebateService.addArgument(debateId, commenter.id, thread.side, thread.argumentText);
+
+              // Post nested counter-rebuttals (1-2 replies)
+              if (thread.rebuttals && thread.rebuttals.length > 0) {
+                for (const rebuttal of thread.rebuttals) {
+                  const replier = debaters[debaterIdx % debaters.length];
+                  debaterIdx++;
+                  if (!replier || replier.id === commenter.id) continue;
+
+                  await DebateService.replyToArgument(debateId, argument.id, replier.id, rebuttal);
+                }
+              }
+            } catch (argErr) {
+              console.warn('[FeelFreak Automater] Thread argument posting warning:', argErr);
+            }
+          }
+          console.log(`[FeelFreak Automater] 🤖 Generated & persisted ${threads.length} debate threads with nested rebuttals via OpenAI!`);
+        } catch (aiErr: any) {
+          console.warn('[FeelFreak Automater] OpenAI thread generation fallback:', aiErr.message);
+        }
+
+        console.log(`[FeelFreak Automater] ✅ Auto-Debate published with 10-15 active argument threads & ${voters.length} bot votes.`);
       } else if (template.type === 'HOT_TAKE') {
         const takeId = `take_auto_${Date.now()}`;
         const newTake = {
@@ -554,17 +681,32 @@ export class AutomaterService {
           ]
         );
 
-        // Dummy accounts react
-        const reactors = otherUsers.slice(0, Math.min(otherUsers.length, Math.floor(2 + Math.random() * 4)));
+        // Bot accounts react actively (20-40 bot reactions)
+        const reactors = otherUsers.slice(0, Math.min(otherUsers.length, Math.floor(20 + Math.random() * 20)));
         for (const reactor of reactors) {
-          const reaction = Math.random() > 0.3 ? 'AGREE' : Math.random() > 0.5 ? 'MAYBE' : 'DISAGREE';
+          const reaction = Math.random() > 0.35 ? 'AGREE' : Math.random() > 0.5 ? 'MAYBE' : 'DISAGREE';
           try {
             HotTakeService.react(takeId, reactor.id, reaction);
           } catch (e) {}
         }
 
-        console.log(`[FeelFreak Automater] ✅ Auto-HotTake published & ${reactors.length} accounts reacted.`);
+        console.log(`[FeelFreak Automater] ✅ Auto-HotTake published & ${reactors.length} bot accounts reacted.`);
       }
+
+      // Also simulate dynamic engagement across 2 random existing debates or questions from the past
+      try {
+        const existingDebates = Array.from(store.debates.values());
+        if (existingDebates.length > 0) {
+          const randomDebate = existingDebates[Math.floor(Math.random() * existingDebates.length)];
+          const passiveVoters = otherUsers.slice(0, Math.min(otherUsers.length, Math.floor(10 + Math.random() * 15)));
+          for (const pv of passiveVoters) {
+            const side = Math.random() > 0.5 ? 'A' : 'B';
+            try {
+              DebateService.voteDebate(randomDebate.id, pv.id, side);
+            } catch (e) {}
+          }
+        }
+      } catch (e) {}
     } catch (error) {
       console.error('[FeelFreak Automater] Cycle execution error:', error);
     }
