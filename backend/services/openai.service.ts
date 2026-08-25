@@ -1,4 +1,6 @@
 import OpenAI from 'openai';
+import fs from 'fs';
+import path from 'path';
 
 let openaiClient: OpenAI | null = null;
 
@@ -159,6 +161,139 @@ Generate exactly ${count} distinct, high-quality debate threads (split evenly be
   }
 
   /**
+   * Generates realistic, authentic human answers (Quora/Reddit style) to a question with nested replies
+   */
+  public static async generateQuestionAnswers(params: {
+    question: string;
+    description?: string;
+    count?: number;
+  }): Promise<Array<{ answerText: string; replies?: string[] }>> {
+    const openai = getOpenAIClient();
+    const count = params.count || 4;
+
+    if (!openai) {
+      return [
+        {
+          answerText: `Having worked in this space for over 5 years, the biggest lesson I learned is that theoretical optimization rarely beats consistency in real life. Focus on what you can sustain every single day.`,
+          replies: [`Spot on. Most people quit because they make their routine too complicated from day one.`]
+        },
+        {
+          answerText: `From a practical standpoint, it depends on your risk tolerance. If you have a safety cushion, taking the contrarian bet gives 10x upside. Otherwise, play the long steady game.`,
+          replies: [`Agreed, asymmetric upside is everything if your downside is capped.`]
+        }
+      ];
+    }
+
+    try {
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'system',
+            content: `You are simulating diverse, authentic real-world users on Reddit / Quora sharing genuine answers, personal experiences, practical wisdom, and contrarian perspectives.
+Return ONLY valid JSON matching this format:
+{
+  "answers": [
+    {
+      "answerText": "A 2-4 sentence insightful, personal, or practical response in conversational everyday English.",
+      "replies": ["A realistic 1 sentence follow-up comment or rebuttal from another user."]
+    }
+  ]
+}`
+          },
+          {
+            role: 'user',
+            content: `Question: "${params.question}"\nContext: "${params.description || ''}"\nGenerate ${count} distinct, authentic human answers with follow-up replies.`
+          }
+        ],
+        temperature: 0.85,
+        response_format: { type: 'json_object' }
+      });
+
+      const raw = response.choices[0]?.message?.content || '{}';
+      const parsed = JSON.parse(raw);
+      const answers = parsed.answers || (Array.isArray(parsed) ? parsed : Object.values(parsed)[0]);
+      if (Array.isArray(answers) && answers.length > 0) {
+        return answers.map((a: any) => ({
+          answerText: a.answerText || a.text || a.answer || '',
+          replies: Array.isArray(a.replies) ? a.replies : []
+        }));
+      }
+    } catch (err: any) {
+      console.error('[OpenAI Service] generateQuestionAnswers error:', err.message);
+    }
+
+    return [
+      {
+        answerText: `The real answer comes down to what you prioritize: immediate flexibility vs long-term stability. Most people underestimate the value of peace of mind.`,
+        replies: [`100%. Peace of mind is the ultimate dividend.`]
+      }
+    ];
+  }
+
+  /**
+   * Generates a 100% brand-new AI generated image specifically rendered for the question topic,
+   * downloads the image buffer, and saves it permanently to public/uploads/post/
+   */
+  public static async generateImageForTopic(topic: string, category?: string): Promise<string> {
+    const openai = getOpenAIClient();
+    let visualPrompt = `Cinematic photorealistic editorial shot, 8k resolution, representing "${topic}" in ${category || 'Life'}. Atmospheric lighting, vivid detail, no text, no watermarks`;
+
+    if (openai) {
+      try {
+        const promptRes = await openai.chat.completions.create({
+          model: 'gpt-4o-mini',
+          messages: [
+            {
+              role: 'system',
+              content: `You are an AI visual art director. Write a short, highly vivid 12-18 word image generation prompt describing a cinematic, aesthetic scene that captures this question topic. Focus on objects, setting, mood, and lighting. Do NOT include words, text, or logos.`
+            },
+            {
+              role: 'user',
+              content: `Topic: "${topic}"\nCategory: "${category || 'Life'}"`
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 60
+        });
+
+        const customPrompt = promptRes.choices[0]?.message?.content?.trim();
+        if (customPrompt && customPrompt.length > 5) {
+          visualPrompt = customPrompt.replace(/["']/g, '');
+        }
+      } catch (e) {}
+    }
+
+    const encodedPrompt = encodeURIComponent(visualPrompt);
+    const randomSeed = Math.floor(100000 + Math.random() * 900000);
+    const remoteUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=640&nologo=true&seed=${randomSeed}&model=flux`;
+
+    // Download and save locally in public/uploads/post/
+    try {
+      const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'post');
+      if (!fs.existsSync(uploadsDir)) {
+        fs.mkdirSync(uploadsDir, { recursive: true });
+      }
+
+      const fileName = `post_ai_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const filePath = path.join(uploadsDir, fileName);
+
+      const res = await fetch(remoteUrl);
+      if (res.ok) {
+        const arrayBuffer = await res.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
+        fs.writeFileSync(filePath, buffer);
+        console.log(`[FeelFreak Image Generator] 💾 Saved AI image to /uploads/post/${fileName}`);
+        return `/uploads/post/${fileName}`;
+      }
+    } catch (saveErr: any) {
+      console.warn('[FeelFreak Image Generator] Local save warning, fallback to direct URL:', saveErr.message);
+    }
+
+    return remoteUrl;
+  }
+
+  /**
    * Generates a single intelligent direct counter-reply to a specific argument
    */
   public static async generateSingleRebuttal(params: {
@@ -195,19 +330,22 @@ Generate exactly ${count} distinct, high-quality debate threads (split evenly be
   }
 
   /**
-   * Generates a 100% fresh, non-repetitive debate, poll, or brand showdown topic on the fly using OpenAI
+   * Generates a 100% fresh, non-repetitive debate, poll, Q&A question with image, or hot take on the fly using OpenAI
    */
   public static async generateFreshPostTopic(params: {
     isBrand: boolean;
-    type: 'DEBATE' | 'POLL' | 'HOT_TAKE';
+    type: 'DEBATE' | 'POLL' | 'HOT_TAKE' | 'QUESTION';
     existingTitles?: string[];
   }): Promise<{
-    type: 'DEBATE' | 'POLL' | 'HOT_TAKE';
+    type: 'DEBATE' | 'POLL' | 'HOT_TAKE' | 'QUESTION';
     isBrand: boolean;
     title: string;
     description: string;
+    imageUrl?: string;
     sideA?: string;
     sideB?: string;
+    content?: string;
+    topic?: string;
     options?: string[];
     category: string;
     communityId: string;
@@ -216,25 +354,14 @@ Generate exactly ${count} distinct, high-quality debate threads (split evenly be
     if (!openai) return null;
 
     try {
-      const prompt = params.isBrand
-        ? `Generate ONE brand-new, fresh, punchy brand showdown or comparison topic for ${params.type}.
-CRITICAL INSTRUCTIONS FOR VARIETY & SIMPLICITY:
-- DO NOT use the boring formula "Brand A vs Brand B: Which one is better for X?".
-- Write in simple, casual, conversational English that real people talk in on Twitter / Reddit / WhatsApp.
-- Frame each question with a unique catchy angle, dilemma, or trade-off.
+      const prompt = params.type === 'QUESTION'
+        ? `Generate ONE viral, deep, thought-provoking Question (Quora / Reddit / AskReddit / ExplainLikeImFive style) about human psychology, career decisions, lifestyle trade-offs, technology dilemmas, relationships, food, travel, or money.
+REQUIREMENTS:
+- Speak like a real curious person on Reddit/Quora asking for genuine perspectives and real life experiences.
+- Keep the language simple, relatable, and authentic.
+- Include a high-quality relevant Unsplash image keyword or URL topic (e.g. workspace, cozy cafe, coding, solo travel, supercar, relationship).
 
-CREATIVE FRAMING EXAMPLES:
-- "If you had to pick one phone for the next 5 years: iPhone or Samsung Galaxy?"
-- "Tesla Model S Plaid or Porsche Taycan Turbo: Raw tech speed vs luxury driving soul?"
-- "Who actually wins the sneaker game right now: Nike or Adidas?"
-- "Swiggy vs Zomato: Which app gets food to your doorstep faster on a Friday night?"
-- "Spotify or Apple Music: Is lossless audio worth giving up Spotify's AI discover weekly?"
-- "Booking.com zero hidden fees vs MakeMyTrip flight discounts: Where do you book your trips?"
-- "PlayStation 5 exclusives vs Xbox Game Pass value: What would you buy today?"
-- "Would you rather build a store on Shopify or WooCommerce?"
-- "ChatGPT vs Claude: Which AI assistant gives smarter answers without hallucinating?"
-
-Categories & Tribes to choose from:
+CATEGORIES & TRIBES:
 - AI (comm_ai)
 - Money (comm_money)
 - Startup (comm_startup)
@@ -249,44 +376,39 @@ Categories & Tribes to choose from:
 - Fashion (comm_fashion)
 - Food (comm_food)
 - Sports (comm_sports)`
+        : params.isBrand
+        ? `Generate ONE brand-new, fresh, punchy brand showdown or comparison topic for ${params.type}.
+CRITICAL INSTRUCTIONS FOR VARIETY & SIMPLICITY:
+- DO NOT use the boring formula "Brand A vs Brand B: Which one is better for X?".
+- Write in simple, casual, conversational English that real people talk in on Twitter / Reddit / WhatsApp.
+- Frame each question with a unique catchy angle, dilemma, or trade-off.
+
+CREATIVE FRAMING EXAMPLES:
+- "If you had to pick one phone for the next 5 years: iPhone or Samsung Galaxy?"
+- "Tesla Model S Plaid or Porsche Taycan Turbo: Raw tech speed vs luxury driving soul?"
+- "Who actually wins the sneaker game right now: Nike or Adidas?"
+- "Swiggy vs Zomato: Which app gets food to your doorstep faster on a Friday night?"
+- "Spotify or Apple Music: Is lossless audio worth giving up Spotify's AI discover weekly?"
+- "Booking.com zero hidden fees vs MakeMyTrip flight discounts: Where do you book your trips?"
+
+Categories & Tribes to choose from:
+- AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`
         : `Generate ONE brand-new, viral, punchy, conversational question or debate for ${params.type}.
 CRITICAL INSTRUCTIONS FOR QUALITY:
 - Use simple, everyday, human language (no academic jargon or cliches).
 - Ask high-conviction questions about modern realities, dilemma trade-offs, lifestyle choices, money habits, or tech decisions.
 - Make it impossible NOT to have an opinion.
 
-CREATIVE EXAMPLES:
-- "Would you take a 20% pay cut if your job was 100% remote forever?"
-- "Is buying a home in your 20s still a smart goal or a financial trap?"
-- "Should couples share phone passwords, or is privacy healthy in love?"
-- "Will AI coding tools replace junior software engineers within 2 years?"
-- "Is fine dining / luxury hotels actually worth the hype or mostly marketing?"
-- "Are designer logos and luxury fashion officially dead?"
-- "Can men and women ever be 100% platonic best friends without secret feelings?"
-- "Would you rather earn $100K passive income or $300K working 60 hours a week?"
-
 Categories & Tribes to choose from:
-- AI (comm_ai)
-- Money (comm_money)
-- Startup (comm_startup)
-- Relationship (comm_relationship)
-- Gaming (comm_gaming)
-- Travel (comm_travel)
-- Technology (comm_technology)
-- Business (comm_business)
-- Life (comm_life)
-- Movies & Music (comm_movies_music)
-- Entertainment (comm_entertainment)
-- Fashion (comm_fashion)
-- Food (comm_food)
-- Sports (comm_sports)`;
+- AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`;
 
       const systemPrompt = `You are the lead content creator for FeelFreak. Return ONLY valid JSON:
 {
   "type": "${params.type}",
   "isBrand": ${params.isBrand},
   "title": "A catchy, conversational, punchy question or title",
-  "description": "1-2 sentence real-life context in simple, relatable words",
+  "description": "1-3 sentences providing real-life context or personal dilemma in simple, relatable words",
+  "imageUrl": "Optional relevant high-quality photo keyword or Unsplash URL (e.g. https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=800&q=80)",
   "sideA": "Option A / Pro Stance (required if DEBATE)",
   "sideB": "Option B / Con Stance (required if DEBATE)",
   "content": "A bold, punchy 1-2 sentence hot take (required if HOT_TAKE)",

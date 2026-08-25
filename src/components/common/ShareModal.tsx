@@ -18,10 +18,33 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
 
-  const shareUrl = window.location.href;
+  // Generate an accurate deep link URL that opens the exact post or profile directly
+  const getShareUrl = () => {
+    if (typeof window === 'undefined') return 'https://feelfreak.com';
+    const origin = window.location.origin;
+    
+    if (data?.debateId || data?.id && type === 'DEBATE') {
+      const dId = data?.debateId || data?.id;
+      return `${origin}/?tab=debates&debateId=${dId}`;
+    }
+    if (data?.questionId || data?.id && type === 'VERDICT') {
+      const qId = data?.questionId || data?.id;
+      return `${origin}/?tab=questions&questionId=${qId}`;
+    }
+    if (data?.username || type === 'PROFILE') {
+      const uName = data?.username || data?.user?.username;
+      return uName ? `${origin}/?user=${uName}` : `${origin}/?tab=profile`;
+    }
+    if (data?.takeId) {
+      return `${origin}/?tab=takes&takeId=${data.takeId}`;
+    }
+    return window.location.href;
+  };
+
+  const shareUrl = getShareUrl();
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(`${title} - ${subtitle || 'Join the debate on FeelFreak'} ${shareUrl}`);
+    navigator.clipboard.writeText(`${title} - ${subtitle || 'Join the debate on FeelFreak'} \n${shareUrl}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

@@ -500,11 +500,12 @@ export class AutomaterService {
       // Randomized probabilistic selection: ~16.7% chance (1 in 6) to pick a Brand comparison without any fixed modulo sequence
       const isBrandComparison = Math.random() < 0.167;
       
-      // Randomly cycle across ALL platform formats: DEBATE, POLL, HOT_TAKE, 1v1 BATTLE
+      // Randomly cycle across ALL 4 platform formats: DEBATE, POLL, QUESTION (Q&A / Quora / Reddit style with Image), HOT_TAKE
       const randFormat = Math.random();
-      const postType: 'DEBATE' | 'POLL' | 'HOT_TAKE' = 
-        randFormat < 0.35 ? 'DEBATE' : 
-        randFormat < 0.70 ? 'POLL' : 
+      const postType: 'DEBATE' | 'POLL' | 'HOT_TAKE' | 'QUESTION' = 
+        randFormat < 0.30 ? 'DEBATE' : 
+        randFormat < 0.55 ? 'POLL' : 
+        randFormat < 0.80 ? 'QUESTION' :
         'HOT_TAKE';
 
       // 1. Generate 100% UNIQUE topic on-the-fly via OpenAI
@@ -528,7 +529,92 @@ export class AutomaterService {
 
       console.log(`[FeelFreak Automater] ⚡ Running auto-cycle [${isBrandComparison ? 'RANDOM BRAND' : 'RANDOM GENERIC'}] [${template.type}] by @${author.username} (${author.id})`);
 
-      if (template.type === 'POLL') {
+      if (template.type === 'QUESTION') {
+        const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
+        const questionId = `q_auto_${Date.now()}`;
+        
+        // 100% Unique AI-Generated Image tailored to this question
+        const chosenImage = await OpenAIService.generateImageForTopic(template.title, template.category);
+
+        const newQuestion = {
+          id: questionId,
+          title: template.title!,
+          description: template.description || '',
+          imageUrl: chosenImage,
+          communityId: comm.id,
+          communityName: comm.name,
+          communityIcon: comm.icon,
+          authorId: author.id,
+          authorUsername: author.username,
+          authorAvatar: author.avatar,
+          authorRole: author.role,
+          category: template.category || comm.category,
+          tags: [comm.name, template.category || comm.category, 'Q&A', 'Discussion'],
+          options: [],
+          totalVotes: 0,
+          votesYes: 0,
+          votesNo: 0,
+          commentsCount: 0,
+          isDailyGlobal: false,
+          userVote: undefined,
+          createdAt: new Date().toISOString()
+        };
+
+        store.questions.set(questionId, newQuestion);
+        await pool.query(
+          `INSERT INTO questions (id, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, category, tags, options, total_votes, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+          [
+            newQuestion.id,
+            newQuestion.title,
+            newQuestion.description,
+            newQuestion.imageUrl,
+            newQuestion.communityId,
+            newQuestion.communityName,
+            newQuestion.communityIcon,
+            newQuestion.authorId,
+            newQuestion.authorUsername,
+            newQuestion.authorAvatar,
+            newQuestion.authorRole,
+            newQuestion.category,
+            JSON.stringify(newQuestion.tags),
+            JSON.stringify(newQuestion.options),
+            newQuestion.totalVotes
+          ]
+        );
+
+        // Generate authentic human Q&A answers & replies (Quora / Reddit style)
+        try {
+          const answers = await OpenAIService.generateQuestionAnswers({
+            question: newQuestion.title,
+            description: newQuestion.description,
+            count: Math.floor(4 + Math.random() * 4) // 4 to 8 detailed answers
+          });
+
+          let responderIdx = 0;
+          for (const ans of answers) {
+            const responder = otherUsers[responderIdx % otherUsers.length];
+            responderIdx++;
+            if (!responder) continue;
+
+            const { comment } = await QuestionService.addComment(questionId, responder.id, ans.answerText);
+            if (comment && ans.replies && ans.replies.length > 0) {
+              for (const replyText of ans.replies) {
+                const replier = otherUsers[responderIdx % otherUsers.length];
+                responderIdx++;
+                if (replier && replier.id !== responder.id) {
+                  await QuestionService.replyToComment(questionId, comment.id, replier.id, replyText);
+                }
+              }
+            }
+          }
+          console.log(`[FeelFreak Automater] 💡 Generated & posted ${answers.length} Quora/Reddit style Q&A answers with replies for @${author.username}'s question!`);
+        } catch (err: any) {
+          console.warn('[FeelFreak Automater] Q&A answer generation error:', err.message);
+        }
+
+        console.log(`[FeelFreak Automater] ✅ Auto-Question (Q&A with Image) published.`);
+      } else if (template.type === 'POLL') {
         const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
         const pollId = `q_auto_${Date.now()}`;
         const optionsList = template.options!.map((optText, idx) => ({

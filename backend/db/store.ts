@@ -182,6 +182,7 @@ class DataStore {
           isDailyCommunity: Boolean(q.is_daily_community),
           tags: typeof q.tags === 'string' ? JSON.parse(q.tags || '[]') : (q.tags || []),
           options: typeof q.options === 'string' ? JSON.parse(q.options || '[]') : (q.options || undefined),
+          imageUrl: q.image_url || undefined,
           createdAt: q.created_at || new Date().toISOString(),
         };
         this.questions.set(parsedQ.id, parsedQ);

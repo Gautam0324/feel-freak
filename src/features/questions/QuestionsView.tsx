@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Question, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
-import { HelpCircle, Plus, Share2 } from 'lucide-react';
+import { HelpCircle, Plus, Share2, MessageSquare } from 'lucide-react';
 
 interface QuestionsViewProps {
   questions: Question[];
@@ -154,6 +154,8 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
       {/* Questions Grid */}
       <div className="flex flex-col gap-4">
         {filtered.map((q: any) => {
+          const isPoll = (q.options && q.options.length > 0) || (q.votesYes > 0 || q.votesNo > 0);
+          const isQnA = !isPoll;
           const total = q.votesYes + q.votesNo || 1;
           const pctYes = Math.round((q.votesYes / total) * 100);
           const pctNo = Math.round((q.votesNo / total) * 100);
@@ -165,6 +167,15 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
             >
               <div className="flex items-center justify-between text-xs font-mono">
                 <div className="flex items-center gap-2">
+                  {isQnA ? (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase flex items-center gap-1">
+                      <MessageSquare className="w-3 h-3 text-emerald-500" /> Q&A DISCUSSION
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-600 border border-cyan-500/20 uppercase flex items-center gap-1">
+                      <HelpCircle className="w-3 h-3 text-cyan-500" /> POLL
+                    </span>
+                  )}
                   <span className="text-base">{q.communityIcon}</span>
                   <span className="font-bold text-white uppercase">{q.communityName}</span>
                   <span className="text-neutral-600">•</span>
@@ -172,13 +183,16 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-neutral-400 font-mono">
+                    {isQnA ? `${(q.commentsCount || 0)} Answers` : `${(q.totalVotes || 0).toLocaleString()} Votes`}
+                  </span>
                   {q.isDaily && (
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
                       DAILY FREAK
                     </span>
                   )}
                   <button
-                    onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'DEBATE', { votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
+                    onClick={() => onOpenShare(q.title, isQnA ? 'FeelFreak Q&A' : 'FeelFreak Quick Poll', 'DEBATE', { votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
                     className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white"
                   >
                     <Share2 className="w-3.5 h-3.5" />
@@ -190,9 +204,15 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                 {q.title}
               </h3>
 
+              {q.description && (
+                <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                  {q.description}
+                </p>
+              )}
+
               {q.imageUrl && (
-                <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
-                  <img src={q.imageUrl} alt={q.title} className="w-full max-h-80 object-contain" />
+                <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-96 bg-neutral-950/80 flex items-center justify-center shadow-inner">
+                  <img src={q.imageUrl} alt={q.title} className="w-full max-h-96 object-cover" />
                 </div>
               )}
 

@@ -55,9 +55,39 @@ export default function App() {
   const [communities, setCommunities] = useState<Community[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Navigation state (supports direct URL hash / ?tab=admin)
+  // Navigation state (supports direct pathname URLs e.g. /debates, /tribes, /polls, /leaderboards, /profile, /admin or query params)
   const [activeTab, setActiveTab] = useState<string>(() => {
     if (typeof window !== 'undefined') {
+      const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+      const firstSegment = pathname.split('/')[0];
+      const routeMap: Record<string, string> = {
+        '': 'hq',
+        'hq': 'hq',
+        'debates': 'debates',
+        'debate': 'debates',
+        'takes': 'takes',
+        'hottakes': 'takes',
+        'hot-takes': 'takes',
+        'battles': 'battles',
+        'battle': 'battles',
+        'tribes': 'communities',
+        'tribe': 'communities',
+        'communities': 'communities',
+        'community': 'communities',
+        'polls': 'questions',
+        'poll': 'questions',
+        'questions': 'questions',
+        'leaderboards': 'leaderboards',
+        'leaderboard': 'leaderboards',
+        'profile': 'profile',
+        'admin': 'admin',
+        'rewards': 'rewards',
+      };
+
+      if (firstSegment && routeMap[firstSegment]) {
+        return routeMap[firstSegment];
+      }
+
       const hash = window.location.hash.replace('#', '').toLowerCase();
       if (['hq', 'debates', 'takes', 'battles', 'communities', 'questions', 'leaderboards', 'profile', 'admin'].includes(hash)) {
         return hash;
@@ -70,6 +100,27 @@ export default function App() {
     }
     return 'hq';
   });
+
+  const navigateToTab = (tab: string, slugOrId?: string | null) => {
+    setSelectedDebateId(tab === 'debates' && slugOrId ? slugOrId : null);
+    setSelectedCommunitySlug(tab === 'communities' && slugOrId ? slugOrId : null);
+    setActiveTab(tab);
+
+    if (typeof window !== 'undefined') {
+      let path = '/';
+      if (tab === 'hq') path = '/';
+      else if (tab === 'debates') path = slugOrId ? `/debates/${slugOrId}` : '/debates';
+      else if (tab === 'takes') path = '/takes';
+      else if (tab === 'battles') path = '/battles';
+      else if (tab === 'communities') path = slugOrId ? `/tribes/${slugOrId}` : '/tribes';
+      else if (tab === 'questions') path = slugOrId ? `/polls/${slugOrId}` : '/polls';
+      else if (tab === 'leaderboards') path = '/leaderboards';
+      else if (tab === 'profile') path = slugOrId ? `/@${slugOrId}` : '/profile';
+      else if (tab === 'admin') path = '/admin';
+      
+      window.history.pushState({ tab, slugOrId }, '', path);
+    }
+  };
   const [selectedDebateId, setSelectedDebateId] = useState<string | null>(null);
   const [selectedCommunitySlug, setSelectedCommunitySlug] = useState<string | null>(null);
   const [inspectedUsername, setInspectedUsername] = useState<string | null>(null);
@@ -142,6 +193,74 @@ export default function App() {
 
   useEffect(() => {
     loadAppData();
+
+    // Check and open deep links from Pathname or Query parameters
+    if (typeof window !== 'undefined') {
+      const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '');
+      const segments = pathname.split('/');
+      const firstSegment = (segments[0] || '').toLowerCase();
+      const secondSegment = segments[1];
+
+      if (firstSegment === 'debates' || firstSegment === 'debate') {
+        setActiveTab('debates');
+        if (secondSegment) setSelectedDebateId(secondSegment);
+      } else if (firstSegment === 'tribes' || firstSegment === 'tribe' || firstSegment === 'communities' || firstSegment === 'community') {
+        setActiveTab('communities');
+        if (secondSegment) setSelectedCommunitySlug(secondSegment);
+      } else if (firstSegment === 'polls' || firstSegment === 'poll' || firstSegment === 'questions') {
+        setActiveTab('questions');
+      } else if (firstSegment.startsWith('@')) {
+        setInspectedUsername(firstSegment.replace(/^@/, ''));
+      } else if (firstSegment === 'user' || firstSegment === 'profile') {
+        if (secondSegment) setInspectedUsername(secondSegment.replace(/^@/, ''));
+        else setActiveTab('profile');
+      }
+
+      // Query params fallback
+      const params = new URLSearchParams(window.location.search);
+      const debateParam = params.get('debateId') || params.get('debate');
+      const questionParam = params.get('questionId') || params.get('question');
+      const userParam = params.get('user') || params.get('profile');
+      const commParam = params.get('community') || params.get('tribe');
+
+      if (debateParam) {
+        setSelectedDebateId(debateParam);
+        setActiveTab('debates');
+      } else if (questionParam) {
+        setActiveTab('questions');
+      } else if (userParam) {
+        setInspectedUsername(userParam.replace(/^@/, ''));
+      } else if (commParam) {
+        setSelectedCommunitySlug(commParam);
+        setActiveTab('communities');
+      }
+
+      // Handle browser back/forward navigation
+      window.onpopstate = () => {
+        const curPath = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+        const seg = curPath.split('/');
+        const seg0 = seg[0] || 'hq';
+        const seg1 = seg[1];
+        
+        if (seg0 === 'debates') {
+          setActiveTab('debates');
+          setSelectedDebateId(seg1 || null);
+        } else if (seg0 === 'tribes' || seg0 === 'communities') {
+          setActiveTab('communities');
+          setSelectedCommunitySlug(seg1 || null);
+        } else if (seg0 === 'takes') setActiveTab('takes');
+        else if (seg0 === 'battles') setActiveTab('battles');
+        else if (seg0 === 'polls' || seg0 === 'questions') setActiveTab('questions');
+        else if (seg0 === 'leaderboards') setActiveTab('leaderboards');
+        else if (seg0 === 'profile') setActiveTab('profile');
+        else if (seg0 === 'admin') setActiveTab('admin');
+        else {
+          setActiveTab('hq');
+          setSelectedDebateId(null);
+          setSelectedCommunitySlug(null);
+        }
+      };
+    }
 
     // Real-Time Background Synchronization
     // Syncs live votes, new automated posts, polls, debates, battles, and notifications
@@ -571,25 +690,15 @@ export default function App() {
         user={currentUser}
         notifications={notifications}
         activeTab={activeTab}
-        setActiveTab={(tab) => {
-          setSelectedDebateId(null);
-          setSelectedCommunitySlug(null);
-          setActiveTab(tab);
-        }}
+        setActiveTab={(tab) => navigateToTab(tab)}
         onOpenCreate={() => setShowCreateModal(true)}
         onStreakCheckIn={handleStreakCheckIn}
         onLogout={handleLogout}
         onOpenAuth={() => setShowAuthModal(true)}
         onRespondChallenge={handleRespondChallenge}
         onSelectUser={(username) => setInspectedUsername(username)}
-        onSelectDebate={(id) => {
-          setSelectedDebateId(id);
-          setActiveTab('debates');
-        }}
-        onSelectCommunity={(slug) => {
-          setSelectedCommunitySlug(slug);
-          setActiveTab('communities');
-        }}
+        onSelectDebate={(id) => navigateToTab('debates', id)}
+        onSelectCommunity={(slug) => navigateToTab('communities', slug)}
         allDebates={debates}
         allCommunities={communities}
       />
@@ -601,11 +710,7 @@ export default function App() {
           activeTab={activeTab}
           currentUser={currentUser}
           userRole={currentUser.role}
-          setActiveTab={(tab) => {
-            setSelectedDebateId(null);
-            setSelectedCommunitySlug(null);
-            setActiveTab(tab);
-          }}
+          setActiveTab={(tab) => navigateToTab(tab)}
         />
 
         {/* Main Center Content Area (ONLY section that scrolls) */}
@@ -615,7 +720,7 @@ export default function App() {
             <DebateDetailView
               debateId={selectedDebateId}
               currentUser={currentUser}
-              onBack={() => setSelectedDebateId(null)}
+              onBack={() => navigateToTab('debates')}
               onVoteDebate={handleVoteDebate}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
             />
@@ -623,8 +728,8 @@ export default function App() {
             <CommunityDetailView
               slug={selectedCommunitySlug}
               currentUser={currentUser}
-              onBack={() => setSelectedCommunitySlug(null)}
-              onSelectDebate={(id) => setSelectedDebateId(id)}
+              onBack={() => navigateToTab('communities')}
+              onSelectDebate={(id) => navigateToTab('debates', id)}
               onToggleJoin={handleToggleJoinCommunity}
             />
           ) : activeTab === 'hq' ? (
@@ -652,16 +757,16 @@ export default function App() {
                   });
                   setBattles(prev => [b, ...prev]);
                   showToast(`⚔️ Challenge issued to @${opponentUsername}!`, '1v1 Battle Arena is Live');
-                  setActiveTab('battles');
+                  navigateToTab('battles');
                 } catch (err: any) {
                   showToast('Failed to issue challenge', err.message || 'Error');
                 }
               }}
-              onSelectDebate={(id) => setSelectedDebateId(id)}
+              onSelectDebate={(id) => navigateToTab('debates', id)}
               onClaimMission={handleClaimMission}
               onOpenCreate={() => setShowCreateModal(true)}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
-              setActiveTab={setActiveTab}
+              setActiveTab={(tab) => navigateToTab(tab)}
               onSelectUser={(username) => setInspectedUsername(username)}
               onDeletePost={handleDeletePost}
             />
@@ -670,12 +775,12 @@ export default function App() {
               debates={debates}
               communities={communities}
               currentUser={currentUser}
-              onSelectDebate={(id) => setSelectedDebateId(id)}
+              onSelectDebate={(id) => navigateToTab('debates', id)}
               onVoteDebate={handleVoteDebate}
               onOpenCreate={() => setShowCreateModal(true)}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
             />
-          ) : activeTab === 'hot-takes' ? (
+          ) : activeTab === 'hot-takes' || activeTab === 'takes' ? (
             <HotTakesView
               hotTakes={hotTakes}
               communities={communities}
@@ -692,7 +797,7 @@ export default function App() {
                   });
                   setBattles(prev => [b, ...prev]);
                   showToast(`⚔️ Challenge issued to @${opponentUsername}!`, '1v1 Battle Arena is Live');
-                  setActiveTab('battles');
+                  navigateToTab('battles');
                 } catch (err: any) {
                   showToast('Failed to issue challenge', err.message || 'Error');
                 }
@@ -722,7 +827,7 @@ export default function App() {
             <CommunitiesView
               communities={communities}
               currentUser={currentUser}
-              onSelectCommunity={(slug) => setSelectedCommunitySlug(slug)}
+              onSelectCommunity={(slug) => navigateToTab('communities', slug)}
               onToggleJoin={handleToggleJoinCommunity}
               onOpenCreate={() => setShowCreateModal(true)}
             />
@@ -741,7 +846,7 @@ export default function App() {
               currentUser={currentUser} 
               onSelectUser={(username) => setInspectedUsername(username)}
             />
-          ) : activeTab === 'redeem' ? (
+          ) : activeTab === 'redeem' || activeTab === 'rewards' ? (
             <RedeemView
               currentUser={currentUser}
               onUpdateUser={(updated) => setCurrentUser(prev => prev ? { ...prev, ...updated } : prev)}
@@ -752,10 +857,7 @@ export default function App() {
               user={currentUser}
               debates={debates}
               hotTakes={hotTakes}
-              onSelectDebate={(id) => {
-                setSelectedDebateId(id);
-                setActiveTab('debates');
-              }}
+              onSelectDebate={(id) => navigateToTab('debates', id)}
               onReactHotTake={handleReactHotTake}
               onUpdateProfile={handleUpdateProfile}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
@@ -772,22 +874,14 @@ export default function App() {
           missions={missions}
           liveBattle={liveBattle}
           onClaimMission={handleClaimMission}
-          setActiveTab={(tab) => {
-            setSelectedDebateId(null);
-            setSelectedCommunitySlug(null);
-            setActiveTab(tab);
-          }}
+          setActiveTab={(tab) => navigateToTab(tab)}
         />
       </div>
 
       {/* Mobile Bottom Navigation */}
       <BottomNav
         activeTab={activeTab}
-        setActiveTab={(tab) => {
-          setSelectedDebateId(null);
-          setSelectedCommunitySlug(null);
-          setActiveTab(tab);
-        }}
+        setActiveTab={(tab) => navigateToTab(tab)}
       />
 
       {/* Create Modal */}

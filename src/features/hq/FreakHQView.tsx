@@ -190,12 +190,21 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   const levelProgress = Math.min(100, Math.max(5, Math.round((currentLevelFp / costForNext) * 100)));
   const activeMission = missions.find(m => !m.claimed) || missions[0];
 
+  const parseItemDate = (d: any): number => {
+    if (!d) return 0;
+    if (typeof d === 'number') return d;
+    if (typeof d === 'string' && /^\d+$/.test(d)) return parseInt(d, 10);
+    const normalized = typeof d === 'string' && d.includes(' ') ? d.replace(' ', 'T') + 'Z' : String(d);
+    const time = new Date(normalized).getTime();
+    return isNaN(time) ? new Date(d).getTime() || 0 : time;
+  };
+
   // Unify everything into a single chronological feed, sorted latest first
   const unifiedFeed = [
-    ...debates.map((d) => ({ ...d, feedItemType: 'DEBATE' as const, sortDate: new Date(d.createdAt).getTime() })),
-    ...hotTakes.map((h) => ({ ...h, feedItemType: 'HOT_TAKE' as const, sortDate: new Date(h.createdAt).getTime() })),
-    ...questions.map((q) => ({ ...q, feedItemType: 'QUESTION' as const, sortDate: new Date(q.createdAt).getTime() })),
-    ...communities.map((c) => ({ ...c, feedItemType: 'TRIBE' as const, sortDate: new Date((c as any).createdAt || 0).getTime() || 1000 })),
+    ...debates.map((d) => ({ ...d, feedItemType: 'DEBATE' as const, sortDate: parseItemDate(d.createdAt) })),
+    ...hotTakes.map((h) => ({ ...h, feedItemType: 'HOT_TAKE' as const, sortDate: parseItemDate(h.createdAt) })),
+    ...questions.map((q) => ({ ...q, feedItemType: 'QUESTION' as const, sortDate: parseItemDate(q.createdAt) })),
+    ...communities.map((c) => ({ ...c, feedItemType: 'TRIBE' as const, sortDate: parseItemDate((c as any).createdAt || 0) })),
   ].sort((a, b) => b.sortDate - a.sortDate);
 
   // Filter based on active selection
@@ -924,7 +933,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         <span>{deb.commentsCount} Arena Args</span>
                       </button>
                       <button
-                        onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
+                        onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { id: deb.id, debateId: deb.id, votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
                         className="hover:text-amber-500 transition-colors cursor-pointer"
                         title="Share"
                       >
@@ -1133,6 +1142,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 const totalQ = q.votesYes + q.votesNo || 1;
                 const pctYes = Math.round((q.votesYes / totalQ) * 100);
                 const pctNo = Math.round((q.votesNo / totalQ) * 100);
+                const isPoll = (q.options && q.options.length > 0) || (q.votesYes > 0 || q.votesNo > 0);
+                const isQnA = !isPoll;
                 const isAuthor = q.authorId === user?.id || q.authorUsername === user?.username;
 
                 return (
@@ -1147,9 +1158,15 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                   >
                     <div className="flex items-center justify-between text-xs font-mono">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-600 border border-cyan-500/20 uppercase flex items-center gap-1">
-                          <HelpCircle className="w-3 h-3 text-cyan-500" /> POLL
-                        </span>
+                        {isQnA ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase flex items-center gap-1">
+                            <MessageSquare className="w-3 h-3 text-emerald-500" /> Q&A DISCUSSION
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-600 border border-cyan-500/20 uppercase flex items-center gap-1">
+                            <HelpCircle className="w-3 h-3 text-cyan-500" /> POLL
+                          </span>
+                        )}
                         <span className="font-bold uppercase" style={{ color: 'var(--color-text-secondary)' }}>{q.communityName}</span>
                         <span style={{ color: 'var(--color-text-muted)' }}>•</span>
                         <button
@@ -1162,7 +1179,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         </button>
                       </div>
                       <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
-                        {q.totalVotes.toLocaleString()} Votes
+                        {isQnA ? `${(q.commentsCount || 0)} Answers` : `${q.totalVotes.toLocaleString()} Votes`}
                       </span>
                     </div>
 
@@ -1170,13 +1187,19 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       {q.title}
                     </h4>
 
+                    {q.description && (
+                      <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                        {q.description}
+                      </p>
+                    )}
+
                     {q.imageUrl && (
-                      <div className="rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                        <img src={q.imageUrl} alt="Poll Attachment" className="w-full max-h-80 object-contain" />
+                      <div className="rounded-xl overflow-hidden border max-h-96 flex items-center justify-center my-2 shadow-inner" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                        <img src={q.imageUrl} alt={q.title} className="w-full max-h-96 object-cover" />
                       </div>
                     )}
 
-                    {/* Multi-Option Poll or Binary YES/NO Meter */}
+                    {/* Multi-Option Poll vs Binary YES/NO vs Open Q&A Discussion */}
                     {q.options && q.options.length > 0 ? (
                       <div className="space-y-2 pt-1">
                         {q.options.map((opt: any, idx: number) => {
@@ -1248,7 +1271,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           );
                         })}
                       </div>
-                    ) : (
+                    ) : (q.votesYes > 0 || q.votesNo > 0) ? (
                       <div className="space-y-2">
                         {/* Binary Poll Meter */}
                         <div className="space-y-1">
@@ -1303,13 +1326,13 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           )}
                         </div>
                       </div>
-                    )}
+                    ) : null}
 
                     <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
                       <div className="flex items-center gap-2">
                         {isAuthor && (
                           <div className="text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
-                            ✍️ You created this poll
+                            ✍️ You created this {isQnA ? 'discussion' : 'poll'}
                           </div>
                         )}
                         <button
@@ -1326,13 +1349,13 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           }}
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
-                          <span>{q.commentsCount || 0} Arguments</span>
+                          <span>{q.commentsCount || 0} {isQnA ? 'Answers & Perspectives' : 'Arguments'}</span>
                         </button>
                       </div>
 
                       <div className="flex items-center gap-2" style={{ color: 'var(--color-text-muted)' }}>
                         <button
-                          onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'DEBATE', { votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
+                          onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'VERDICT', { id: q.id, questionId: q.id, votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
                           className="hover:text-amber-500 transition-colors cursor-pointer p-1"
                           title="Share"
                         >

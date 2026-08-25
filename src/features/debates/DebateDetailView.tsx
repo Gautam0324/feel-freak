@@ -159,7 +159,7 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
           </div>
 
           <button
-            onClick={() => onOpenShare(debate.title, debate.description, 'DEBATE', { votesA: debate.votesA, votesB: debate.votesB, sideA: debate.sideA, sideB: debate.sideB })}
+            onClick={() => onOpenShare(debate.title, debate.description, 'DEBATE', { id: debate.id, debateId: debate.id, votesA: debate.votesA, votesB: debate.votesB, sideA: debate.sideA, sideB: debate.sideB })}
             className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white text-xs transition-colors cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
