@@ -1193,11 +1193,43 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       </p>
                     )}
 
-                    {q.imageUrl && (
-                      <div className="rounded-2xl overflow-hidden border max-h-[520px] flex items-center justify-center my-3 shadow-inner relative" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                        <img src={q.imageUrl} alt={q.title} className="w-full max-h-[520px] object-contain" />
-                      </div>
-                    )}
+                    {q.imageUrl && (() => {
+                      // Extract brands from comparison title if present (e.g. "Apple Vision Pro vs Meta Quest 3")
+                      const vsParts = q.title ? q.title.split(/\s+(?:vs\.?|versus)\s+/i) : [];
+                      const cleanSideA = vsParts[0]?.split(/[:?]/)[0]?.trim() || '';
+                      const cleanSideB = vsParts[1]?.split(/[:?]/)[0]?.trim() || '';
+                      const isVsComparison = Boolean(cleanSideA && cleanSideB && vsParts.length >= 2);
+
+                      return (
+                        <div className="rounded-2xl overflow-hidden border max-h-[520px] flex items-center justify-center my-3 shadow-inner relative group" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                          <img src={q.imageUrl} alt={q.title} className="w-full max-h-[520px] object-contain" />
+                          
+                          {/* Brand Identification Labels Overlay */}
+                          {isVsComparison ? (
+                            <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none gap-2">
+                              <span className="px-3 py-1.5 rounded-xl bg-black/75 backdrop-blur-md text-white text-[11px] font-bold tracking-wide border border-white/20 shadow-lg flex items-center gap-1.5 truncate max-w-[45%]">
+                                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                                <span className="truncate">{cleanSideA}</span>
+                              </span>
+                              <span className="px-2 py-1 rounded-lg bg-amber-500 text-black text-[10px] font-black tracking-wider uppercase shadow-md">
+                                VS
+                              </span>
+                              <span className="px-3 py-1.5 rounded-xl bg-black/75 backdrop-blur-md text-white text-[11px] font-bold tracking-wide border border-white/20 shadow-lg flex items-center gap-1.5 truncate max-w-[45%]">
+                                <span className="w-2 h-2 rounded-full bg-purple-400 animate-pulse"></span>
+                                <span className="truncate">{cleanSideB}</span>
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="absolute top-3 left-3 pointer-events-none">
+                              <span className="px-2.5 py-1 rounded-xl bg-black/70 backdrop-blur-md text-neutral-200 text-[10px] font-semibold border border-white/10 shadow-sm flex items-center gap-1">
+                                <span>✨</span>
+                                <span>{q.category || 'Topic Visual'}</span>
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Multi-Option Poll vs Binary YES/NO vs Open Q&A Discussion */}
                     {q.options && q.options.length > 0 ? (

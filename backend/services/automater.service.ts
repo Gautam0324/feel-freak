@@ -430,34 +430,131 @@ const BRAND_COMPARISON_POOL = [
 
 export class AutomaterService {
   private static timeoutTimer: NodeJS.Timeout | null = null;
+  private static pulseTimer: NodeJS.Timeout | null = null;
   private static isRunning = false;
 
+  // Daily post counter tracking (Max 50 posts per calendar day)
+  private static dailyPostDate: string = new Date().toISOString().split('T')[0];
+  private static dailyPostCount: number = 0;
+  private static readonly MAX_DAILY_POSTS = 50;
+
   /**
-   * Start the automated post and interaction cycle with randomized intervals (e.g. 6 to 14 minutes)
+   * Start the automater:
+   * 1. 5-minute continuous argument & poll engagement engine
+   * 2. Intelligent pacing for up to 50 posts per day
    */
-  public static startAutomater(baseIntervalMinutes?: number) {
+  public static startAutomater(baseIntervalMinutes = 28) {
     if (this.isRunning) return;
     this.isRunning = true;
-    console.log(`[FeelFreak Automater] 🚀 Service initialized with dynamic randomized schedule.`);
+    console.log(`[FeelFreak Automater] 🚀 Service initialized (Max 50 Posts/Day | 5-Min Continuous Arguments & Polls)`);
 
-    // Run first automated burst after 5 seconds
+    // 1. Run first automated post burst after 5s
     setTimeout(() => {
-      this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Error:', err));
+      this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Post cycle error:', err));
       this.scheduleNextCycle(baseIntervalMinutes);
     }, 5000);
+
+    // 2. Start continuous 5-minute background pulse for new arguments, comments, rebuttals & live votes
+    this.startContinuousEngagementPulse();
   }
 
   /**
-   * Schedule the next cycle with random jitter (6 to 14 minutes) so there is no fixed pattern
+   * Runs every 5 minutes: keeps existing debates and polls buzzing with active bot arguments, replies, and votes
    */
-  private static scheduleNextCycle(baseMinutes = 10) {
+  private static startContinuousEngagementPulse() {
+    if (this.pulseTimer) clearInterval(this.pulseTimer);
+    this.pulseTimer = setInterval(async () => {
+      try {
+        await this.executeContinuousArgumentAndPollPulse();
+      } catch (err: any) {
+        console.warn('[FeelFreak Automater] Engagement pulse warning:', err.message);
+      }
+    }, 5 * 60 * 1000); // exactly every 5 minutes
+  }
+
+  /**
+   * Continuous 5-minute engagement loop
+   */
+  public static async executeContinuousArgumentAndPollPulse() {
+    await store.ensureLoaded();
+    const botUsers = Array.from(store.users.values()).filter(u => {
+      if (!u.id || u.username === 'admin') return false;
+      return u.id.startsWith('u_gen_') || (u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt'));
+    });
+    if (botUsers.length < 5) return;
+
+    console.log('[FeelFreak Automater] ⚡ [5-Min Pulse] Generating fresh arguments, replies & poll votes...');
+
+    // 1. Engage on a random recent debate (add counter-argument or reply)
+    try {
+      const debates = Array.from(store.debates.values());
+      if (debates.length > 0) {
+        const targetDebate = debates[Math.floor(Math.random() * Math.min(debates.length, 10))];
+        const botA = botUsers[Math.floor(Math.random() * botUsers.length)];
+        const botB = botUsers[Math.floor(Math.random() * botUsers.length)];
+
+        // Vote if not already
+        const side = Math.random() > 0.5 ? 'A' : 'B';
+        try { DebateService.voteDebate(targetDebate.id, botA.id, side); } catch (e) {}
+
+        // Add argument via OpenAI
+        try {
+          const sideName = side === 'A' ? 'PRO' : 'CON';
+          const newArg = await OpenAIService.generateSingleRebuttal({
+            topic: targetDebate.title,
+            parentArgument: targetDebate.description || targetDebate.title,
+            parentSide: sideName
+          });
+
+          if (newArg && newArg.trim().length > 10) {
+            const { argument } = DebateService.addArgument(targetDebate.id, botA.id, sideName, newArg.trim());
+            if (argument && botB.id !== botA.id) {
+              const counterSide = sideName === 'PRO' ? 'CON' : 'PRO';
+              const counterReply = await OpenAIService.generateSingleRebuttal({
+                topic: targetDebate.title,
+                parentArgument: newArg,
+                parentSide: counterSide
+              });
+              if (counterReply && counterReply.trim().length > 10) {
+                await DebateService.replyToArgument(targetDebate.id, argument.id, botB.id, counterReply.trim());
+              }
+            }
+          }
+        } catch (argAiErr: any) {}
+      }
+    } catch (e) {}
+
+    // 2. Engage on a random recent question / poll (vote + add comment/perspective)
+    try {
+      const questions = Array.from(store.questions.values());
+      if (questions.length > 0) {
+        const targetQ = questions[Math.floor(Math.random() * Math.min(questions.length, 10))];
+        const botVoters = botUsers.slice(0, Math.min(botUsers.length, Math.floor(5 + Math.random() * 8)));
+
+        for (const voter of botVoters) {
+          try {
+            if (targetQ.options && targetQ.options.length > 0) {
+              const randomOpt = targetQ.options[Math.floor(Math.random() * targetQ.options.length)];
+              await QuestionService.voteQuestion(targetQ.id, voter.id, randomOpt.id);
+            } else {
+              await QuestionService.voteQuestion(targetQ.id, voter.id, Math.random() > 0.5 ? 'YES' : 'NO');
+            }
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  }
+
+  /**
+   * Schedule the next new post cycle with jitter (~25 to 30 mins to hit exactly ~50 posts/day)
+   */
+  private static scheduleNextCycle(baseMinutes = 28) {
     if (!this.isRunning) return;
-    // Random jitter duration around base (e.g. 6 to 14 minutes)
-    const min = Math.max(3, baseMinutes - 4);
-    const max = baseMinutes + 4;
+    const min = Math.max(15, baseMinutes - 5);
+    const max = baseMinutes + 5;
     const randomMinutes = min + Math.random() * (max - min);
     const randomMs = Math.floor(randomMinutes * 60 * 1000);
-    console.log(`[FeelFreak Automater] ⏱️ Next cycle randomized in ~${randomMinutes.toFixed(1)} minutes.`);
+    console.log(`[FeelFreak Automater] ⏱️ Next new post cycle scheduled in ~${randomMinutes.toFixed(1)} mins (Daily Count: ${this.dailyPostCount}/${this.MAX_DAILY_POSTS})`);
 
     this.timeoutTimer = setTimeout(() => {
       this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Error:', err));
@@ -470,26 +567,44 @@ export class AutomaterService {
       clearTimeout(this.timeoutTimer);
       this.timeoutTimer = null;
     }
+    if (this.pulseTimer) {
+      clearInterval(this.pulseTimer);
+      this.pulseTimer = null;
+    }
     this.isRunning = false;
     console.log('[FeelFreak Automater] 🛑 Service stopped.');
   }
 
   /**
+   * Check and enforce 50 posts per calendar day limit
+   */
+  private static canPostToday(): boolean {
+    const today = new Date().toISOString().split('T')[0];
+    if (today !== this.dailyPostDate) {
+      this.dailyPostDate = today;
+      this.dailyPostCount = 0;
+    }
+    return this.dailyPostCount < this.MAX_DAILY_POSTS;
+  }
+
+  /**
    * Execute 1 complete cycle:
-   * 1. Pick a simulated bot/creator account (Strictly bots, never real registered human users)
-   * 2. Post a fresh Question/Poll, Debate, or Hot Take with randomized selection (~1 out of 6 is Brand comparison)
-   * 3. Have other bot accounts vote, argue via OpenAI threads, and react
+   * 1. Check daily post limit (Max 50/day)
+   * 2. Post a fresh Question/Poll, Debate, or Hot Take
+   * 3. Generate Ultra-HD AI Image ONLY for Brand questions
    */
   public static async executeAutomatedCycle() {
     try {
       await store.ensureLoaded();
-      // Strictly select only generated Bot accounts or seed persona accounts (feelfreak.com emails)
-      // Exclude real registered users (IDs starting with registered prefixes or personal emails)
+
+      if (!this.canPostToday()) {
+        console.log(`[FeelFreak Automater] ⏸️ Daily limit reached (${this.dailyPostCount}/${this.MAX_DAILY_POSTS} posts today). Next post will resume tomorrow.`);
+        return;
+      }
+
       const botUsers = Array.from(store.users.values()).filter(u => {
         if (!u.id || u.username === 'admin') return false;
-        const isGenBot = u.id.startsWith('u_gen_');
-        const isSeedPersona = u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt');
-        return isGenBot || isSeedPersona;
+        return u.id.startsWith('u_gen_') || (u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt'));
       });
 
       if (botUsers.length < 5) {
@@ -497,10 +612,10 @@ export class AutomaterService {
         return;
       }
 
-      // Randomized probabilistic selection: ~16.7% chance (1 in 6) to pick a Brand comparison without any fixed modulo sequence
-      const isBrandComparison = Math.random() < 0.167;
+      // Randomized selection: ~25% chance of Brand vs Brand comparison
+      const isBrandComparison = Math.random() < 0.25;
       
-      // Randomly cycle across ALL 4 platform formats: DEBATE, POLL, QUESTION (Q&A / Quora / Reddit style with Image), HOT_TAKE
+      // Randomly cycle across ALL 4 platform formats
       const randFormat = Math.random();
       const postType: 'DEBATE' | 'POLL' | 'HOT_TAKE' | 'QUESTION' = 
         randFormat < 0.30 ? 'DEBATE' : 
@@ -527,14 +642,17 @@ export class AutomaterService {
       const author = botUsers[Math.floor(Math.random() * botUsers.length)];
       const otherUsers = botUsers.filter(u => u.id !== author.id);
 
-      console.log(`[FeelFreak Automater] ⚡ Running auto-cycle [${isBrandComparison ? 'RANDOM BRAND' : 'RANDOM GENERIC'}] [${template.type}] by @${author.username} (${author.id})`);
+      console.log(`[FeelFreak Automater] ⚡ Running auto-cycle [${isBrandComparison ? 'BRAND COMPARISON' : 'GENERIC'}] [${template.type}] by @${author.username} (${author.id})`);
 
       if (template.type === 'QUESTION') {
         const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
         const questionId = `q_auto_${Date.now()}`;
         
-        // 100% Unique AI-Generated Image tailored to this question
-        const chosenImage = await OpenAIService.generateImageForTopic(template.title, template.category);
+        // AI Image generated ONLY for Brand questions
+        let chosenImage: string | undefined = undefined;
+        if (isBrandComparison || template.isBrand || template.imageUrl) {
+          chosenImage = await OpenAIService.generateImageForTopic(template.title, template.category);
+        }
 
         const newQuestion = {
           id: questionId,
@@ -875,6 +993,10 @@ export class AutomaterService {
 
         console.log(`[FeelFreak Automater] ✅ Auto-HotTake published & ${reactors.length} bot accounts reacted.`);
       }
+
+      // Increment daily post counter
+      this.dailyPostCount++;
+      console.log(`[FeelFreak Automater] 📊 Daily post progress: ${this.dailyPostCount}/${this.MAX_DAILY_POSTS}`);
 
       // Also simulate dynamic engagement across 2 random existing debates or questions from the past
       try {
