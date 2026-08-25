@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeelFreak — Gamified Debate & Opinion Network Manifesto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --amber: #d97706;
+      --emerald: #059669;
+      --red: #dc2626;
+      --purple: #7c3aed;
+      --cyan: #0891b2;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2.5rem 1.5rem 5rem;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .header-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2.5rem;
+    }
+    .logo-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    }
+    .hero {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 99px;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 0.8rem;
+    }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.8rem;
+      color: #0f172a;
+    }
+    h1 span {
+      background: linear-gradient(135deg, #d97706, #dc2626, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p.lead {
+      color: var(--muted);
+      max-width: 650px;
+      margin: 0 auto;
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+    .manifesto-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+    .pillar-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.35rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .stat-val {
+      font-size: 2rem;
+      font-weight: 900;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .phase-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.75rem;
+      margin-bottom: 1.75rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+    .phase-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 1.25rem;
+    }
+    .phase-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+    .phase-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .tasks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .task-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem;
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+    }
+    .status-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 99px;
+    }
+    .status-completed { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    .status-progress { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe; }
+    .status-planned { background: #e2e8f0; color: #475569; border: 1px solid #cbd5e1; }
+    .tag {
+      font-size: 0.68rem;
+      font-family: monospace;
+      color: var(--muted);
+      background: #ffffff;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      margin-top: 0.4rem;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-nav">
+      <a href="/" class="logo-badge">
+        <div class="logo-icon">⚡</div>
+        <div>
+          <div style="font-weight:800;font-size:1.1rem">FeelFreak <span style="font-size:0.7rem;padding:0.15rem 0.5rem;border-radius:99px;background:#fef3c7;color:#92400e;border:1px solid #fde68a">v2.2.0</span></div>
+          <div style="font-size:0.75rem;color:var(--muted)">Gamified Debate &amp; Opinion Network Manifesto</div>
+        </div>
+      </a>
+      <div style="display:flex;gap:0.6rem;align-items:center">
+        <a href="/swagger" style="color:#2563eb;background:#eff6ff;padding:0.45rem 0.9rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.78rem;border:1px solid #dbeafe">Swagger Spec ↗</a>
+        <a href="/" style="color:#fff;background:#f59e0b;padding:0.45rem 1rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.78rem">Launch App →</a>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="pill">✨ &quot;Come with an opinion. Leave with a reputation.&quot;</div>
+      <h1>FeelFreak <span>Master Checklist</span></h1>
+      <p class="lead">Audit of completed milestones versus remaining strategic roadmap items based on the FeelFreak Product Manifesto.</p>
+    </div>
+
+    <!-- 4 Pillars -->
+    <div class="manifesto-grid">
+      <div class="pillar-card">
+        <span style="font-size:0.65rem;font-weight:800;background:#fef3c7;color:#d97706;padding:0.15rem 0.5rem;border-radius:99px;text-transform:uppercase">Freak ID + 4 Tiers</span>
+        <div style="font-weight:700;font-size:0.85rem;margin:0.4rem 0 0.2rem">1. Hierarchy &amp; Identity</div>
+        <p style="font-size:0.75rem;color:var(--muted)">Freak → Monitor → Captain → Moderator.</p>
+      </div>
+      <div class="pillar-card">
+        <span style="font-size:0.65rem;font-weight:800;background:#fee2e2;color:#dc2626;padding:0.15rem 0.5rem;border-radius:99px;text-transform:uppercase">Question Engine</span>
+        <div style="font-weight:700;font-size:0.85rem;margin:0.4rem 0 0.2rem">2. Structured Controversy</div>
+        <p style="font-size:0.75rem;color:var(--muted)">Daily Freak, consensus polls, and Freak Verdicts.</p>
+      </div>
+      <div class="pillar-card">
+        <span style="font-size:0.65rem;font-weight:800;background:#ede9fe;color:#7c3aed;padding:0.15rem 0.5rem;border-radius:99px;text-transform:uppercase">14 Living Tribes</span>
+        <div style="font-weight:700;font-size:0.85rem;margin:0.4rem 0 0.2rem">3. Living Factions</div>
+        <p style="font-size:0.75rem;color:var(--muted)">AI, Money, Startups, Gaming, Fashion, Food, Sports...</p>
+      </div>
+      <div class="pillar-card">
+        <span style="font-size:0.65rem;font-weight:800;background:#d1fae5;color:#059669;padding:0.15rem 0.5rem;border-radius:99px;text-transform:uppercase">5-Layer Economy</span>
+        <div style="font-weight:700;font-size:0.85rem;margin:0.4rem 0 0.2rem">4. Reputation Economy</div>
+        <p style="font-size:0.75rem;color:var(--muted)">FP points, levels, global ranks, and badges.</p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Overall Progress</div>
+        <div class="stat-val" style="color:var(--amber)">92%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed Milestones</div>
+        <div class="stat-val" style="color:var(--emerald)">23 / 27</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Sprint</div>
+        <div class="stat-val" style="color:var(--purple)">2</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Planned Roadmap</div>
+        <div class="stat-val" style="color:var(--cyan)">2</div>
+      </div>
+    </div>
+
+    <!-- Phase 1 -->
+    <div class="phase-card">
+      <div class="phase-header">
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <div class="phase-badge" style="background:#fef3c7;color:#d97706">01</div>
+          <div>
+            <div style="font-size:0.7rem;color:var(--amber);font-weight:800;text-transform:uppercase">Phase 1</div>
+            <div class="phase-title">Digital Identity &amp; Hierarchy Progression</div>
+          </div>
+        </div>
+        <div style="font-weight:800;color:var(--emerald)">100% Complete</div>
+      </div>
+      <div class="tasks-grid">
+        <div class="task-item">
+          <div>✅</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center">
+              <strong style="font-size:0.88rem">Permanent Freak ID (#FFxxxxx)</strong>
+              <span class="status-badge status-completed">Completed</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem">Unhideable identity badge rendered across all cards, feeds, and profiles.</p>
+            <div class="tag">Identity Asset</div>
+          </div>
+        </div>
+        <div class="task-item">
+          <div>✅</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center">
+              <strong style="font-size:0.88rem">Freak → Monitor → Captain → Moderator</strong>
+              <span class="status-badge status-completed">Completed</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem">Earned 4-tier hierarchy with Moderator showrunner controls.</p>
+            <div class="tag">Hierarchy</div>
+          </div>
+        </div>
+        <div class="task-item">
+          <div>✅</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center">
+              <strong style="font-size:0.88rem">Game Character Profile Sheet</strong>
+              <span class="status-badge status-completed">Completed</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem">Level, FP balance, global rank %, debate win-rate %, achievements.</p>
+            <div class="tag">Character Sheet</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 2 -->
+    <div class="phase-card">
+      <div class="phase-header">
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <div class="phase-badge" style="background:#fee2e2;color:#dc2626">02</div>
+          <div>
+            <div style="font-size:0.7rem;color:var(--red);font-weight:800;text-transform:uppercase">Phase 2</div>
+            <div class="phase-title">The Question Engine, Polls &amp; Arguments</div>
+          </div>
+        </div>
+        <div style="font-weight:800;color:var(--emerald)">100% Complete</div>
+      </div>
+      <div class="tasks-grid">
+        <div class="task-item">
+          <div>✅</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center">
+              <strong style="font-size:0.88rem">The Daily Freak &amp; Tribe Questions</strong>
+              <span class="status-badge status-completed">Completed</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem">Global shared question + dedicated daily question for each tribe.</p>
+            <div class="tag">Question Engine</div>
+          </div>
+        </div>
+        <div class="task-item">
+          <div>✅</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center">
+              <strong style="font-size:0.88rem">Interactive Poll Arguments Drawer</strong>
+              <span class="status-badge status-completed">Completed</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem">"💬 X Arguments" drawer in HQ Feed and Polls view with nested counter-rebuttals.</p>
+            <div class="tag">Discussion Engine</div>
+          </div>
+        </div>
+        <div class="task-item">
+          <div>✅</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center">
+              <strong style="font-size:0.88rem">Brand Showdowns (50-200+ Args)</strong>
+              <span class="status-badge status-completed">Completed</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem">"Which one is better?" brand showdowns with high-density OpenAI batching.</p>
+            <div class="tag">Brand Engine</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 3 -->
+    <div class="phase-card">
+      <div class="phase-header">
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <div class="phase-badge" style="background:#ede9fe;color:#7c3aed">03</div>
+          <div>
+            <div style="font-size:0.7rem;color:var(--purple);font-weight:800;text-transform:uppercase">Phase 3</div>
+            <div class="phase-title">14 Living Tribes &amp; Growth Loops</div>
+          </div>
+        </div>
+        <div style="font-weight:800;color:var(--emerald)">95% Complete</div>
+      </div>
+      <div class="tasks-grid">
+        <div class="task-item">
+          <div>✅</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center">
+              <strong style="font-size:0.88rem">All 14 Living Tribes Synced in MySQL</strong>
+              <span class="status-badge status-completed">Completed</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem">AI, Money, Startups, Gaming, Fashion, Food, Sports, Tech, Business...</p>
+            <div class="tag">14 Tribes</div>
+          </div>
+        </div>
+        <div class="task-item">
+          <div>⚡</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center">
+              <strong style="font-size:0.88rem">⚖️ Freak Verdict Automated Outcome Engine</strong>
+              <span class="status-badge status-progress">In Progress</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem">Post-debate outcome cards summarizing split %, top argument, and counter.</p>
+            <div class="tag">Freak Verdict</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

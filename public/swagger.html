@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeelFreak — Swagger REST API Documentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --emerald: #059669;
+      --amber: #d97706;
+      --red: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2.5rem 1.5rem 5rem;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .header-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2.5rem;
+    }
+    .logo-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #fff;
+    }
+    .endpoint-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .endpoint-header {
+      padding: 1.2rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .method {
+      font-size: 0.75rem;
+      font-weight: 900;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+      font-family: 'Fira Code', monospace;
+    }
+    .method-get { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .method-post { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .method-patch { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .endpoint-path {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .endpoint-body {
+      padding: 1.5rem;
+      background: #fcfdfe;
+    }
+    pre {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 1rem;
+      border-radius: 10px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      margin-top: 0.5rem;
+    }
+    .tag {
+      font-size: 0.68rem;
+      font-family: monospace;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-nav">
+      <a href="/" class="logo-badge">
+        <div class="logo-icon">⚡</div>
+        <div>
+          <div style="font-weight:800;font-size:1.1rem">FeelFreak <span style="font-size:0.7rem;padding:0.15rem 0.5rem;border-radius:99px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe">Swagger v2.2.0</span></div>
+          <div style="font-size:0.75rem;color:var(--muted)">OpenAPI REST Specifications</div>
+        </div>
+      </a>
+      <div style="display:flex;gap:0.6rem;align-items:center">
+        <a href="/tasks" style="color:#0f172a;background:#f1f5f9;padding:0.45rem 0.9rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.78rem">Checklist Model ↗</a>
+        <a href="/" style="color:#fff;background:#2563eb;padding:0.45rem 1rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.78rem">Launch App →</a>
+      </div>
+    </div>
+
+    <!-- Endpoint 1 -->
+    <div class="endpoint-card">
+      <div class="endpoint-header">
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <span class="method method-post">POST</span>
+          <span class="endpoint-path">/api/auth/register</span>
+        </div>
+        <span class="tag">Auth &amp; Users</span>
+      </div>
+      <div class="endpoint-body">
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.3rem">Register new Freak account</div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:0.75rem">Creates a new user profile, issues a JWT session token, and awards +100 FP starter bonus.</p>
+        <pre>{
+  "success": true,
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": { "id": "u_984", "username": "alex_freak", "fp": 100, "level": 1 }
+  }
+}</pre>
+      </div>
+    </div>
+
+    <!-- Endpoint 2 -->
+    <div class="endpoint-card">
+      <div class="endpoint-header">
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/api/debates</span>
+        </div>
+        <span class="tag">Debates Arena</span>
+      </div>
+      <div class="endpoint-body">
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.3rem">List active community debates</div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:0.75rem">Returns debates with dual-stance vote tallies and active discussion argument counts.</p>
+        <pre>{
+  "success": true,
+  "data": {
+    "debates": [
+      {
+        "id": "deb_1",
+        "title": "Booking.com vs MakeMyTrip: Which one is better for hotel reservations?",
+        "votesA": 184,
+        "votesB": 112,
+        "commentsCount": 129
+      }
+    ]
+  }
+}</pre>
+      </div>
+    </div>
+
+    <!-- Endpoint 3 -->
+    <div class="endpoint-card">
+      <div class="endpoint-header">
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/api/questions/:id/comments</span>
+        </div>
+        <span class="tag">Polls &amp; Questions</span>
+      </div>
+      <div class="endpoint-body">
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.3rem">Get poll argument drawer comments &amp; rebuttals</div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:0.75rem">Fetches stance comments and nested multi-turn replies for any poll card.</p>
+        <pre>{
+  "success": true,
+  "data": {
+    "comments": [
+      {
+        "id": "comm_301",
+        "authorUsername": "travel_pro",
+        "content": "Booking.com free cancellation up to 24h prior has saved me thousands on trips.",
+        "upvotes": 14,
+        "replies": []
+      }
+    ]
+  }
+}</pre>
+      </div>
+    </div>
+
+    <!-- Endpoint 4 -->
+    <div class="endpoint-card">
+      <div class="endpoint-header">
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <span class="method method-post">POST</span>
+          <span class="endpoint-path">/api/battles</span>
+        </div>
+        <span class="tag">1v1 Battle Arena</span>
+      </div>
+      <div class="endpoint-body">
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.3rem">Issue direct 1v1 challenge against post host</div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:0.75rem">Initiates a 5-round battle challenge and triggers a dynamic island capsule notification on the host's screen (+50 FP).</p>
+        <pre>{
+  "success": true,
+  "data": {
+    "battleId": "bat_auto_582",
+    "status": "PENDING",
+    "message": "Challenge issued to host successfully!"
+  }
+}</pre>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
