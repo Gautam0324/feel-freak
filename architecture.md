@@ -1,5 +1,5 @@
 # FeelFreak — High-Conviction Debate & Identity Platform
-## Complete Technical Architecture & Developer Guide (v2.1.0)
+## Complete Technical Architecture & Developer Guide (v2.2.0)
 
 ---
 
@@ -11,14 +11,19 @@ Modern social platforms reward mindless doomscrolling, echo chambers, rage-baiti
 1. **Conviction Over Noise**: Opinions require skin in the game. Users stake Freak Points (FP), build mathematical Reputation (0–1000 score), and back up their arguments with steelmanned reasoning.
 2. **Direct 1v1 Battle Arena**: Eliminates vague comment bickering by allowing users to directly **Challenge the Host** of any Hot Take or Debate to a live, timed, spectator-voted showdown with real-time Accept/Decline mechanics.
 3. **Decentralized Tribe Governance**: Factions (Tribes) represent cultural and intellectual conviction circles, led by Captains and Monitors, competing on global tribe leaderboards.
-4. **Anti-Sybil Digital Identity**: Prevents astroturfing and burner accounts through level progression formulas (`100 * Level^1.25`), 90-day cooldown username policies, daily streak multipliers, and verifiable debate win-rates.
-5. **Real-time Live Consensus & Telemetry**: Dynamic live charts, instant ringside chats, and chronological "For You" HQ streams showcase the true pulse of community opinion.
+4. **Anti-Sybil Digital Identity & Bot Isolation**: Real human users are strictly isolated from simulated creator personas. The platform maintains level progression formulas (`level = ⌊(Total FP / 100)^(1/1.25)⌋ + 1`), 90-day cooldown username policies, daily streak multipliers, and verifiable debate win-rates.
+5. **OpenAI Debate Simulation Engine**: Integrates `gpt-4o-mini` to dynamically generate 100% unique, non-repeating debate and poll topics, multi-turn argument threads, and contextual rebuttals with realistic human perspectives.
+6. **Brand Showdowns & High-Density Debates**: Features *"Which one is better?"* comparisons (e.g. Booking.com vs MakeMyTrip, iPhone vs Samsung, Zomato vs Swiggy) with **50 to 200+ deep arguments and replies** generated with stochastic timing (6–14 min intervals).
+7. **Real-time Live Consensus & Telemetry**: Dynamic live charts, instant ringside chats, interactive poll argument drawers, and chronological "For You" HQ streams showcase the true pulse of community opinion.
 
 ### Technology Stack
 - **Frontend Core**: Next.js 15 (App Router + Turbopack), React 19, TypeScript, Vanilla CSS + Tailwind, Three.js (3D Interactive Nexus), GSAP, Lucide Icons, Canvas Confetti.
 - **Mobile Client**: React Native + Expo SDK 52 (`/mobile`), React Navigation, Lucide React Native, Expo Linear Gradient, Vivo Dynamic Island Capsule.
 - **Backend Architecture**: REST API routed through Next.js Dynamic Catch-All Route (`app/api/[...slug]/route.ts`) executing controller/service domain layers.
+- **AI Engine**: OpenAI SDK (`gpt-4o-mini`) via [`OpenAIService`](backend/services/openai.service.ts) for on-the-fly topic creation and batch multi-turn argument generation.
+- **Automator Service**: Background simulated activity daemon (`backend/services/automater.service.ts`) operating strictly on 5,000 generated bot accounts (`u_gen_*`) with jittered intervals (6–14 minutes).
 - **Database Persistence**: MySQL 8.x (`mysql2/promise` connection pool) with synchronized in-memory fallback stores for sub-millisecond response caching.
+- **Analytics & SEO**: Google Search Console meta verification, Google Analytics 4 (`G-VTFFDF270R`), and Microsoft Clarity (`y7s87udo1h`).
 - **Authentication**: JWT (JSON Web Tokens) with standard Bearer Authentication + bcrypt password hashing.
 - **Media Engine**: Dynamic streaming file handler (`app/uploads/[...path]/route.ts`) + client-side data URL fallbacks.
 - **Floating Island Telemetry**: Vivo OriginOS-style dynamic capsule notification system for real-time 1v1 challenge alerts.
@@ -32,7 +37,7 @@ graph TD
     Client["Client App (Next.js 15 / React 19 / Three.js / GSAP)"]
     
     subgraph Frontend Layer
-        Views["Feature Views (Debates, HQ, 1v1 Battles, Tribes, Profile)"]
+        Views["Feature Views (Debates, HQ, 1v1 Battles, Tribes, Questions, Profile)"]
         Components["UI Components (ReactionBar, CreateModal, AuthModal, 3D Nexus)"]
         APIClient["API Client (src/lib/api.ts)"]
     end
@@ -46,11 +51,13 @@ graph TD
     subgraph Backend Layer
         Controller["AppController (backend/controllers/app.controller.ts)"]
         Services["Domain Services (Auth, Debate, Battle, Question, User, HotTake)"]
+        AIService["OpenAIService (backend/services/openai.service.ts)"]
+        Automater["AutomaterService (backend/services/automater.service.ts)"]
         Engines["Gamification Engines (XpEngine, AchievementEngine, ReputationEngine)"]
     end
     
     subgraph Persistence Layer
-        MySQL[("MySQL Database (users, debates, communities, etc.)")]
+        MySQL[("MySQL Database (users, debates, comments, questions, etc.)")]
         MemStore[("In-Memory Store (backend/db/store.ts)")]
         DiskStorage[("File System (public/uploads/*)")]
     end
@@ -64,6 +71,8 @@ graph TD
 
     CatchAll --> Controller
     Controller --> Services
+    Automater -->|Simulate Bot Cycles| Services
+    Automater -->|Generate Topics & Arguments| AIService
     Services --> Engines
     Services --> MySQL
     Services --> MemStore

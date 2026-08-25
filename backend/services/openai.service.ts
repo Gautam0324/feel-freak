@@ -40,6 +40,70 @@ export class OpenAIService {
       return OpenAIService.generateFallbackThreads(params);
     }
 
+    // If large batch requested (e.g. 30 to 100+ threads for brand questions), chunk in parallel/sequential batches
+    if (count > 15) {
+      const batchSize = 12;
+      const batches = Math.ceil(count / batchSize);
+      const allThreads: Array<{ side: 'PRO' | 'CON'; argumentText: string; rebuttals: string[] }> = [];
+
+      for (let b = 0; b < batches; b++) {
+        const batchCount = Math.min(batchSize, count - allThreads.length);
+        try {
+          const systemPrompt = `You are the lead conversation simulator for FeelFreak, a high-conviction debate and opinion network.
+Generate realistic, witty, highly articulated human perspectives arguing opposing sides of a given debate topic.
+Avoid dry AI prose. Speak like real founders, consumers, travelers, and engineers with authentic tone, specific pricing/feature comparisons, and sharp arguments.
+
+Return ONLY a valid JSON object with format:
+{
+  "threads": [
+    {
+      "side": "PRO" or "CON",
+      "argumentText": "Empirical argument or real-world example (2-4 sentences)",
+      "rebuttals": [
+        "Sharp direct counter-reply from opposing side",
+        "Follow-up secondary rebuttal"
+      ]
+    }
+  ]
+}`;
+
+          const userPrompt = `Topic: "${params.topic}" (Batch ${b + 1})
+Context: "${params.description || 'Comparing which brand/platform is better.'}"
+Side A (PRO): "${params.sideA}"
+Side B (CON): "${params.sideB}"
+
+Generate exactly ${batchCount} distinct, high-quality, non-repetitive debate threads comparing these choices from different real-world angles (pricing, UI, reliability, customer support, hidden fees, perks, edge cases).`;
+
+          const response = await openai.chat.completions.create({
+            model: 'gpt-4o-mini',
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt }
+            ],
+            temperature: 0.85,
+            response_format: { type: 'json_object' }
+          });
+
+          const raw = response.choices[0]?.message?.content || '{}';
+          const parsed = JSON.parse(raw);
+          const threads = parsed.threads || (Array.isArray(parsed) ? parsed : Object.values(parsed)[0]);
+          if (Array.isArray(threads)) {
+            threads.forEach((t: any) => {
+              allThreads.push({
+                side: (t.side === 'CON' || t.side === 'B') ? 'CON' : 'PRO',
+                argumentText: t.argumentText || t.text || t.argument || '',
+                rebuttals: Array.isArray(t.rebuttals) ? t.rebuttals : (t.replies || [])
+              });
+            });
+          }
+        } catch (e: any) {
+          console.warn('[OpenAI Service] Batch generation error:', e.message);
+        }
+      }
+
+      if (allThreads.length > 0) return allThreads;
+    }
+
     try {
       const systemPrompt = `You are the lead conversation simulator for FeelFreak, a high-conviction debate and opinion network.
 Generate realistic, witty, highly articulated human perspectives arguing opposing sides of a given debate topic.
@@ -127,6 +191,84 @@ Generate exactly ${count} distinct, high-quality debate threads (split evenly be
       return response.choices[0]?.message?.content?.trim() || `Valid point, but the second-order consequences tell a different story.`;
     } catch (err) {
       return `Valid point, but the secondary economic incentives often flip that assumption.`;
+    }
+  }
+
+  /**
+   * Generates a 100% fresh, non-repetitive debate, poll, or brand showdown topic on the fly using OpenAI
+   */
+  public static async generateFreshPostTopic(params: {
+    isBrand: boolean;
+    type: 'DEBATE' | 'POLL' | 'HOT_TAKE';
+    existingTitles?: string[];
+  }): Promise<{
+    type: 'DEBATE' | 'POLL' | 'HOT_TAKE';
+    isBrand: boolean;
+    title: string;
+    description: string;
+    sideA?: string;
+    sideB?: string;
+    options?: string[];
+    category: string;
+    communityId: string;
+  } | null> {
+    const openai = getOpenAIClient();
+    if (!openai) return null;
+
+    try {
+      const prompt = params.isBrand
+        ? `Generate ONE brand-new, ultra-compelling brand comparison ${params.type} comparing two competing brands/services/products.
+IMPORTANT RULE: The title MUST follow the format "Brand A vs Brand B: Which one is better [context]?"
+Examples of comparison topics:
+- Airbnb vs Hotels
+- Swiggy vs Zomato
+- Notion vs Obsidian
+- AWS vs Google Cloud
+- PlayStation 5 vs Xbox Series X
+- Figma vs Adobe XD
+- Tesla vs Porsche EV
+- Shopify vs WooCommerce
+- Nike vs Adidas running shoes
+- ChatGPT vs Claude AI
+- Zepto vs Blinkit
+- Stripe vs Razorpay
+- Spotify vs Apple Music
+- Kindle vs Physical Books
+
+Categories to choose from: 'Technology' (comm_ai), 'Business' (comm_startup), 'Finance' (comm_money), 'Entertainment' (comm_gaming), 'Travel' (comm_travel), 'Life' (comm_relationship).`
+        : `Generate ONE brand-new, viral, highly engaging, open-ended question or debate about modern lifestyle, technology, relationships, startup dilemmas, gaming, or money.
+Avoid cliches. Speak to modern 2026 realities.
+
+Categories to choose from: 'Technology' (comm_ai), 'Business' (comm_startup), 'Finance' (comm_money), 'Entertainment' (comm_gaming), 'Travel' (comm_travel), 'Life' (comm_relationship).`;
+
+      const systemPrompt = `You are the lead content creator for FeelFreak. Return ONLY valid JSON:
+{
+  "type": "${params.type}",
+  "isBrand": ${params.isBrand},
+  "title": "Topic title",
+  "description": "2 sentence provocative description",
+  "sideA": "Option / Side A (required if DEBATE)",
+  "sideB": "Option / Side B (required if DEBATE)",
+  "options": ["Choice 1", "Choice 2", "Choice 3", "Choice 4"] (required if POLL),
+  "category": "Technology" | "Business" | "Finance" | "Entertainment" | "Travel" | "Life",
+  "communityId": "comm_ai" | "comm_startup" | "comm_money" | "comm_gaming" | "comm_travel" | "comm_relationship"
+}`;
+
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.95,
+        response_format: { type: 'json_object' }
+      });
+
+      const raw = response.choices[0]?.message?.content || '{}';
+      return JSON.parse(raw);
+    } catch (e: any) {
+      console.warn('[OpenAI Service] Failed to generate fresh post topic:', e.message);
+      return null;
     }
   }
 

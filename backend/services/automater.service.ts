@@ -340,7 +340,8 @@ const AUTO_CONTENT_POOL = [
 const BRAND_COMPARISON_POOL = [
   {
     type: 'DEBATE',
-    title: 'Why is Booking.com better than MakeMyTrip for hotel and stay reservations?',
+    isBrand: true,
+    title: 'Booking.com vs MakeMyTrip: Which one is better for hotel and stay reservations?',
     description: 'Booking.com offers transparent total prices with free cancellation, whereas MakeMyTrip offers domestic coupons but hidden convenience fees. Which platform delivers true value?',
     sideA: 'Booking.com (Global Inventory & Zero Hidden Fees)',
     sideB: 'MakeMyTrip (Better Domestic Deals & UPI Discounts)',
@@ -349,7 +350,8 @@ const BRAND_COMPARISON_POOL = [
   },
   {
     type: 'POLL',
-    title: 'Booking.com vs MakeMyTrip: Which app do you trust when booking vacations?',
+    isBrand: true,
+    title: 'Booking.com vs MakeMyTrip: Which one is better when booking vacations?',
     description: 'When booking your next flight or hotel, where do you put your money?',
     communityId: 'comm_travel',
     category: 'Travel',
@@ -362,17 +364,19 @@ const BRAND_COMPARISON_POOL = [
   },
   {
     type: 'DEBATE',
-    title: 'Is Apple ecosystem lock-in worth the premium over top-tier Android flagships (Samsung/Google)?',
+    isBrand: true,
+    title: 'Apple iPhone vs Samsung Galaxy: Which one is better as a daily driver flagship?',
     description: 'iMessage, AirDrop, and seamless Mac sync versus USB-C freedom, superior zoom cameras, and open sideloading.',
-    sideA: 'Apple iOS (Superior Polish & Resale Value)',
-    sideB: 'Android Flagships (Customization & Innovation)',
+    sideA: 'Apple iPhone (Superior Polish & Resale Value)',
+    sideB: 'Samsung Galaxy (Customization & Innovation)',
     communityId: 'comm_ai',
     category: 'Technology'
   },
   {
     type: 'DEBATE',
-    title: 'Is Uber reliably superior to local taxi services or has surge pricing ruined the value proposition?',
-    description: 'Instant GPS safety and cashless tracking versus 3x surge charges and driver cancellations during rain.',
+    isBrand: true,
+    title: 'Uber vs Traditional Taxis / Metros: Which one is better for daily urban commute?',
+    description: 'Instant GPS safety and cashless tracking versus fixed taxi rates and zero app surcharges during rain.',
     sideA: 'Uber (Safety, Seamless Tech & Route Tracking)',
     sideB: 'Traditional Taxis / Metros (Fixed Rates & Zero App Surcharges)',
     communityId: 'comm_startup',
@@ -380,7 +384,8 @@ const BRAND_COMPARISON_POOL = [
   },
   {
     type: 'DEBATE',
-    title: 'Is Netflix still the king of streaming or has YouTube Premium become 10x more valuable?',
+    isBrand: true,
+    title: 'Netflix vs YouTube Premium: Which one is better value for your monthly subscription?',
     description: 'Binge-worthy original drama series versus infinite educational creator content with background play and zero ads.',
     sideA: 'YouTube Premium (Unmatched Daily Utility & Knowledge)',
     sideB: 'Netflix (High Budget Cinematic Masterpieces)',
@@ -389,7 +394,8 @@ const BRAND_COMPARISON_POOL = [
   },
   {
     type: 'POLL',
-    title: 'Zomato vs Swiggy: Which food delivery service is actually better in 2026?',
+    isBrand: true,
+    title: 'Zomato vs Swiggy: Which one is better for food delivery in 2026?',
     description: 'Comparing delivery speed, customer service dispute resolution, and subscription perks (Gold vs One).',
     communityId: 'comm_startup',
     category: 'Business',
@@ -473,8 +479,22 @@ export class AutomaterService {
 
       // Randomized probabilistic selection: ~16.7% chance (1 in 6) to pick a Brand comparison without any fixed modulo sequence
       const isBrandComparison = Math.random() < 0.167;
-      const poolToUse = isBrandComparison ? BRAND_COMPARISON_POOL : AUTO_CONTENT_POOL;
-      const template: any = poolToUse[Math.floor(Math.random() * poolToUse.length)];
+      const postType: 'DEBATE' | 'POLL' | 'HOT_TAKE' = Math.random() > 0.5 ? 'DEBATE' : 'POLL';
+
+      // 1. Generate 100% UNIQUE topic on-the-fly via OpenAI
+      let template: any = null;
+      try {
+        template = await OpenAIService.generateFreshPostTopic({
+          isBrand: isBrandComparison,
+          type: postType
+        });
+      } catch (e) {}
+
+      // 2. Fallback to pool if OpenAI generation is offline
+      if (!template || !template.title) {
+        const poolToUse = isBrandComparison ? BRAND_COMPARISON_POOL : AUTO_CONTENT_POOL;
+        template = poolToUse[Math.floor(Math.random() * poolToUse.length)];
+      }
 
       // Pick random bot author
       const author = botUsers[Math.floor(Math.random() * botUsers.length)];
@@ -545,11 +565,13 @@ export class AutomaterService {
           } catch (e) {}
         }
 
-        // Generate 4 to 8 active argument & perspective comments on Polls via OpenAI
+        // Generate Arguments & Rebuttals (50 to 200 arguments & replies for Brand Questions; 4 to 8 for normal polls)
         try {
           const optSampleA = optionsList[0]?.text || 'First Option';
           const optSampleB = optionsList[1]?.text || 'Second Option';
-          const randomCount = Math.floor(4 + Math.random() * 5); // 4-8 arguments
+          const randomCount = template.isBrand
+            ? Math.floor(35 + Math.random() * 45) // 35 to 80 threads (yielding 50 to 200+ total arguments/replies)
+            : Math.floor(4 + Math.random() * 5);  // 4 to 8 arguments for normal polls
           const threads = await OpenAIService.generateDebateThreads({
             topic: newQuestion.title,
             description: newQuestion.description,
@@ -642,9 +664,12 @@ export class AutomaterService {
           } catch (e) {}
         }
 
-        // Generate Random number of Deep & Relevant Debate Argument Threads (8 to 18) via OpenAI
+        // Generate Arguments: 50 to 200 arguments & replies for Brand Questions; 8 to 18 for normal debates
         try {
-          const randomThreadCount = Math.floor(8 + Math.random() * 11); // e.g. 8, 11, 14, 15, 18
+          const randomThreadCount = template.isBrand
+            ? Math.floor(35 + Math.random() * 45) // 35 to 80 threads (yielding 50 to 200+ total arguments/replies)
+            : Math.floor(8 + Math.random() * 11); // 8 to 18 arguments for normal debates
+
           const threads = await OpenAIService.generateDebateThreads({
             topic: newDebate.title,
             description: newDebate.description,
@@ -653,7 +678,7 @@ export class AutomaterService {
             count: randomThreadCount
           });
 
-          const debaters = otherUsers.slice(0, Math.min(otherUsers.length, threads.length * 2));
+          const debaters = otherUsers.slice(0, Math.min(otherUsers.length, threads.length * 3));
           let debaterIdx = 0;
 
           for (const thread of threads) {
@@ -689,7 +714,7 @@ export class AutomaterService {
           console.warn('[FeelFreak Automater] OpenAI thread generation fallback:', aiErr.message);
         }
 
-        console.log(`[FeelFreak Automater] ✅ Auto-Debate published with 10-15 active argument threads & ${voters.length} bot votes.`);
+        console.log(`[FeelFreak Automater] ✅ Auto-Debate published with active argument threads & ${voters.length} bot votes.`);
       } else if (template.type === 'HOT_TAKE') {
         const takeId = `take_auto_${Date.now()}`;
         const newTake = {
