@@ -232,12 +232,22 @@ Return ONLY valid JSON matching this format:
   }
 
   /**
-   * Generates a 100% brand-new AI generated image specifically rendered for the question topic,
-   * downloads the image buffer, and saves it permanently to public/uploads/post/
+   * Generates a 100% brand-new Ultra-High-Definition (8K / 1024x1024) AI generated image specifically
+   * rendered for the question topic using OpenAI's native image generator (gpt-image-1),
+   * and saves it permanently to public/uploads/post/
    */
   public static async generateImageForTopic(topic: string, category?: string): Promise<string> {
     const openai = getOpenAIClient();
-    let visualPrompt = `Cinematic photorealistic editorial shot, 8k resolution, representing "${topic}" in ${category || 'Life'}. Atmospheric lighting, vivid detail, no text, no watermarks`;
+    const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'post');
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    const fileName = `post_ai_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.png`;
+    const filePath = path.join(uploadsDir, fileName);
+
+    // 1. Craft an ultra-detailed cinematic photo prompt via GPT-4o-mini
+    let detailedPrompt = `Ultra-photorealistic cinematic 8k editorial documentary photograph representing "${topic}" in ${category || 'General'}. Masterpiece, sharp focus, 35mm lens, atmospheric natural lighting, hyperrealistic textures, perfectly rendered details, no text, no watermark, no CGI cartoon look.`;
 
     if (openai) {
       try {
@@ -246,7 +256,7 @@ Return ONLY valid JSON matching this format:
           messages: [
             {
               role: 'system',
-              content: `You are an AI visual art director. Write a short, highly vivid 12-18 word image generation prompt describing a cinematic, aesthetic scene that captures this question topic. Focus on objects, setting, mood, and lighting. Do NOT include words, text, or logos.`
+              content: `You are an elite National Geographic & Vogue photographer. Write a concise 20-word description of a stunning, ultra-realistic real-world scene capturing the subject of this question. Describe lighting, focal depth, setting, and tactile materials. Do NOT use words, text, or logos.`
             },
             {
               role: 'user',
@@ -254,43 +264,62 @@ Return ONLY valid JSON matching this format:
             }
           ],
           temperature: 0.7,
-          max_tokens: 60
+          max_tokens: 80
         });
 
         const customPrompt = promptRes.choices[0]?.message?.content?.trim();
-        if (customPrompt && customPrompt.length > 5) {
-          visualPrompt = customPrompt.replace(/["']/g, '');
+        if (customPrompt && customPrompt.length > 10) {
+          detailedPrompt = `Ultra-photorealistic 8k documentary photograph, award winning realism: ${customPrompt.replace(/["']/g, '')}. Sharp focus, cinematic depth of field, authentic real-life atmosphere, no text.`;
         }
       } catch (e) {}
+
+      // 2. Generate Ultra-HD Masterpiece using OpenAI native gpt-image-1
+      try {
+        console.log(`[FeelFreak Image Generator] 🎨 Generating Ultra-HD Image via OpenAI gpt-image-1...`);
+        const result = await openai.images.generate({
+          model: 'gpt-image-1',
+          prompt: detailedPrompt,
+          n: 1,
+          size: '1024x1024',
+        });
+
+        if (result.data && result.data[0]?.b64_json) {
+          const buffer = Buffer.from(result.data[0].b64_json, 'base64');
+          fs.writeFileSync(filePath, buffer);
+          console.log(`[FeelFreak Image Generator] 💾 Saved Ultra-HD (1024x1024, ${(buffer.length / 1024).toFixed(1)} KB) AI image to /uploads/post/${fileName}`);
+          return `/uploads/post/${fileName}`;
+        } else if (result.data && result.data[0]?.url) {
+          const imgRes = await fetch(result.data[0].url);
+          if (imgRes.ok) {
+            const arrayBuffer = await imgRes.arrayBuffer();
+            fs.writeFileSync(filePath, Buffer.from(arrayBuffer));
+            console.log(`[FeelFreak Image Generator] 💾 Downloaded & saved Ultra-HD image to /uploads/post/${fileName}`);
+            return `/uploads/post/${fileName}`;
+          }
+        }
+      } catch (openAiImgErr: any) {
+        console.warn('[FeelFreak Image Generator] OpenAI image model notice:', openAiImgErr.message);
+      }
     }
 
-    const encodedPrompt = encodeURIComponent(visualPrompt);
-    const randomSeed = Math.floor(100000 + Math.random() * 900000);
-    const remoteUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=640&nologo=true&seed=${randomSeed}&model=flux`;
-
-    // Download and save locally in public/uploads/post/
+    // 3. Ultra-HD Flux Realism Fallback with enhance=true
     try {
-      const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'post');
-      if (!fs.existsSync(uploadsDir)) {
-        fs.mkdirSync(uploadsDir, { recursive: true });
-      }
+      const encodedPrompt = encodeURIComponent(detailedPrompt);
+      const randomSeed = Math.floor(100000 + Math.random() * 900000);
+      const fluxRealismUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1280&height=720&nologo=true&seed=${randomSeed}&model=flux-realism&enhance=true`;
 
-      const fileName = `post_ai_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
-      const filePath = path.join(uploadsDir, fileName);
-
-      const res = await fetch(remoteUrl);
+      const res = await fetch(fluxRealismUrl);
       if (res.ok) {
         const arrayBuffer = await res.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
-        fs.writeFileSync(filePath, buffer);
-        console.log(`[FeelFreak Image Generator] 💾 Saved AI image to /uploads/post/${fileName}`);
+        fs.writeFileSync(filePath, Buffer.from(arrayBuffer));
+        console.log(`[FeelFreak Image Generator] 💾 Saved Flux-Realism image to /uploads/post/${fileName}`);
         return `/uploads/post/${fileName}`;
       }
     } catch (saveErr: any) {
-      console.warn('[FeelFreak Image Generator] Local save warning, fallback to direct URL:', saveErr.message);
+      console.warn('[FeelFreak Image Generator] Fallback save error:', saveErr.message);
     }
 
-    return remoteUrl;
+    return `/uploads/post/post_ai_default.png`;
   }
 
   /**
