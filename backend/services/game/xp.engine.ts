@@ -18,8 +18,8 @@ export class XpEngine {
     user.fp += amount;
     user.totalFpEarned += amount;
 
-    // Recalculate level
-    const levelInfo = calculateLevelFromFP(user.fp);
+    // Recalculate level based on Lifetime Total FP Earned
+    const levelInfo = calculateLevelFromFP(user.totalFpEarned);
     const levelUp = levelInfo.level > previousLevel;
     user.level = levelInfo.level;
     user.title = levelInfo.title;

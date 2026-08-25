@@ -43,14 +43,14 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-bold font-sans">
-              Hall of Reputation
+              Top 10 Arenas
             </span>
           </div>
-          <h1 className="text-3xl font-black  uppercase tracking-tighter text-white">
-            Global Rankings
+          <h1 className="text-3xl font-black uppercase tracking-tighter text-white">
+            Top 10 Global Leaderboard
           </h1>
           <p className="text-xs text-neutral-400 mt-1 max-w-xl">
-            Climb the leaderboard by winning debates, staking prediction markets, and maintaining daily streaks.
+            Rankings of the top 10 freaks with the highest current Feel Points (FP) across the arena.
           </p>
         </div>
 
@@ -144,14 +144,36 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
                     )}
                   </div>
 
-                  <img
-                    src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
-                    alt={user.username}
-                    className={`w-10 h-10 rounded-full object-cover shrink-0 group-hover:scale-105 transition-transform ${
-                      isTop3 ? 'border-2 border-amber-500' : 'border'
-                    }`}
-                    style={!isTop3 ? { borderColor: 'var(--color-border)' } : {}}
-                  />
+                  <div className="relative shrink-0">
+                    <img
+                      src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+                      alt={user.username}
+                      className={`w-10 h-10 rounded-full object-cover shrink-0 group-hover:scale-105 transition-transform ${
+                        (user.level ?? 1) >= 50
+                          ? 'border-2 border-purple-500 shadow-md shadow-purple-500/50'
+                          : (user.level ?? 1) >= 25
+                          ? 'border-2 border-cyan-400 shadow-md shadow-cyan-400/40'
+                          : (user.level ?? 1) >= 12
+                          ? 'border-2 border-amber-400 shadow-sm shadow-amber-400/40'
+                          : (user.level ?? 1) >= 5
+                          ? 'border-2 border-slate-300'
+                          : 'border border-amber-900/60'
+                      }`}
+                    />
+                    <span className={`absolute -bottom-1 -right-1 px-1 py-0.2 rounded-full font-mono font-black text-[8px] leading-none shadow ${
+                      (user.level ?? 1) >= 50
+                        ? 'bg-purple-600 text-white'
+                        : (user.level ?? 1) >= 25
+                        ? 'bg-cyan-400 text-black font-black'
+                        : (user.level ?? 1) >= 12
+                        ? 'bg-amber-400 text-black font-black'
+                        : (user.level ?? 1) >= 5
+                        ? 'bg-slate-300 text-slate-900 font-bold'
+                        : 'bg-stone-700 text-stone-300'
+                    }`}>
+                      {user.level || 1}
+                    </span>
+                  </div>
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">

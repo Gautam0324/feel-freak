@@ -112,516 +112,516 @@ const CREATOR_ACCOUNTS = [
   }
 ];
 
-// 2. 20 High-Conviction Polls across ALL Tribes with Multi-Options
+// 2. 20 Relatable, Quora-Style Polls across ALL Tribes with Multi-Options
 const POLLS = [
   // AI Freaks (comm_ai)
   {
-    title: 'Which AI breakthrough will disrupt human labor first by 2026?',
-    description: 'Looking at current model releases and autonomous agent architectures, where is the most imminent structural shift?',
+    title: 'Is AI making people lazier or smarter in everyday life?',
+    description: 'Everyone uses ChatGPT for homework, emails, and work now. Is it upgrading human brains or making us unable to think deeply for ourselves?',
     communityId: 'comm_ai',
     communityName: 'AI Freaks',
     communityIcon: '🤖',
     category: 'Technology',
     author: 'u_elena_ai',
     options: [
-      { id: 'opt_1', text: 'Autonomous Coding & Software Engineering Agents', votes: 42 },
-      { id: 'opt_2', text: 'AI Customer Support & Voice Concierge', votes: 38 },
-      { id: 'opt_3', text: 'Full Video Production & Hollywood CGI Workflows', votes: 29 },
-      { id: 'opt_4', text: 'Legal, Compliance & Financial Auditing', votes: 25 },
-      { id: 'opt_5', text: 'Robotics & Factory Physical Manipulation', votes: 14 }
+      { id: 'opt_1', text: 'Smarter — It gives everyone a super-smart assistant', votes: 84 },
+      { id: 'opt_2', text: 'Lazier — People stop researching & thinking deeply', votes: 102 },
+      { id: 'opt_3', text: 'Neutral — It is just a tool like calculators were', votes: 47 }
     ]
   },
   {
-    title: 'Will Closed-Source LLMs (OpenAI/Anthropic) retain the frontier moat over Open Weights by 2027?',
-    description: 'Open source models like Llama and DeepSeek are compressing the capability gap every quarter.',
+    title: 'Would you let an AI robot doctor perform surgery on you if it has a 99% success rate?',
+    description: 'Human doctors make mistakes when tired, but a machine feels zero human empathy. Would you trust it?',
     communityId: 'comm_ai',
     communityName: 'AI Freaks',
     communityIcon: '🤖',
     category: 'Technology',
     author: 'u_zack_hacker',
     options: [
-      { id: 'opt_1', text: 'Open Source completely overtakes closed APIs', votes: 54 },
-      { id: 'opt_2', text: 'Closed frontier retains a 6-9 month compute/reasoning lead', votes: 61 },
-      { id: 'opt_3', text: 'Commoditized parity — raw intelligence becomes free', votes: 33 }
+      { id: 'opt_1', text: 'YES — Based purely on cold mathematical accuracy', votes: 76 },
+      { id: 'opt_2', text: 'NO — I always need a human doctor holding the scalpel', votes: 91 },
+      { id: 'opt_3', text: 'Only if human surgeons supervise the robot live', votes: 62 }
     ]
   },
   {
-    title: 'What is the biggest true bottleneck to Artificial General Intelligence (AGI)?',
-    description: 'Beyond synthetic benchmarks, what is the hard ceiling today?',
+    title: 'What is the scariest part of AI becoming smarter than humans?',
+    description: 'When machine intelligence surpasses human capability, what worries you the most?',
     communityId: 'comm_ai',
     communityName: 'AI Freaks',
     communityIcon: '🤖',
     category: 'Technology',
     author: 'u_elena_ai',
     options: [
-      { id: 'opt_1', text: 'Electrical grid & Data center energy capacity', votes: 39 },
-      { id: 'opt_2', text: 'High-quality human text & reasoning data exhaustion', votes: 48 },
-      { id: 'opt_3', text: 'Memory bandwidth & chip manufacturing physics', votes: 22 },
-      { id: 'opt_4', text: 'Algorithmic architecture (Transformers are not enough)', votes: 51 }
+      { id: 'opt_1', text: 'Mass job losses and people losing their purpose', votes: 115 },
+      { id: 'opt_2', text: 'Unstoppable deepfakes, fake news & lost reality', votes: 82 },
+      { id: 'opt_3', text: 'Autonomous military weapons and rogue systems', votes: 64 },
+      { id: 'opt_4', text: 'Nothing — Humans will adapt and thrive as always', votes: 38 }
     ]
   },
   {
-    title: 'Should AI-generated scientific discoveries be granted traditional intellectual patents?',
-    description: 'Autonomous agents are increasingly discovering new protein folds and materials.',
+    title: 'Should students be allowed to use AI to write school & college essays?',
+    description: 'Is using AI the modern equivalent of using Google and spellcheck, or is it pure cheating?',
     communityId: 'comm_ai',
     communityName: 'AI Freaks',
     communityIcon: '🤖',
     category: 'Technology',
     author: 'u_zack_hacker',
     options: [
-      { id: 'opt_1', text: 'YES — To the lab/engineer operating the model', votes: 29 },
-      { id: 'opt_2', text: 'NO — All machine-generated science must enter Public Domain', votes: 77 },
-      { id: 'opt_3', text: 'Hybrid shorter patent terms (3-5 years maximum)', votes: 44 }
+      { id: 'opt_1', text: 'YES — Teach them how to prompt and edit with AI', votes: 88 },
+      { id: 'opt_2', text: 'NO — It destroys critical thinking and writing skills', votes: 124 },
+      { id: 'opt_3', text: 'Only for research and brainstorming, not final text', votes: 79 }
     ]
   },
 
   // Startup Freaks (comm_startup)
   {
-    title: 'What is the optimal path for a first-time software founder in 2026?',
-    description: 'Evaluating venture dilution vs self-funded autonomy in the age of AI-leverage.',
+    title: 'Is going to college still worth the massive tuition debt in 2026?',
+    description: 'With YouTube, online courses, and AI, do young people still need a 4-year degree to succeed?',
     communityId: 'comm_startup',
     communityName: 'Startup Freaks',
     communityIcon: '🚀',
     category: 'Business',
     author: 'u_marcus_vc',
     options: [
-      { id: 'opt_1', text: 'Bootstrap to $10k MRR with 0 headcount', votes: 68 },
-      { id: 'opt_2', text: 'Raise $1M-$2M Seed to aggressively capture market share', votes: 34 },
-      { id: 'opt_3', text: 'Join top accelerator (Y Combinator / Techstars) first', votes: 27 },
-      { id: 'opt_4', text: 'Build multiple micro-products till one catches PMF', votes: 53 }
+      { id: 'opt_1', text: 'YES — The campus network & degree credibility matter', votes: 58 },
+      { id: 'opt_2', text: 'NO — Learn high-income skills online & build directly', votes: 132 },
+      { id: 'opt_3', text: 'Only worth it for Doctors, Lawyers & Core Engineers', votes: 94 }
     ]
   },
   {
-    title: 'What is the #1 killer of promising early-stage tech startups?',
-    description: 'Post-mortem analysis on 500+ dead startups.',
+    title: 'What is the biggest mistake first-time entrepreneurs make?',
+    description: 'Why do so many first-time founders fail within their first year of business?',
     communityId: 'comm_startup',
     communityName: 'Startup Freaks',
     communityIcon: '🚀',
     category: 'Business',
     author: 'u_tanya_founder',
     options: [
-      { id: 'opt_1', text: 'Building something nobody actually wants (Fake PMF)', votes: 89 },
-      { id: 'opt_2', text: 'Co-founder fallout & misaligned equity splits', votes: 46 },
-      { id: 'opt_3', text: 'Running out of runway before distribution works', votes: 57 },
-      { id: 'opt_4', text: 'Premature scaling and bloated hiring', votes: 38 }
+      { id: 'opt_1', text: 'Building a product nobody actually wants to buy', votes: 128 },
+      { id: 'opt_2', text: 'Picking the wrong co-founder and fighting over money', votes: 67 },
+      { id: 'opt_3', text: 'Spending too much on logos/office instead of selling', votes: 83 },
+      { id: 'opt_4', text: 'Giving up too early after the first few rejections', votes: 49 }
     ]
   },
   {
-    title: 'Is Remote Work permanently superior to mandatory In-Office for early startups?',
-    description: 'Balancing global talent arbitrage against spontaneous whiteboard speed.',
+    title: 'Would you rather earn $100k working from home or $150k commuting to an office?',
+    description: 'Weighing 2 hours of daily traffic and office politics against more cash in your paycheck.',
     communityId: 'comm_startup',
     communityName: 'Startup Freaks',
     communityIcon: '🚀',
     category: 'Business',
     author: 'u_tanya_founder',
     options: [
-      { id: 'opt_1', text: '100% Async Remote (Global talent advantage)', votes: 62 },
-      { id: 'opt_2', text: 'Co-located in one room until Series A', votes: 71 },
-      { id: 'opt_3', text: 'Hybrid 3 days in-person / 2 remote', votes: 28 }
+      { id: 'opt_1', text: '$100k Remote — Freedom & zero traffic is priceless', votes: 145 },
+      { id: 'opt_2', text: '$150k Office — The extra $50,000 cash is worth the drive', votes: 72 },
+      { id: 'opt_3', text: 'Hybrid 2 days in office for $130k would be ideal', votes: 61 }
     ]
   },
 
   // Money Freaks (comm_money)
   {
-    title: 'Where will the best risk-adjusted store of value be for the next decade?',
-    description: 'Considering sovereign debt expansion, currency debasement, and technological deflation.',
+    title: 'If you received $1,000,000 in cash today, what is the FIRST thing you do?',
+    description: 'You just received a tax-free million dollars in your bank account.',
     communityId: 'comm_money',
     communityName: 'Money Freaks',
     communityIcon: '💰',
     category: 'Finance',
     author: 'u_vikram_macro',
     options: [
-      { id: 'opt_1', text: 'Bitcoin / Hard Decentralized Digital Scarcity', votes: 94 },
-      { id: 'opt_2', text: 'Physical Gold & Strategic Commodities', votes: 41 },
-      { id: 'opt_3', text: 'Prime Metro Real Estate & Land', votes: 53 },
-      { id: 'opt_4', text: 'Productive Tech Equities & Global Monopolies', votes: 76 }
+      { id: 'opt_1', text: 'Pay off all debt and mortgage immediately', votes: 130 },
+      { id: 'opt_2', text: 'Invest everything into stocks & real estate to live off dividends', votes: 112 },
+      { id: 'opt_3', text: 'Quit job, buy dream car & travel the world', votes: 41 },
+      { id: 'opt_4', text: 'Keep it 100% secret and tell absolutely nobody', votes: 97 }
     ]
   },
   {
-    title: 'Is owning your primary residential home a superior financial asset or a liability?',
-    description: 'Taxes, insurance, mortgage interest, and illiquidity vs renting and compounding equities.',
+    title: 'Is buying a home always smarter than renting in your 20s and 30s?',
+    description: 'Does homeownership guarantee wealth, or does flexibility and investing in the stock market beat real estate?',
     communityId: 'comm_money',
     communityName: 'Money Freaks',
     communityIcon: '💰',
     category: 'Finance',
     author: 'u_vikram_macro',
     options: [
-      { id: 'opt_1', text: 'Asset — Invaluable psychological security & leverage', votes: 63 },
-      { id: 'opt_2', text: 'Financial drag — Rent & invest the surplus in equities/crypto', votes: 82 },
-      { id: 'opt_3', text: 'Only an asset if bought in full without a 30-year mortgage', votes: 35 }
+      { id: 'opt_1', text: 'Buying is always better — Renting is throwing cash away', votes: 88 },
+      { id: 'opt_2', text: 'Renting is smarter — Avoid repair costs, interest & stay mobile', votes: 104 },
+      { id: 'opt_3', text: 'Only buy if you plan to stay in the same city for 7+ years', votes: 73 }
     ]
   },
   {
-    title: 'What percentage of personal net worth should be held in liquid cash/emergency fund?',
-    description: 'Balancing inflation drag against volatility dry powder.',
+    title: 'What is the most dangerous financial trap that keeps middle-class people broke?',
+    description: 'What lifestyle habit quietly drains bank accounts faster than anything else?',
     communityId: 'comm_money',
     communityName: 'Money Freaks',
     communityIcon: '💰',
     category: 'Finance',
     author: 'u_vikram_macro',
     options: [
-      { id: 'opt_1', text: '3 to 6 months of living expenses (Standard)', votes: 73 },
-      { id: 'opt_2', text: 'Less than 5% (Always 95%+ invested in productive assets)', votes: 49 },
-      { id: 'opt_3', text: '12+ months (Max defensive sleep-at-night buffer)', votes: 37 }
+      { id: 'opt_1', text: 'Buying expensive cars on 7-year finance loans', votes: 122 },
+      { id: 'opt_2', text: 'Lifestyle inflation (spending more every time you get a raise)', votes: 95 },
+      { id: 'opt_3', text: 'Credit card interest & high-interest consumer debt', votes: 87 },
+      { id: 'opt_4', text: 'Eating out & food delivery every single day', votes: 54 }
     ]
   },
 
   // Gaming Freaks (comm_gaming)
   {
-    title: 'Which gaming trend is currently causing the most damage to the industry?',
-    description: 'Looking at player retention, studio closures, and game quality.',
+    title: 'What is the single greatest video game of all time?',
+    description: 'If you could only play one game for the rest of your life, which masterpiece gets your vote?',
     communityId: 'comm_gaming',
     communityName: 'Gaming Freaks',
     communityIcon: '🎮',
     category: 'Entertainment',
     author: 'u_kai_gamer',
     options: [
-      { id: 'opt_1', text: 'Unfinished live-service games with predatory battle passes', votes: 112 },
-      { id: 'opt_2', text: '$70+ baseline price tags with day-one microtransactions', votes: 64 },
-      { id: 'opt_3', text: 'Bloated $300M budgets causing risk-averse safe sequels', votes: 83 },
-      { id: 'opt_4', text: 'Lack of game preservation & always-online DRM requirements', votes: 45 }
+      { id: 'opt_1', text: 'Red Dead Redemption 2 / GTA V', votes: 142 },
+      { id: 'opt_2', text: 'The Witcher 3: Wild Hunt', votes: 88 },
+      { id: 'opt_3', text: 'Elden Ring / Dark Souls', votes: 96 },
+      { id: 'opt_4', text: 'Minecraft / Skyrim', votes: 105 }
     ]
   },
   {
-    title: 'What represents the golden era of storytelling in gaming?',
-    description: 'Single-player narrative depth, player agency, and emotional resonance.',
+    title: 'Are expensive in-game skins and battle passes ruining modern games?',
+    description: 'Remember when you unlocked secret skins by beating bosses instead of paying $20?',
     communityId: 'comm_gaming',
     communityName: 'Gaming Freaks',
     communityIcon: '🎮',
     category: 'Entertainment',
     author: 'u_kai_gamer',
     options: [
-      { id: 'opt_1', text: 'PS3 / Xbox 360 Era (BioShock, Mass Effect, Red Dead 1)', votes: 76 },
-      { id: 'opt_2', text: 'Modern Masterpieces (Witcher 3, RDR2, Elden Ring, Baldur Gate 3)', votes: 98 },
-      { id: 'opt_3', text: 'Late 90s / Early 2000s (Half-Life 2, Chrono Trigger, Deus Ex)', votes: 44 }
+      { id: 'opt_1', text: 'YES — Games feel like digital shopping malls now', votes: 156 },
+      { id: 'opt_2', text: 'NO — Cosmetic skins keep multiplayer servers free to play', votes: 62 },
+      { id: 'opt_3', text: 'Only pay-to-win items are bad; cosmetic suits are fine', votes: 79 }
     ]
   },
   {
-    title: 'Will Cloud Gaming (GeForce Now, Xbox Cloud) make hardware consoles obsolete by 2030?',
-    description: 'Latency vs zero-hardware barriers.',
+    title: 'Will cloud gaming (streaming on phones/TVs) completely kill gaming consoles by 2030?',
+    description: 'Playing top games on any screen without needing a $500 PS5 or Xbox.',
     communityId: 'comm_gaming',
     communityName: 'Gaming Freaks',
     communityIcon: '🎮',
     category: 'Entertainment',
     author: 'u_zack_hacker',
     options: [
-      { id: 'opt_1', text: 'YES — High-speed fiber eliminates latency hurdles', votes: 31 },
-      { id: 'opt_2', text: 'NO — Hardcore players will always demand local physical hardware', votes: 104 },
-      { id: 'opt_3', text: 'Only for casual mobile and couch play', votes: 47 }
+      { id: 'opt_1', text: 'YES — Physical hardware will become obsolete like DVD players', votes: 48 },
+      { id: 'opt_2', text: 'NO — Real gamers will always want zero lag and local hardware', votes: 138 },
+      { id: 'opt_3', text: 'Only for casual gamers on road trips', votes: 65 }
     ]
   },
 
   // Travel Freaks (comm_travel)
   {
-    title: 'What is the world’s top digital nomad hub in 2026 for value & lifestyle?',
-    description: 'Factoring internet reliability, cost of living, community vibe, and safety.',
+    title: 'If you could move to any country tomorrow with all expenses paid, where are you going?',
+    description: 'Pick your dream destination for food, lifestyle, safety, and culture.',
     communityId: 'comm_travel',
     communityName: 'Travel Freaks',
     communityIcon: '✈️',
     category: 'Lifestyle',
     author: 'u_sophia_nomad',
     options: [
-      { id: 'opt_1', text: 'Bangkok / Chiang Mai (Thailand)', votes: 68 },
-      { id: 'opt_2', text: 'Lisbon / Madeira (Portugal)', votes: 42 },
-      { id: 'opt_3', text: 'Medellin / Mexico City (Latin America)', votes: 53 },
-      { id: 'opt_4', text: 'Bali / Canggu (Indonesia)', votes: 37 },
-      { id: 'opt_5', text: 'Tokyo / Fukuoka (Japan nomad visa)', votes: 61 }
+      { id: 'opt_1', text: 'Japan (Clean, ultra-safe, delicious food & futuristic cities)', votes: 148 },
+      { id: 'opt_2', text: 'Italy / Spain (Mediterranean food, wine & relaxed slow pace)', votes: 119 },
+      { id: 'opt_3', text: 'Switzerland / Norway (Breathtaking mountains & great quality of life)', votes: 94 },
+      { id: 'opt_4', text: 'Thailand / Bali (Tropical paradise, warm beaches & low cost of living)', votes: 76 }
     ]
   },
   {
-    title: 'Is Geo-Arbitrage (earning in USD/EUR and living in emerging markets) ethically sound?',
-    description: 'Debating housing inflation for locals vs bringing direct foreign capital into local businesses.',
+    title: 'What is the biggest travel red flag that ruins a vacation?',
+    description: 'What is the one thing that turns an amazing holiday into a total nightmare?',
     communityId: 'comm_travel',
     communityName: 'Travel Freaks',
     communityIcon: '✈️',
     category: 'Lifestyle',
     author: 'u_sophia_nomad',
     options: [
-      { id: 'opt_1', text: 'Completely Ethical — Free movement of legal capital', votes: 71 },
-      { id: 'opt_2', text: 'Ethically problematic — Displaces locals from housing', votes: 58 },
-      { id: 'opt_3', text: 'Ethical ONLY IF paying local income taxes and contributing', votes: 64 }
+      { id: 'opt_1', text: 'Aggressive street scammers & feeling unsafe at night', votes: 135 },
+      { id: 'opt_2', text: 'Overcrowded tourist traps where you queue 2 hours for photos', votes: 98 },
+      { id: 'opt_3', text: 'Overpriced, terrible food right next to tourist landmarks', votes: 64 },
+      { id: 'opt_4', text: 'Flight cancellations and lost luggage', votes: 52 }
     ]
   },
   {
-    title: 'What is the biggest travel red flag when visiting a new country?',
-    description: 'Spotting manufactured experiences vs genuine exploration.',
+    title: 'What is the most overrated tourist destination in the world?',
+    description: 'Places that look incredible on Instagram but disappoint heavily in person.',
     communityId: 'comm_travel',
     communityName: 'Travel Freaks',
     communityIcon: '✈️',
     category: 'Lifestyle',
     author: 'u_sophia_nomad',
     options: [
-      { id: 'opt_1', text: 'Overly curated Instagram hotspot queues', votes: 88 },
-      { id: 'opt_2', text: 'Aggressive street hawkers targeting tourists outside hotels', votes: 64 },
-      { id: 'opt_3', text: 'Lack of authentic local street food near city centers', votes: 41 }
+      { id: 'opt_1', text: 'Paris (Overcrowded, expensive & dirty)', votes: 118 },
+      { id: 'opt_2', text: 'Dubai (Artificial, car-centric & scorching heat)', votes: 94 },
+      { id: 'opt_3', text: 'Bali / Canggu (Unbearable scooter traffic & influencer cafes)', votes: 83 },
+      { id: 'opt_4', text: 'Times Square, New York (Loud, scammy & dirty)', votes: 77 }
     ]
   },
 
   // Relationship Freaks (comm_relationship)
   {
-    title: 'Should couples share phone passwords and location tracking by default?',
-    description: 'Total transparency vs individual privacy and autonomy in modern relationships.',
+    title: 'Should romantic partners know each other’s phone passwords?',
+    description: 'Is having open access a sign of pure trust, or is everyone entitled to personal privacy?',
     communityId: 'comm_relationship',
     communityName: 'Relationship Freaks',
     communityIcon: '❤️',
     category: 'Life',
     author: 'u_maya_heart',
     options: [
-      { id: 'opt_1', text: 'YES — Nothing to hide means no reason for secrecy', votes: 55 },
-      { id: 'opt_2', text: 'NO — Healthy trust requires honoring personal boundaries', votes: 110 },
-      { id: 'opt_3', text: 'Location for safety YES, phone messages NO', votes: 62 }
+      { id: 'opt_1', text: 'YES — If you have nothing to hide, it shouldn’t be a secret', votes: 82 },
+      { id: 'opt_2', text: 'NO — Healthy relationships require basic personal privacy', votes: 142 },
+      { id: 'opt_3', text: 'Only for emergencies or picking music in the car', votes: 76 }
     ]
   },
   {
-    title: 'Are Prenuptial Agreements mandatory for healthy high-conviction marriages?',
-    description: 'Pragmatic legal planning vs romance and unconditional trust.',
+    title: 'Who should pay the bill on the first date in 2026?',
+    description: 'Traditional dating etiquette versus modern 50/50 equality.',
     communityId: 'comm_relationship',
     communityName: 'Relationship Freaks',
     communityIcon: '❤️',
     category: 'Life',
     author: 'u_maya_heart',
     options: [
-      { id: 'opt_1', text: 'YES — Protects both partners and removes financial resentment', votes: 96 },
-      { id: 'opt_2', text: 'NO — Entering marriage expecting failure is fatal', votes: 41 },
-      { id: 'opt_3', text: 'Only necessary if there is severe net worth disparity', votes: 59 }
+      { id: 'opt_1', text: 'Whoever asked the other person out on the date', votes: 110 },
+      { id: 'opt_2', text: 'Always split 50/50 to avoid awkward expectations', votes: 92 },
+      { id: 'opt_3', text: 'The man should always pay on the first date', votes: 68 },
+      { id: 'opt_4', text: 'One gets dinner, the other gets drinks or dessert', votes: 55 }
     ]
   },
   {
-    title: 'Is having close opposite-gender best friends acceptable in serious long-term relationships?',
-    description: 'Navigating emotional intimacy, boundaries, and jealousy.',
+    title: 'Can men and women ever be truly platonic best friends with zero hidden feelings?',
+    description: 'Is deep opposite-gender friendship natural, or does one person almost always catch feelings?',
     communityId: 'comm_relationship',
     communityName: 'Relationship Freaks',
     communityIcon: '❤️',
     category: 'Life',
     author: 'u_maya_heart',
     options: [
-      { id: 'opt_1', text: '100% acceptable with mature communication', votes: 83 },
-      { id: 'opt_2', text: 'Unacceptable once boundaries are crossed or secret chats occur', votes: 67 },
-      { id: 'opt_3', text: 'Only if the friendship predates the romantic relationship', votes: 49 }
+      { id: 'opt_1', text: 'YES — Mature adults can have deep friendships without dating', votes: 125 },
+      { id: 'opt_2', text: 'NO — One person secretly has a crush or hopes for more', votes: 118 },
+      { id: 'opt_3', text: 'Only if they have known each other since childhood', votes: 47 }
     ]
   },
   {
-    title: 'What is the most common reason modern relationships collapse after 3+ years?',
-    description: 'Looking beyond surface arguments into root psychological causes.',
+    title: 'What is the #1 reason long-term relationships fall apart after 3+ years?',
+    description: 'What causes the spark and commitment to fade over time?',
     communityId: 'comm_relationship',
     communityName: 'Relationship Freaks',
     communityIcon: '❤️',
     category: 'Life',
     author: 'u_maya_heart',
     options: [
-      { id: 'opt_1', text: 'Silent resentment and lack of conflict resolution', votes: 105 },
-      { id: 'opt_2', text: 'Financial disagreements and divergent lifestyle goals', votes: 53 },
-      { id: 'opt_3', text: 'Emotional drift and loss of intentional romantic effort', votes: 78 },
-      { id: 'opt_4', text: 'Infidelity or emotional betrayal', votes: 42 }
+      { id: 'opt_1', text: 'Lack of honest communication and holding silent grudges', votes: 134 },
+      { id: 'opt_2', text: 'Financial stress and fighting over money/spending', votes: 78 },
+      { id: 'opt_3', text: 'Stopping intentional dating & treating each other like roommates', votes: 96 },
+      { id: 'opt_4', text: 'Infidelity or emotional betrayal on social media', votes: 53 }
     ]
   }
 ];
 
-// 3. 10 High-Conviction Debates
+// 3. 10 Relatable, Quora-Style High-Conviction Debates
 const DEBATES = [
   {
-    title: 'Is Artificial Intelligence an existential risk or humanity’s greatest lever of abundance?',
-    description: 'The debate between AI safety alignment purists and effective accelerationists (e/acc). Will rogue autonomous intelligence pose an unrecoverable risk, or will energy & compute abundance cure disease and scarcity?',
-    sideA: 'Existential Threat (P(doom) > 20%)',
-    sideB: 'Abundance Lever (e/acc Acceleration)',
+    title: 'Will Artificial Intelligence take away more jobs than it creates in the next 5 years?',
+    description: 'Every major tech revolution created new careers, but AI is automating writing, art, and coding faster than humans can retrain.',
+    sideA: 'Yes — Mass Job Loss & Layoffs',
+    sideB: 'No — New & Better Careers Will Emerge',
     communityId: 'comm_ai',
     category: 'Technology',
     author: 'u_elena_ai',
-    votesA: 64,
+    votesA: 94,
     votesB: 88,
     endsAt: new Date(Date.now() + 86400000 * 7).toISOString()
   },
   {
-    title: 'Should traditional universities be replaced by proof-of-work digital portfolios for software engineering?',
-    description: 'Four-year computer science degrees cost over $100k and teach legacy curriculums. With open source code, shipped products, and AI tooling, does a college degree still hold signal?',
-    sideA: 'Portfolios & Shipped Code > Degrees',
-    sideB: 'Foundational CS Degree Is Essential',
+    title: 'Is Remote Work permanently better than working in a physical office?',
+    description: 'Zero commute and freedom to live anywhere versus in-person mentorship, speed, and real human connection.',
+    sideA: 'Remote Work Forever (Freedom & Deep Focus)',
+    sideB: 'In-Office Is Essential (Teamwork & Speed)',
     communityId: 'comm_startup',
     category: 'Business',
     author: 'u_marcus_vc',
-    votesA: 114,
-    votesB: 42,
+    votesA: 134,
+    votesB: 62,
     endsAt: new Date(Date.now() + 86400000 * 5).toISOString()
   },
   {
-    title: 'Will Central Bank Digital Currencies (CBDCs) destroy financial freedom or streamline global commerce?',
-    description: 'CBDCs allow programmatic money with expiry dates and surveillance. Proponents argue they eradicate fraud and enable instant zero-fee remittances.',
-    sideA: 'Surveillance & Totalitarian Risk',
-    sideB: 'Modernized Efficient Monetary System',
+    title: 'Can money truly buy long-term happiness and peace of mind?',
+    description: 'They say money solves 95% of everyday problems, but does wealth fix loneliness, purpose, and genuine love?',
+    sideA: 'Yes — Financial Freedom Removes 90% of Stress',
+    sideB: 'No — True Joy Comes From Health & Relationships',
     communityId: 'comm_money',
     category: 'Finance',
     author: 'u_vikram_macro',
-    votesA: 130,
-    votesB: 22,
+    votesA: 112,
+    votesB: 78,
     endsAt: new Date(Date.now() + 86400000 * 6).toISOString()
   },
   {
-    title: 'Is Unreal Engine 5 hyper-realism ruining artistic style and performance in modern games?',
-    description: 'Photorealism with Nanite and Lumen often leads to 60GB day-one patches and stuttering frame rates, while stylized games like Hades and Elden Ring age gracefully.',
-    sideA: 'Stylized Art & Physics > Photorealism',
-    sideB: 'Photorealism Is Next-Gen Evolution',
+    title: 'Are Single-Player story games better than competitive Multiplayer games?',
+    description: 'Masterpieces like God of War and Red Dead Redemption 2 vs adrenaline rushes playing with friends in Valorant or Warzone.',
+    sideA: 'Single-Player Narrative Masterpieces',
+    sideB: 'Competitive Multiplayer Thrills',
     communityId: 'comm_gaming',
     category: 'Entertainment',
     author: 'u_kai_gamer',
-    votesA: 87,
-    votesB: 53,
+    votesA: 124,
+    votesB: 79,
     endsAt: new Date(Date.now() + 86400000 * 4).toISOString()
   },
   {
-    title: 'Is Digital Nomadism a sustainable long-term life philosophy or an extended escapism phase?',
-    description: 'Living out of a suitcase across airports creates thrilling freedom, but often leads to shallow local relationships and fragmented community roots over 5+ years.',
-    sideA: 'Sustainable High-Sovereignty Lifestyle',
-    sideB: 'Temporary Escapism Without Deep Roots',
+    title: 'Is Solo Travel the ultimate confidence builder or is travel 10x better shared with someone you love?',
+    description: 'Exploring foreign continents alone teaches radical independence, but experiencing wonders with a partner creates lifelong bonds.',
+    sideA: 'Solo Travel Is The Greatest Teacher',
+    sideB: 'Travel Is Best Shared With Others',
     communityId: 'comm_travel',
     category: 'Lifestyle',
     author: 'u_sophia_nomad',
-    votesA: 59,
-    votesB: 78,
-    endsAt: new Date(Date.now() + 86400000 * 8).toISOString()
-  },
-  {
-    title: 'Is 50/50 financial splitting in modern relationships fair or does it ignore systemic nuances?',
-    description: 'Should both partners contribute strictly half of all rent and bills, or should finances be proportioned according to percentage of earned income?',
-    sideA: 'Proportional to Income (Fairness)',
-    sideB: 'Exact 50/50 Split (Equality)',
-    communityId: 'comm_relationship',
-    category: 'Life',
-    author: 'u_maya_heart',
-    votesA: 95,
-    votesB: 48,
+    votesA: 98,
+    votesB: 106,
     endsAt: new Date(Date.now() + 86400000 * 5).toISOString()
   },
   {
-    title: 'Should AI training on publicly accessible internet data be classified as Fair Use or Copyright Infringement?',
-    description: 'Tech giants argue reading public text mimics human learning. Creators argue mass scraping without consent or revenue share destroys the creative incentive.',
-    sideA: 'Fair Use (Like Human Reading)',
-    sideB: 'Mass Copyright Infringement',
-    communityId: 'comm_ai',
-    category: 'Technology',
-    author: 'u_zack_hacker',
-    votesA: 72,
-    votesB: 85,
-    endsAt: new Date(Date.now() + 86400000 * 6).toISOString()
-  },
-  {
-    title: 'Is Venture Capital toxic for 95% of software businesses that could be durable bootstrap companies?',
-    description: 'VC incentives require billion-dollar outcomes, forcing sustainable $5M ARR companies into reckless blitzscaling and bankruptcy.',
-    sideA: 'VC Is Toxic for Most Businesses',
-    sideB: 'VC Is Essential for Dominant Scale',
-    communityId: 'comm_startup',
-    category: 'Business',
-    author: 'u_tanya_founder',
-    votesA: 108,
-    votesB: 35,
+    title: 'Should couples share 100% of their money in a joint account or keep separate finances?',
+    description: 'Combining everything into one team pot versus keeping financial independence and zero judgment on personal spending.',
+    sideA: 'One Joint Account (We Are One Team)',
+    sideB: 'Separate Accounts + Shared Expense Pool',
+    communityId: 'comm_relationship',
+    category: 'Life',
+    author: 'u_maya_heart',
+    votesA: 67,
+    votesB: 121,
     endsAt: new Date(Date.now() + 86400000 * 7).toISOString()
   },
   {
-    title: 'Is physical cash elimination inevitable and will cashlessness harm vulnerable populations?',
-    description: 'Sweden and China are nearly cashless. Without physical paper bills, privacy is gone and power outages leave populations paralyzed.',
-    sideA: 'Cash Must Be Preserved as a Human Right',
-    sideB: 'Digital Currency Is Safer & Inevitable',
+    title: 'Is hustle culture and working 70-hour weeks worth it in your 20s to get rich early?',
+    description: 'Sacrificing parties, health, and social life to build wealth early versus enjoying youth and balance.',
+    sideA: 'Hustle Hard Early & Retire at 35',
+    sideB: 'Live A Balanced Life (Youth Doesn’t Return)',
+    communityId: 'comm_startup',
+    category: 'Business',
+    author: 'u_tanya_founder',
+    votesA: 82,
+    votesB: 114,
+    endsAt: new Date(Date.now() + 86400000 * 6).toISOString()
+  },
+  {
+    title: 'Is physical cash dying, and is a cashless society dangerous for privacy?',
+    description: 'Apple Pay and credit cards are super convenient, but digital payments leave a permanent tracking paper trail on everything you buy.',
+    sideA: 'Keep Cash Alive (Privacy & Freedom)',
+    sideB: 'Go 100% Cashless (Convenient & Fast)',
     communityId: 'comm_money',
     category: 'Finance',
     author: 'u_vikram_macro',
-    votesA: 122,
-    votesB: 31,
-    endsAt: new Date(Date.now() + 86400000 * 5).toISOString()
+    votesA: 108,
+    votesB: 54,
+    endsAt: new Date(Date.now() + 86400000 * 4).toISOString()
   },
   {
-    title: 'Can true unconditional love exist without strict boundaries and accountability?',
-    description: 'Does unconditional acceptance lead to enabling toxic traits, or is judgment the antithesis of deep love?',
-    sideA: 'Love Requires Boundaries & Standards',
-    sideB: 'True Love Is Unconditional Acceptance',
+    title: 'Do graphics in modern video games even matter if the gameplay is boring?',
+    description: 'Games like Minecraft and Undertale proved gameplay beats hyper-realistic graphics every single time.',
+    sideA: 'Gameplay & Story Always Beats Graphics',
+    sideB: 'Next-Gen Visuals & Realism Are Crucial',
+    communityId: 'comm_gaming',
+    category: 'Entertainment',
+    author: 'u_kai_gamer',
+    votesA: 148,
+    votesB: 33,
+    endsAt: new Date(Date.now() + 86400000 * 8).toISOString()
+  },
+  {
+    title: 'Is complete open-book honesty (sharing everything, zero secrets) healthy in marriage?',
+    description: 'Total radical transparency versus keeping healthy personal boundaries and thoughts to yourself.',
+    sideA: 'Zero Secrets (Total Transparency)',
+    sideB: 'Healthy Personal Privacy & Boundaries',
     communityId: 'comm_relationship',
     category: 'Life',
     author: 'u_maya_heart',
-    votesA: 115,
-    votesB: 29,
-    endsAt: new Date(Date.now() + 86400000 * 6).toISOString()
+    votesA: 91,
+    votesB: 85,
+    endsAt: new Date(Date.now() + 86400000 * 5).toISOString()
   }
 ];
 
-// 4. 10 Raw Hot Takes
+// 4. 10 Relatable Hot Takes
 const HOT_TAKES = [
   {
     author: 'u_zack_hacker',
     topic: 'Technology',
-    content: 'If you write code with 5 layers of cloud microservices for an app with under 1,000 daily active users, you are not an architect. You are just addicted to complexity.',
-    agree: 94,
+    content: 'Most people don’t actually hate AI. They just hate that it exposed how average their everyday work output was.',
+    agree: 142,
+    maybe: 18,
+    disagree: 15
+  },
+  {
+    author: 'u_marcus_vc',
+    topic: 'Business',
+    content: 'Bragging about working 80 hours a week is not a badge of honor. It usually just means you don’t know how to manage your time.',
+    agree: 165,
+    maybe: 12,
+    disagree: 9
+  },
+  {
+    author: 'u_vikram_macro',
+    topic: 'Finance',
+    content: 'Buying a brand new $60k car on finance when you make $50k a year is the #1 reason the middle class stays broke forever.',
+    agree: 184,
+    maybe: 10,
+    disagree: 7
+  },
+  {
+    author: 'u_kai_gamer',
+    topic: 'Entertainment',
+    content: 'Graphics in video games reached diminishing returns years ago. Great art style and smooth gameplay will always beat hyper-realism.',
+    agree: 156,
+    maybe: 14,
+    disagree: 11
+  },
+  {
+    author: 'u_sophia_nomad',
+    topic: 'Lifestyle',
+    content: 'Bali, Tulum, and Paris are no longer authentic travel destinations. They are giant Instagram film sets for tourists taking the exact same photo.',
+    agree: 149,
+    maybe: 21,
+    disagree: 12
+  },
+  {
+    author: 'u_maya_heart',
+    topic: 'Life',
+    content: 'If someone only wants to talk or hang out with you late at night in private, they don’t like you. They are just using you for attention.',
+    agree: 198,
+    maybe: 8,
+    disagree: 5
+  },
+  {
+    author: 'u_elena_ai',
+    topic: 'Technology',
+    content: 'Social media algorithms did more damage to human attention spans and mental health in 10 years than video games did in 40 years.',
+    agree: 187,
     maybe: 12,
     disagree: 8
   },
   {
-    author: 'u_marcus_vc',
-    topic: 'Startups',
-    content: '90% of pitch decks claiming AI moat are just a thin wrapper over OpenAI APIs with zero proprietary data and zero customer lock-in.',
-    agree: 120,
+    author: 'u_tanya_founder',
+    topic: 'Business',
+    content: 'You don’t need an MBA or an investor to start making money. You just need a skill that saves a business owner 10 hours a week.',
+    agree: 172,
     maybe: 15,
     disagree: 6
   },
   {
     author: 'u_vikram_macro',
     topic: 'Finance',
-    content: 'Keeping more than 6 months of cash in a traditional bank yielding 0.5% while real inflation is 6% is not being financially responsible — it is guaranteed financial decay.',
-    agree: 110,
-    maybe: 18,
-    disagree: 14
-  },
-  {
-    author: 'u_kai_gamer',
-    topic: 'Entertainment',
-    content: 'Graphics reached diminishing returns in 2018. Games are not getting better, they are just getting bigger, buggier, and more expensive.',
-    agree: 145,
-    maybe: 21,
-    disagree: 16
-  },
-  {
-    author: 'u_sophia_nomad',
-    topic: 'Lifestyle',
-    content: 'Bali and Tulum are no longer cultural travel destinations. They are overpriced outdoor coworking spaces for people escaping their hometown problems.',
-    agree: 98,
-    maybe: 25,
-    disagree: 22
+    content: 'Financial peace of mind isn’t having $10 million. It’s having zero consumer debt and sleeping at night without checking the stock market.',
+    agree: 191,
+    maybe: 9,
+    disagree: 4
   },
   {
     author: 'u_maya_heart',
     topic: 'Life',
-    content: 'If someone only wants to date you in private and hesitates to introduce you to their friends or family after 6 months, you are a placeholder, not a partner.',
-    agree: 135,
+    content: 'Closure is a myth you tell yourself when you can’t accept that someone simply chose not to be in your life anymore.',
+    agree: 205,
     maybe: 14,
-    disagree: 9
-  },
-  {
-    author: 'u_elena_ai',
-    topic: 'Technology',
-    content: 'Prompt Engineering was never a real job. Software architecture, evaluation harnesses, and domain-specific data pipelines are the only durable AI skills.',
-    agree: 152,
-    maybe: 11,
-    disagree: 7
-  },
-  {
-    author: 'u_tanya_founder',
-    topic: 'Startups',
-    content: 'Bragging about raising a $5M seed round is like celebrating taking out a massive high-interest loan. Revenue from paying customers is the only real status symbol.',
-    agree: 141,
-    maybe: 19,
-    disagree: 12
-  },
-  {
-    author: 'u_vikram_macro',
-    topic: 'Finance',
-    content: 'Buying brand-new luxury cars on finance to impress strangers at traffic lights is the single fastest way to guarantee you will work until age 70.',
-    agree: 168,
-    maybe: 8,
-    disagree: 5
-  },
-  {
-    author: 'u_maya_heart',
-    topic: 'Life',
-    content: 'Closure is a myth you tell yourself when you are not ready to accept reality. The disrespect or silence was the closure. Move on.',
-    agree: 157,
-    maybe: 16,
-    disagree: 11
+    disagree: 8
   }
 ];
 

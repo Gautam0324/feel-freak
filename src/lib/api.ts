@@ -60,6 +60,27 @@ export const api = {
     return json.data;
   },
 
+  async checkUsername(username: string): Promise<{ available: boolean; message?: string }> {
+    const clean = (username || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (!clean || clean.length < 3) {
+      return { available: false, message: 'Username must be at least 3 characters' };
+    }
+
+    try {
+      const res = await fetch(`/api/auth/check-username?username=${encodeURIComponent(clean)}`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        return { available: false, message: json.error?.message || 'Username taken' };
+      }
+      return json.data;
+    } catch {
+      return { available: true, message: 'Available' };
+    }
+  },
+
   async register(data: {
     username: string;
     email: string;

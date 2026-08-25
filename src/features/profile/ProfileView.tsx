@@ -21,6 +21,7 @@ import {
   Moon,
   Sparkles,
   Shield,
+  Zap,
 } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -141,32 +142,47 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="relative group">
-              <img
-                src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
-                alt={user.username}
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="%23f59e0b"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="black" font-size="32" fill="%23000000">${(user.username[0] || 'F').toUpperCase()}</text></svg>`;
-                }}
-                className="w-20 h-20 rounded-full object-cover border-2 border-amber-500 shadow-lg"
-                style={{ backgroundColor: 'var(--color-bg-primary)' }}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingAvatar}
-                title="Change Avatar"
-                className="absolute inset-0 bg-black/60 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer text-white backdrop-blur-[2px]"
-              >
-                {uploadingAvatar ? (
-                  <div className="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <Camera className="w-5 h-5 mb-0.5 text-amber-400" />
-                    <span className="text-[9px] font-bold uppercase font-mono tracking-wider">Change</span>
-                  </>
-                )}
-              </button>
+            {/* Visual Tiered Avatar Frame with Level Glow */}
+            <div className="relative group shrink-0">
+              <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full p-[3px] transition-all duration-300 ${
+                user.level >= 50
+                  ? 'bg-gradient-to-tr from-amber-400 via-rose-500 to-purple-600 shadow-xl shadow-purple-600/50 ring-2 ring-purple-400 animate-pulse'
+                  : user.level >= 25
+                  ? 'bg-gradient-to-tr from-cyan-400 via-blue-200 to-fuchsia-500 shadow-xl shadow-cyan-500/40 ring-2 ring-cyan-400 animate-pulse'
+                  : user.level >= 12
+                  ? 'bg-gradient-to-tr from-amber-500 via-yellow-200 to-amber-600 shadow-lg shadow-amber-500/40 ring-1 ring-amber-400'
+                  : user.level >= 5
+                  ? 'bg-gradient-to-tr from-slate-300 via-zinc-100 to-slate-400 shadow-md shadow-slate-400/30'
+                  : 'bg-gradient-to-tr from-amber-800 via-amber-700 to-stone-700 shadow-sm'
+              }`}>
+                <div className="w-full h-full rounded-full bg-[#0b0c16] overflow-hidden relative">
+                  <img
+                    src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+                    alt={user.username}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="%23f59e0b"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="black" font-size="32" fill="%23000000">${(user.username[0] || 'F').toUpperCase()}</text></svg>`;
+                    }}
+                    className="w-full h-full rounded-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadingAvatar}
+                    title="Change Avatar"
+                    className="absolute inset-0 bg-black/60 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer text-white backdrop-blur-[2px]"
+                  >
+                    {uploadingAvatar ? (
+                      <div className="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <>
+                        <Camera className="w-5 h-5 mb-0.5 text-amber-400" />
+                        <span className="text-[9px] font-bold uppercase font-mono tracking-wider">Change</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -183,7 +199,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onChange={handleAvatarChange}
                 className="hidden"
               />
-              <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-amber-500 text-black font-mono font-black text-[10px] shadow">
+              <span className={`absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full font-mono font-black text-[10px] shadow-lg border ${
+                user.level >= 50
+                  ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white border-purple-300'
+                  : user.level >= 25
+                  ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-black border-cyan-200 font-black'
+                  : user.level >= 12
+                  ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-black border-yellow-300 font-black'
+                  : user.level >= 5
+                  ? 'bg-slate-200 text-slate-900 border-slate-300 font-black'
+                  : 'bg-amber-800 text-amber-100 border-amber-900'
+              }`}>
                 LVL {user.level}
               </span>
             </div>
@@ -244,30 +270,54 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </p>
 
         {/* LEVEL PROGRESS BAR */}
-        <div
-          className="p-4 rounded-xl border space-y-2"
-          style={{
-            backgroundColor: 'var(--color-bg-primary)',
-            borderColor: 'var(--color-border)',
-          }}
-        >
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span style={{ color: 'var(--color-text-muted)' }}>Level {user.level} Progression</span>
-            <span className="text-amber-500 font-bold">{user.fp.toLocaleString()} / {((user.level) * 500).toLocaleString()} FP</span>
-          </div>
-          <div
-            className="w-full h-2 rounded-full overflow-hidden border"
-            style={{
-              backgroundColor: 'var(--color-surface-secondary)',
-              borderColor: 'var(--color-border-subtle)',
-            }}
-          >
+        {(() => {
+          const totalLifetimeFp = user.totalFpEarned || user.fp || 0;
+          let levelAccum = 0;
+          let costForNext = 100;
+          for (let l = 1; l < 100; l++) {
+            const cost = Math.floor(100 * Math.pow(l, 1.25));
+            if (totalLifetimeFp < levelAccum + cost) {
+              costForNext = cost;
+              break;
+            }
+            levelAccum += cost;
+          }
+          const currentLevelFp = Math.max(0, totalLifetimeFp - levelAccum);
+          const fpNeededForNext = Math.max(0, costForNext - currentLevelFp);
+          const progress = Math.min(100, Math.max(5, Math.round((currentLevelFp / costForNext) * 100)));
+
+          return (
             <div
-              className="h-full bg-amber-500 rounded-full transition-all duration-500"
-              style={{ width: `${levelProgress}%` }}
-            />
-          </div>
-        </div>
+              className="p-4 rounded-xl border space-y-2"
+              style={{
+                backgroundColor: 'var(--color-bg-primary)',
+                borderColor: 'var(--color-border)',
+              }}
+            >
+              <div className="flex items-center justify-between text-xs font-mono">
+                <div className="flex items-center gap-2">
+                  <span style={{ color: 'var(--color-text-muted)' }}>Level {user.level} Progression</span>
+                  <span className="text-[10px] text-neutral-400">
+                    ({fpNeededForNext.toLocaleString()} FP needed for LVL {user.level + 1})
+                  </span>
+                </div>
+                <span className="text-amber-500 font-bold">{currentLevelFp.toLocaleString()} / {costForNext.toLocaleString()} FP ({progress}%)</span>
+              </div>
+              <div
+                className="w-full h-2.5 rounded-full overflow-hidden border p-0.5"
+                style={{
+                  backgroundColor: 'var(--color-surface-secondary)',
+                  borderColor: 'var(--color-border-subtle)',
+                }}
+              >
+                <div
+                  className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-500"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+          );
+        })()}
 
         {/* METRICS ROW - FP, REPUTATION, GLOBAL RANK, POSTS, FOLLOWERS, FOLLOWING */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
@@ -288,21 +338,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="text-[9px] font-mono block text-neutral-400">FP Balance</span>
           </div>
 
-          {/* Reputation Card */}
+          {/* Lifetime Total FP Earned Card (Replaces Reputation) */}
           <div
             className="p-3.5 rounded-xl border text-center shadow-sm relative overflow-hidden group"
             style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
           >
             <div className="flex items-center justify-center gap-1 mb-0.5">
-              <Shield className="w-3 h-3 text-indigo-400" />
-              <span className="text-[10px] font-mono uppercase font-bold text-indigo-400">
-                REPUTATION
+              <Zap className="w-3 h-3 text-purple-400" />
+              <span className="text-[10px] font-mono uppercase font-bold text-purple-400">
+                TOTAL FP EARN
               </span>
             </div>
-            <span className="text-xl font-black text-indigo-300 font-mono tracking-tight">
-              {user.reputation || 100}
+            <span className="text-xl font-black text-purple-300 font-mono tracking-tight">
+              {(user.totalFpEarned || user.fp).toLocaleString()}
             </span>
-            <span className="text-[9px] font-mono block text-neutral-400">Trust Score</span>
+            <span className="text-[9px] font-mono block text-neutral-400">Lifetime Earned</span>
           </div>
 
           {/* Global Rank Card */}

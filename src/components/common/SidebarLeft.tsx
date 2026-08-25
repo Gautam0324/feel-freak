@@ -33,7 +33,7 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
     { id: 'communities', label: 'Tribes', icon: Users },
     { id: 'questions', label: 'Daily & Polls', icon: HelpCircle },
     { id: 'leaderboards', label: 'Leaderboards', icon: Trophy },
-    { id: 'redeem', label: 'Redeem Coupons', icon: Gift, badge: 'REWARDS' },
+    { id: 'redeem', label: 'Rewards', icon: Gift, badge: 'HOT' },
     { id: 'profile', label: 'My Character', icon: User },
   ];
 
@@ -92,23 +92,6 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
             </button>
           );
         })}
-      </div>
-
-      {/* Tribe Quick Banner */}
-      <div className="mt-8 p-3.5 rounded-2xl bg-gradient-to-br from-indigo-950/40 via-zinc-900/60 to-purple-950/30 border border-indigo-500/20">
-        <div className="flex items-center gap-2 mb-1.5">
-          <Flame className="w-4 h-4 text-pink-400" />
-          <span className="text-xs font-bold text-white uppercase tracking-wider font-mono">Genesis Tribe</span>
-        </div>
-        <p className="text-[11px] text-zinc-400 leading-relaxed mb-3">
-          Join high-stakes debates in AI Freaks & Startup Freaks to claim your Captain status.
-        </p>
-        <button
-          onClick={() => setActiveTab('communities')}
-          className="w-full py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold transition-colors cursor-pointer"
-        >
-          Explore Tribes →
-        </button>
       </div>
     </aside>
   );

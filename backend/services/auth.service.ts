@@ -30,6 +30,31 @@ export class AuthService {
     }
   }
 
+  public static async checkUsername(rawUsername: string): Promise<{ available: boolean; message?: string }> {
+    const clean = (rawUsername || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (!clean || clean.length < 3) {
+      return { available: false, message: 'Username must be at least 3 characters' };
+    }
+
+    try {
+      const [rows] = await pool.query<any[]>(
+        'SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1',
+        [clean]
+      );
+      if (rows && rows.length > 0) {
+        return { available: false, message: 'Username is already taken' };
+      }
+      return { available: true, message: 'Username is available' };
+    } catch (err: any) {
+      // Memory store fallback
+      const inStore = Array.from(store.users.values()).some(u => u.username.toLowerCase() === clean);
+      return {
+        available: !inStore,
+        message: inStore ? 'Username is already taken' : 'Username is available'
+      };
+    }
+  }
+
   public static async register(data: {
     username: string;
     email: string;

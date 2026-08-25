@@ -101,7 +101,21 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
     });
   };
 
-  const levelProgress = Math.min(100, Math.max(15, (user.fp % 500) / 5));
+  // Calculate exact FP progress and FP needed for next level
+  const totalLifetimeFp = user.totalFpEarned || user.fp || 0;
+  let levelAccum = 0;
+  let costForNext = 100;
+  for (let l = 1; l < 100; l++) {
+    const cost = Math.floor(100 * Math.pow(l, 1.25));
+    if (totalLifetimeFp < levelAccum + cost) {
+      costForNext = cost;
+      break;
+    }
+    levelAccum += cost;
+  }
+  const currentLevelFp = Math.max(0, totalLifetimeFp - levelAccum);
+  const fpNeededForNext = Math.max(0, costForNext - currentLevelFp);
+  const levelProgress = Math.min(100, Math.max(5, Math.round((currentLevelFp / costForNext) * 100)));
   const activeMission = missions.find(m => !m.claimed) || missions[0];
 
   // Unify everything into a single chronological feed, sorted latest first
@@ -166,9 +180,16 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           </div>
 
           <div className="flex-1 pb-1">
-            <div className="flex justify-between text-xs mb-2 uppercase font-bold tracking-widest" style={{ color: 'var(--color-text-secondary)' }}>
-              <span>{user.fp.toLocaleString()} FP</span>
-              <span>Top 8% Global</span>
+            <div className="flex justify-between items-center text-xs mb-2 uppercase font-bold tracking-widest font-mono" style={{ color: 'var(--color-text-secondary)' }}>
+              <div className="flex items-center gap-2">
+                <span className="text-amber-400 font-bold">{user.fp.toLocaleString()} FP</span>
+                <span className="text-[10px] text-neutral-400 font-normal">
+                  ({fpNeededForNext.toLocaleString()} FP needed for LVL {user.level + 1})
+                </span>
+              </div>
+              <span className="text-[11px] text-amber-500 font-bold">
+                {levelProgress}% • LVL {user.level + 1}
+              </span>
             </div>
             <div
               className="h-3 w-full border rounded-sm p-0.5"
@@ -178,7 +199,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
               }}
             >
               <div
-                className="h-full bg-amber-500 transition-all duration-500"
+                className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-500 rounded-[1px]"
                 style={{ width: `${levelProgress}%` }}
               />
             </div>

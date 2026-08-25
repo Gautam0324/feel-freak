@@ -130,15 +130,60 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => setActiveTab('hq')}
             className="flex items-center gap-2 group text-left cursor-pointer focus:outline-none"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-200">
-              <Flame className="w-5 h-5 text-white fill-white" />
+            {/* Bespoke Duel-Flames + Clash Spark Logo */}
+            <div className="relative w-9 h-9 shrink-0 group">
+              <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 opacity-60 blur-md group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+              <div className="relative w-full h-full rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-[1.5px] shadow-lg shadow-purple-950/40">
+                <div className="w-full h-full rounded-[10px] bg-[#090b14] flex items-center justify-center overflow-hidden relative">
+                  <div className="absolute inset-0 bg-[radial-gradient(#f59e0b_0.5px,transparent_0.5px)] opacity-20 [background-size:6px_6px]" />
+                  <svg
+                    viewBox="0 0 48 48"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="w-full h-full p-1.5 transform group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(245,158,11,0.7)]"
+                  >
+                    <defs>
+                      <linearGradient id="nav-flame-left" x1="8" y1="40" x2="24" y2="4" gradientUnits="userSpaceOnUse">
+                        <stop stopColor="#F59E0B" />
+                        <stop offset="0.5" stopColor="#EF4444" />
+                        <stop offset="1" stopColor="#EC4899" />
+                      </linearGradient>
+                      <linearGradient id="nav-flame-right" x1="40" y1="40" x2="24" y2="4" gradientUnits="userSpaceOnUse">
+                        <stop stopColor="#8B5CF6" />
+                        <stop offset="0.5" stopColor="#6366F1" />
+                        <stop offset="1" stopColor="#3B82F6" />
+                      </linearGradient>
+                      <linearGradient id="nav-core-spark" x1="24" y1="12" x2="24" y2="38" gradientUnits="userSpaceOnUse">
+                        <stop stopColor="#FFFFFF" />
+                        <stop offset="0.4" stopColor="#FDE047" />
+                        <stop offset="1" stopColor="#F97316" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M14 38C10 32 10 24 16 16C17 21 20 23 21 21C22 18 20 12 24 6C27 12 30 16 26 23C30 21 32 17 34 22C37 28 35 34 32 38C28 42 18 42 14 38Z"
+                      fill="url(#nav-flame-left)"
+                      opacity="0.9"
+                    />
+                    <path
+                      d="M34 38C38 32 38 24 32 16C31 21 28 23 27 21C26 18 28 12 24 6C21 12 18 16 22 23C18 21 16 17 14 22C11 28 13 34 16 38C20 42 30 42 34 38Z"
+                      fill="url(#nav-flame-right)"
+                      opacity="0.75"
+                      style={{ mixBlendMode: 'screen' }}
+                    />
+                    <path
+                      d="M25 10L18 26H25L23 38L32 22H25L27 10Z"
+                      fill="url(#nav-core-spark)"
+                    />
+                  </svg>
+                </div>
+              </div>
             </div>
             <div>
               <span
-                className="text-xl font-black tracking-tight flex items-center gap-1.5 font-mono"
+                className="text-xl font-black tracking-tight italic font-mono flex items-center"
                 style={{ color: 'var(--color-text-primary)' }}
               >
-                FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-indigo-400">FREAK</span>
+                FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-rose-500 to-purple-500 ml-0.5">FREAK</span>
               </span>
             </div>
           </button>

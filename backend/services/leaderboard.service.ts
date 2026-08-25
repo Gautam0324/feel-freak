@@ -62,24 +62,17 @@ export class LeaderboardService {
 
     let sorted = [...allUsers];
 
-    if (type === 'GLOBAL') {
-      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
-    } else if (type === 'WEEKLY' || type === 'RISING') {
-      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
-    } else if (type === 'MONTHLY') {
-      sorted.sort((a, b) => (b.totalFpEarned || b.fp || 0) - (a.totalFpEarned || a.fp || 0));
-    } else if (type === 'DEBATE') {
-      // Top Debaters ranked on the basis of FP
-      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
-    } else if (type === 'PREDICTION') {
-      // Prediction Oracles ranked on the basis of FP
-      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
-    } else if (type === 'CAPTAINS') {
+    if (type === 'CAPTAINS') {
       sorted = sorted.filter(u => u.role === 'CAPTAIN' || u.role === 'MODERATOR' || u.role === 'ADMIN');
-      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
     }
 
-    const entries: LeaderboardEntry[] = sorted.map((user, index) => {
+    // Sort strictly by CURRENT FP (b.fp - a.fp)
+    sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
+
+    // Limit strictly to Top 10 Freaks
+    const top10 = sorted.slice(0, 10);
+
+    const entries: LeaderboardEntry[] = top10.map((user, index) => {
       const score = user.fp || 0;
 
       return {

@@ -135,20 +135,42 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         <div className="px-6 sm:px-8 pb-4 relative">
           {/* Floating Avatar & Follow/Challenge Bar */}
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-16 sm:-mt-20 mb-4">
-            <div className="relative group">
-              <img
-                src={profileUser?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`}
-                alt={username}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 shadow-2xl"
-                style={{
-                  backgroundColor: 'var(--color-surface-secondary)',
-                  borderColor: 'var(--color-surface)',
-                }}
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" fill="%23f59e0b"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="black" font-size="36" fill="%23000000">${(username[0] || 'F').toUpperCase()}</text></svg>`;
-                }}
-              />
-              <span className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 shadow" style={{ borderColor: 'var(--color-surface)' }} title="Active on FeelFreak" />
+            <div className="relative group shrink-0">
+              <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 transition-all duration-300 ${
+                (profileUser?.level ?? 1) >= 50
+                  ? 'bg-gradient-to-tr from-amber-400 via-rose-500 to-purple-600 shadow-2xl shadow-purple-600/50 ring-2 ring-purple-400 animate-pulse'
+                  : (profileUser?.level ?? 1) >= 25
+                  ? 'bg-gradient-to-tr from-cyan-400 via-blue-200 to-fuchsia-500 shadow-2xl shadow-cyan-500/40 ring-2 ring-cyan-400 animate-pulse'
+                  : (profileUser?.level ?? 1) >= 12
+                  ? 'bg-gradient-to-tr from-amber-500 via-yellow-200 to-amber-600 shadow-xl shadow-amber-500/40 ring-1 ring-amber-400'
+                  : (profileUser?.level ?? 1) >= 5
+                  ? 'bg-gradient-to-tr from-slate-300 via-zinc-100 to-slate-400 shadow-lg shadow-slate-400/30'
+                  : 'bg-gradient-to-tr from-amber-800 via-amber-700 to-stone-700 shadow-md'
+              }`}>
+                <div className="w-full h-full rounded-full bg-[#0b0c16] overflow-hidden">
+                  <img
+                    src={profileUser?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`}
+                    alt={username}
+                    className="w-full h-full object-cover rounded-full"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" fill="%23f59e0b"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="black" font-size="36" fill="%23000000">${(username[0] || 'F').toUpperCase()}</text></svg>`;
+                    }}
+                  />
+                </div>
+              </div>
+              <span className={`absolute bottom-0 right-0 px-2 py-0.5 rounded-full font-mono font-black text-[10px] shadow-lg border ${
+                (profileUser?.level ?? 1) >= 50
+                  ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white border-purple-300'
+                  : (profileUser?.level ?? 1) >= 25
+                  ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-black border-cyan-200 font-black'
+                  : (profileUser?.level ?? 1) >= 12
+                  ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-black border-yellow-300 font-black'
+                  : (profileUser?.level ?? 1) >= 5
+                  ? 'bg-slate-200 text-slate-900 border-slate-300 font-black'
+                  : 'bg-amber-800 text-amber-100 border-amber-900'
+              }`}>
+                LVL {profileUser?.level || 1}
+              </span>
             </div>
 
             {/* Actions: Follow / 1v1 Challenge */}
@@ -250,9 +272,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                  <span className="text-[10px] font-mono uppercase block text-indigo-400 font-bold">REPUTATION</span>
-                  <span className="text-base font-black font-mono text-indigo-300">
-                    {profileUser.reputation || 100}
+                  <span className="text-[10px] font-mono uppercase block text-purple-400 font-bold">TOTAL FP EARN</span>
+                  <span className="text-base font-black font-mono text-purple-300">
+                    {(profileUser.totalFpEarned || profileUser.fp || 0).toLocaleString()} <span className="text-[10px] text-neutral-400">FP</span>
                   </span>
                 </div>
               </div>

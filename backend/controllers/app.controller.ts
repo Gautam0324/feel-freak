@@ -35,6 +35,16 @@ export class AppController {
   }
 
   // Auth endpoints
+  public static async checkUsername(req: Request, res: Response) {
+    try {
+      const username = (req.query?.username as string) || (req.body?.username as string) || '';
+      const result = await AuthService.checkUsername(username);
+      return res.json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
   public static async register(req: Request, res: Response) {
     try {
       const result = await AuthService.register(req.body);

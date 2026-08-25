@@ -4,234 +4,333 @@ import { QuestionService } from './question.service';
 import { DebateService } from './debate.service';
 import { HotTakeService } from './hotTake.service';
 
-// Rich Rotating Pool of Content across all Tribes
+// Relatable, Simple, and Viral Quora-Style Content Pool across all 6 Tribes
 const AUTO_CONTENT_POOL = [
   // 1. AI Freaks (Technology)
   {
     type: 'POLL',
-    title: 'Will autonomous AI agents write 90%+ of production code before 2028?',
-    description: 'Considering rapid progress in reasoning models, test synthesis, and multi-agent coordination frameworks.',
+    title: 'Is AI making people lazier or smarter in everyday life?',
+    description: 'Everyone uses ChatGPT for homework, emails, and coding now. Is it upgrading human brains or making us unable to think deeply?',
     communityId: 'comm_ai',
     category: 'Technology',
     options: [
-      'YES — Humans will purely review architecture & specifications',
-      'NO — Real-world distributed edge cases still require human engineers',
-      'Only for standard frontend & CRUD boilerplate'
+      'Smarter — It gives everyone a super-smart personal assistant',
+      'Lazier — People stop thinking and researching for themselves',
+      'Neutral — It is just a tool like the calculator was'
     ],
     replies: [
-      'Autonomous debugging loops will soon outpace human token-per-second comprehension.',
-      'Until models can physically interact with hardware anomalies, human intuition is essential.'
+      'Just like calculators did not ruin math, AI will not ruin thinking.',
+      'I already see junior developers unable to explain code they copied from AI.'
+    ]
+  },
+  {
+    type: 'POLL',
+    title: 'Would you let an AI doctor perform surgery on you if it has a 99% success rate?',
+    description: 'Human doctors make mistakes when tired, but a machine does not feel empathy. Would you trust it?',
+    communityId: 'comm_ai',
+    category: 'Technology',
+    options: [
+      'Yes, purely based on the numbers & accuracy',
+      'No, I need a human doctor in the operating room',
+      'Only if a human surgeon is supervising'
+    ],
+    replies: [
+      'Give me the 99% success robot any day over a sleep-deprived human.',
+      'What happens when the software crashes mid-operation?'
     ]
   },
   {
     type: 'DEBATE',
-    title: 'Should closed AI frontier models be mandated to open-source model weights after 18 months?',
-    description: 'Preventing proprietary intelligence monopolies versus protecting safety and compute investments.',
-    sideA: 'Mandate Open Weights (Democratize Intelligence)',
-    sideB: 'Protect IP & Safety Moats',
+    title: 'Will AI take away more jobs than it creates in the next 5 years?',
+    description: 'History shows tech creates new industries, but AI is advancing much faster than anything before.',
+    sideA: 'Yes, Mass Job Displacement',
+    sideB: 'No, New & Better Careers Will Emerge',
     communityId: 'comm_ai',
     category: 'Technology',
     repliesA: [
-      'Concentrated frontier compute in 3 corporations creates an unbearable geopolitical chokehold.',
-      'Open weights allow global security researchers to discover and patch vulnerabilities.'
+      'Copywriters, illustrators, and basic coders are already feeling the heat right now.',
+      'Companies will happily cut payroll to boost profit margins.'
     ],
     repliesB: [
-      'Frontier model training runs require $1B+ capital; zero IP protection destroys R&D incentive.',
-      'Unrestricted weights can be weaponized with zero safety guardrails.'
+      'New roles like AI operators and prompt engineers are creating whole new markets.',
+      'Every major technology made humans more productive, not obsolete.'
     ]
   },
   {
     type: 'HOT_TAKE',
-    content: 'Vector databases and RAG are band-aids. Long context windows and active parametric memory will make 90% of RAG architectures obsolete.',
+    content: 'Most people who claim AI is going to destroy the world just haven’t actually built anything with it yet.',
     topic: 'Technology'
   },
 
   // 2. Startup Freaks (Business)
   {
     type: 'POLL',
-    title: 'What is the most sustainable valuation multiple for B2B SaaS in today’s macroeconomic regime?',
-    description: 'Comparing 2021 hyper-multiples (50x ARR) against durable cashflow fundamentals.',
+    title: 'Is going to university still worth the debt in 2026?',
+    description: 'With YouTube, online bootcamps, and AI, do high school grads still need a 4-year degree?',
     communityId: 'comm_startup',
     category: 'Business',
     options: [
-      '6x - 10x ARR (Historical Value Benchmark)',
-      '15x - 25x ARR (High-growth premium)',
-      'Valuation should be strictly pegged to Net Free Cash Flow'
+      'Yes — The campus network & degree credibility are priceless',
+      'No — Learn high-income skills online & start building immediately',
+      'Only worth it for Doctors, Lawyers & Engineers'
     ],
     replies: [
-      'Revenue without free cash flow is vanity. Multiples above 12x ARR are sheer speculation.',
-      'Category kings with 140%+ net retention still warrant a healthy scarcity premium.'
+      'For medical or law yes, for tech and business it is a huge waste of money.',
+      'College is 80% about who you meet in the dorms, not the textbooks.'
+    ]
+  },
+  {
+    type: 'POLL',
+    title: 'What is the biggest mistake first-time entrepreneurs make?',
+    description: 'Most startups fail within year one. What is the real culprit?',
+    communityId: 'comm_startup',
+    category: 'Business',
+    options: [
+      'Building a product nobody actually wants to pay for',
+      'Choosing the wrong co-founder or fighting over equity',
+      'Running out of money before getting customers',
+      'Spending too much time perfecting logos instead of selling'
+    ],
+    replies: [
+      'Number 1 rule: Talk to customers before you write a single line of code.',
+      'Bad co-founders kill great ideas faster than bad markets.'
     ]
   },
   {
     type: 'DEBATE',
-    title: 'Is building in public beneficial for founder distribution or does it invite copycats?',
-    description: 'Transparency creates viral community trust, but leaks roadmap and proprietary metrics to well-funded competitors.',
-    sideA: 'Build in Public (Trust & Organic Distribution)',
-    sideB: 'Build in Stealth (Protect Roadmap & Pricing)',
+    title: 'Is Remote Work better for productivity or is In-Office essential for teamwork?',
+    description: 'Zero commute and life flexibility versus spontaneous whiteboard energy and team bonding.',
+    sideA: 'Remote Work Forever (Freedom & Deep Focus)',
+    sideB: 'In-Office Collaboration (Speed & Culture)',
     communityId: 'comm_startup',
     category: 'Business',
     repliesA: [
-      'Distribution is harder than product. Build-in-public creates unfair organic loyalty.',
-      'Speed of execution is the only real defensibility. Copycats will fail at customer empathy.'
+      'Saving 2 hours of traffic every day gave me my life and sanity back.',
+      'Companies can hire the best people on Earth, not just people within 20 miles.'
     ],
     repliesB: [
-      'Venture-backed incumbents can copy your validated features before you hit critical mass.',
-      'Stealth allows laser-focus without performance anxiety for Twitter vanity metrics.'
+      'Junior staff learn 10x faster sitting next to senior mentors in real life.',
+      'Culture and trust cannot be built solely on Slack and Zoom calls.'
     ]
   },
   {
     type: 'HOT_TAKE',
-    content: 'If your startup cannot close its first 10 paying customers without paid ads, raising seed funding is just subsidizing your delusion.',
+    content: 'Working 80 hours a week is not a badge of honor. It usually just means you don’t know how to prioritize.',
     topic: 'Business'
   },
 
   // 3. Money Freaks (Finance)
   {
     type: 'POLL',
-    title: 'What will be the world’s most dominant reserve asset by 2035?',
-    description: 'Evaluating sovereign debt debasement, commodity reserves, and digital decentralization.',
+    title: 'If you won $1,000,000 today, what is the FIRST thing you would do?',
+    description: 'You just received a tax-free million dollars in your bank account.',
     communityId: 'comm_money',
     category: 'Finance',
     options: [
-      'US Dollar (Still unassailable global liquidity)',
-      'Physical Gold & Strategic Commodities',
-      'Bitcoin & Decentralized Hard Money',
-      'Multipolar BRICS Currency Basket'
+      'Pay off all debts & mortgage immediately',
+      'Invest everything into index funds & real estate',
+      'Quit job, travel the world & buy dream items',
+      'Keep it completely secret and tell no one'
     ],
     replies: [
-      'Network effects of global debt clearing keep the USD dominant far longer than doom-mongers predict.',
-      'Sovereigns are actively accumulating bullion for a reason — trust in fiat promissory notes is cracking.'
+      'Rule number 1 of lottery: Tell absolutely nobody, not even distant relatives.',
+      'Pay off high-interest debt first, then invest the rest to live off dividends.'
+    ]
+  },
+  {
+    type: 'POLL',
+    title: 'Is buying a home always better than renting in your 20s and 30s?',
+    description: 'Does owning build generational wealth, or does flexibility and investing in the stock market beat real estate?',
+    communityId: 'comm_money',
+    category: 'Finance',
+    options: [
+      'Buying is always better — Rent is throwing money away',
+      'Renting is smarter — Avoid maintenance, taxes & stay mobile',
+      'Depends purely on the city and interest rates'
+    ],
+    replies: [
+      'Rent is the maximum you will pay for housing; a mortgage is the minimum.',
+      'A house is forced savings for people who would otherwise spend their cash.'
     ]
   },
   {
     type: 'DEBATE',
-    title: 'Is stock market index DCA investing superior to picking high-conviction asymmetric bets?',
-    description: 'Passive S&P 500 compounding guarantees average market returns, but active concentration can build generational wealth.',
-    sideA: 'Passive Low-Cost Indexing (DCA)',
-    sideB: 'Asymmetric High-Conviction Stock Picking',
+    title: 'Can money truly buy long-term happiness?',
+    description: 'They say money solves money problems, but can it buy peace of mind and genuine relationships?',
+    sideA: 'Yes — Financial Freedom Removes 90% of Stress',
+    sideB: 'No — Real Peace & Love Come From Within',
     communityId: 'comm_money',
     category: 'Finance',
     repliesA: [
-      '95% of professional active fund managers fail to beat the index over a 15-year horizon.',
-      'Index funds remove psychological panic selling during 30% drawdowns.'
+      'Having money means you never worry about rent, healthcare, or your parents aging.',
+      'It buys back your time, which is the purest form of happiness.'
     ],
     repliesB: [
-      'Indexing guarantees mediocrity. Concentrating in 3-5 structural compounders is how real alpha is made.',
-      'Passive indexing creates market distortion and overvaluation in top megacaps.'
+      'I know miserable multi-millionaires who cannot trust anyone around them.',
+      'Hedonic adaptation means you get used to luxury in 6 months.'
     ]
   },
   {
     type: 'HOT_TAKE',
-    content: 'Your financial freedom number is not $10 million. It is when your recurring monthly dividend & rental yield exceeds your living burn with zero debt.',
+    content: 'Buying expensive luxury brands on credit cards to impress strangers is the fastest way to stay poor forever.',
     topic: 'Finance'
   },
 
   // 4. Gaming Freaks (Entertainment)
   {
     type: 'POLL',
-    title: 'Which gaming monetization model is fairest to both players and developers?',
-    description: 'Analyzing cosmetic battle passes, paid expansions, subscription passes, and traditional premium box prices.',
+    title: 'What is the single greatest video game of all time?',
+    description: 'If you could only play one game for the rest of your life, which masterpiece gets your vote?',
     communityId: 'comm_gaming',
     category: 'Entertainment',
     options: [
-      '$60 - $70 Flat Premium (Complete game at launch)',
-      'Free-to-play with purely cosmetic Battle Passes',
-      'Subscription access (Xbox Game Pass / PS Plus)',
-      'Early Access with continuous community-funded roadmap'
+      'Red Dead Redemption 2 / GTA V',
+      'The Witcher 3: Wild Hunt',
+      'Elden Ring / Dark Souls',
+      'Minecraft',
+      'The Legend of Zelda: Breath of the Wild'
     ],
     replies: [
-      'Single-purchase finished games respect player time and artistic vision.',
-      'Cosmetic battle passes allow continuous content updates without splitting the multiplayer player base.'
+      'Red Dead 2 ruined other games for me because the world is so alive.',
+      'Minecraft has infinite replayability that no other game can match.'
+    ]
+  },
+  {
+    type: 'POLL',
+    title: 'Are in-game microtransactions ruining modern gaming?',
+    description: 'Full price $70 games with battle passes, paid skins, and pay-to-win mechanics.',
+    communityId: 'comm_gaming',
+    category: 'Entertainment',
+    options: [
+      'Yes — Games used to be released complete and fun',
+      'No — Cosmetic skins help keep multiplayer servers free',
+      'Only pay-to-win mechanics are bad; cosmetics are fine'
+    ],
+    replies: [
+      'Remember when you unlocked cool suits by beating secret bosses instead of pulling out a credit card?',
+      'As long as it doesn’t give stat advantages, let people buy skins.'
     ]
   },
   {
     type: 'DEBATE',
-    title: 'Are single-player narrative masterpieces superior to infinite live-service games?',
-    description: 'Games like Elden Ring and The Last of Us deliver definitive emotional closure, while live-services offer endless social loops.',
-    sideA: 'Curated Single-Player Masterpieces',
-    sideB: 'Dynamic Live-Service Social Universes',
+    title: 'Are Single-Player story games better than competitive Multiplayer games?',
+    description: 'Deep narrative journeys like God of War vs adrenaline rushes in Valorant, Warzone, and CS2.',
+    sideA: 'Single-Player Story Masterpieces',
+    sideB: 'Competitive Multiplayer Thrills',
     communityId: 'comm_gaming',
     category: 'Entertainment',
     repliesA: [
-      'Narrative games respect your life. Live-service games weaponize FOMO and daily engagement traps.',
-      'Great art has an ending. Infinite games degenerate into repetitive monetization treadmills.'
+      'Single-player games leave a lasting emotional impact and respect your time.',
+      'Multiplayer games just turn into toxic lobbies and endless grinds.'
     ],
     repliesB: [
-      'Gaming with friends in an evolving world creates unforgettable memories and 1,000+ hours of value.',
-      'Live games adapt to player feedback in real time rather than staying static.'
+      'Playing with your best friends on a Friday night is the peak gaming experience.',
+      'No AI enemy matches the thrill of outsmarting another human opponent.'
     ]
   },
 
   // 5. Travel Freaks (Lifestyle)
   {
     type: 'POLL',
-    title: 'What is the ideal pacing for long-term digital nomad living?',
-    description: 'Balancing the thrill of exploring new countries with work productivity and burnout.',
+    title: 'If you could move to any country tomorrow with all expenses paid, where are you going?',
+    description: 'Pick your dream destination for food, lifestyle, safety, and culture.',
     communityId: 'comm_travel',
     category: 'Lifestyle',
     options: [
-      'Slowmading (3 to 6 months per country/city)',
-      'Fast-paced (2 to 4 weeks per destination)',
-      'Base Camp model (Permanent home base + 4 months travel)',
-      'Seasonal Migration (Following ideal summer weather globally)'
+      'Japan (Clean, ultra-safe, incredible food & culture)',
+      'Italy / Spain (Mediterranean lifestyle, wine & relaxed pace)',
+      'Switzerland / Norway (Breathtaking mountains & high quality of life)',
+      'Thailand / Bali (Tropical paradise & warm community)'
     ],
     replies: [
-      'Changing countries every 2 weeks destroys deep focus and leads to intense travel fatigue.',
-      'Slowmading allows you to make local friends and experience real culture beyond TripAdvisor.'
+      'Japan is like visiting the year 3000 while staying grounded in ancient respect.',
+      'Give me Italian pasta and sunsets by the Amalfi coast forever.'
+    ]
+  },
+  {
+    type: 'POLL',
+    title: 'What is the biggest travel red flag when visiting a new city?',
+    description: 'What is the one thing that ruins your trip or warns you to leave immediately?',
+    communityId: 'comm_travel',
+    category: 'Lifestyle',
+    options: [
+      'Aggressive street scammers & pickpockets everywhere',
+      'Overpriced tourist food with translated menus & pushy waiters',
+      'Extremely dirty streets & poor public safety at night',
+      'Rude locals who are visibly annoyed by tourists'
+    ],
+    replies: [
+      'If restaurant staff are grabbing your arm on the street, run the other way.',
+      'Feeling unsafe walking back to your hotel after 10 PM ruins the whole vibe.'
     ]
   },
   {
     type: 'DEBATE',
-    title: 'Is Solo Travel the ultimate test of self-reliance or an unnecessarily lonely pursuit?',
-    description: 'Exploring foreign continents alone builds resilience, but sharing sights with partners or close friends amplifies joy.',
-    sideA: 'Solo Travel Builds True Self-Sovereignty',
-    sideB: 'Travel Is Best Shared With Others',
+    title: 'Is Solo Travel the ultimate confidence builder or is travel meant to be shared?',
+    description: 'Traveling alone teaches radical independence, but exploring new wonders with someone you love creates shared memories.',
+    sideA: 'Solo Travel Is The Best Teacher',
+    sideB: 'Travel Is 10x Better Shared With Loved Ones',
     communityId: 'comm_travel',
     category: 'Lifestyle',
     repliesA: [
-      'Solo travel forces you out of your comfort zone to meet locals and discover your true limits.',
-      'You are never bound to anyone else’s schedule, budget, or preferences.'
+      'You answer to nobody, go wherever you want, and discover who you really are.',
+      'When you are alone, you actually talk to locals instead of staying in your bubble.'
     ],
     repliesB: [
-      'Watching a sunset over the Mediterranean is hollow if you have nobody to share the moment with.',
-      'Traveling with a partner strengthens shared history and relationship bonds.'
+      'An amazing sunset or incredible meal feels empty when you can’t look at someone and say "wow".',
+      'Having a travel buddy makes stressful moments fun adventures.'
     ]
   },
 
   // 6. Relationship Freaks (Life)
   {
     type: 'POLL',
-    title: 'What is the most critical non-negotiable for long-term marriage success?',
-    description: 'Looking beyond surface chemistry into deep structural compatibility.',
+    title: 'Should couples share their phone passwords with each other?',
+    description: 'Is having open access a sign of pure trust, or is everyone entitled to personal privacy?',
     communityId: 'comm_relationship',
     category: 'Life',
     options: [
-      'Shared financial philosophies & spending habits',
-      'Emotional maturity & constructive conflict resolution',
-      'Aligned family goals & child-rearing values',
-      'Unbroken sexual chemistry & physical attraction'
+      'Yes — If you have nothing to hide, it shouldn’t be a secret',
+      'No — Healthy relationships still need basic personal privacy',
+      'Only in emergencies; you shouldn’t check it regularly'
     ],
     replies: [
-      'Love without financial alignment collapses under the weight of debt and resentment.',
-      'How you handle arguments when angry determines whether a relationship survives year 7.'
+      'Trust isn’t about checking their phone; it’s about never needing to look.',
+      'We know each other’s codes just to pick Spotify songs or grab directions.'
+    ]
+  },
+  {
+    type: 'POLL',
+    title: 'Who should pay on the first date in 2026?',
+    description: 'Traditional dating customs vs modern egalitarian equality.',
+    communityId: 'comm_relationship',
+    category: 'Life',
+    options: [
+      'Whoever initiated & asked for the date',
+      'Always split the bill 50/50',
+      'The man should always pay on date one',
+      'One person gets dinner, the other gets drinks/dessert'
+    ],
+    replies: [
+      'Splitting 50/50 takes all the pressure and awkward expectations off the table.',
+      'If I invite someone out to a restaurant I picked, I am hosting and I will pay.'
     ]
   },
   {
     type: 'DEBATE',
-    title: 'Is complete radical transparency (no secrets, shared devices) essential in deep romantic partnerships?',
-    description: 'Absolute open-book honesty versus respecting individual boundaries and privacy.',
-    sideA: 'Radical Open-Book Transparency',
-    sideB: 'Healthy Boundaries & Individual Privacy',
+    title: 'Can men and women ever be truly platonic best friends without hidden feelings?',
+    description: 'Is deep opposite-gender friendship completely natural, or does one person almost always develop secret feelings?',
+    sideA: 'Yes, 100% Platonic Friends Can Exist',
+    sideB: 'No, There Is Almost Always Hidden Attraction',
     communityId: 'comm_relationship',
     category: 'Life',
     repliesA: [
-      'If you have nothing to hide, sharing access builds unbreakable trust and removes paranoia.',
-      'Two become one unit; secrecy is the seed of emotional betrayal.'
+      'Mature adults can connect intellectually and emotionally without wanting to date.',
+      'I have childhood friends of the opposite gender who are like siblings to me.'
     ],
     repliesB: [
-      'Trust means trusting without needing surveillance or device access.',
-      'Retaining personal privacy is essential for healthy selfhood within a partnership.'
+      'One person usually secretly hopes for more if the opportunity presents itself.',
+      'Boundary lines get blurred the moment late-night emotional venting starts.'
     ]
   }
 ];

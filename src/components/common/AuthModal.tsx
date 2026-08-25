@@ -124,6 +124,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // Form Fields
   const [loginInput, setLoginInput] = useState('');
   const [username, setUsername] = useState('');
+  const [usernameStatus, setUsernameStatus] = useState<{ available: boolean; message?: string } | null>(null);
+  const [usernameChecking, setUsernameChecking] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -134,6 +136,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   // Selected tribes
   const [selectedTribes, setSelectedTribes] = useState<string[]>(['comm_ai', 'comm_startup']);
+
+  // Real-time debounce username uniqueness checker
+  useEffect(() => {
+    const clean = (username || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (!clean || clean.length < 3) {
+      setUsernameStatus(null);
+      setUsernameChecking(false);
+      return;
+    }
+
+    setUsernameChecking(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.checkUsername(clean);
+        setUsernameStatus(res);
+      } catch {
+        setUsernameStatus({ available: true, message: 'Available' });
+      } finally {
+        setUsernameChecking(false);
+      }
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [username]);
 
   // GSAP Animation Refs
   const panelRef = useRef<HTMLDivElement>(null);
@@ -221,13 +247,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const tribesList =
     availableCommunities && availableCommunities.length > 0
       ? availableCommunities.map((c) => ({
-          id: c.id,
-          name: c.name,
-          icon: c.icon || '🔥',
-          tagline: c.tagline || c.description,
-          category: c.category || 'General',
-          badge: 'Tribe',
-        }))
+        id: c.id,
+        name: c.name,
+        icon: c.icon || '🔥',
+        tagline: c.tagline || c.description,
+        category: c.category || 'General',
+        badge: 'Tribe',
+      }))
       : DEFAULT_TRIBES;
 
   const handleNextToTribes = (e: React.FormEvent) => {
@@ -246,6 +272,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     if (cleanUser.length < 3) {
       setError('Username must be at least 3 characters alphanumeric');
+      return;
+    }
+
+    if (usernameStatus && !usernameStatus.available) {
+      setError('This username is already taken. Please choose another one.');
       return;
     }
 
@@ -405,25 +436,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       <FreakNexus />
 
       {/* 2. Ambient Atmosphere Orbs */}
-      <div 
-        className={`absolute top-1/4 left-1/4 -translate-x-1/2 w-96 h-96 rounded-full blur-[140px] pointer-events-none ${
-          isLight ? 'bg-amber-400/20' : 'bg-purple-600/15'
-        }`} 
+      <div
+        className={`absolute top-1/4 left-1/4 -translate-x-1/2 w-96 h-96 rounded-full blur-[140px] pointer-events-none ${isLight ? 'bg-amber-400/20' : 'bg-purple-600/15'
+          }`}
       />
-      <div 
-        className={`absolute bottom-1/4 right-1/4 w-[28rem] h-[28rem] rounded-full blur-[160px] pointer-events-none ${
-          isLight ? 'bg-indigo-400/20' : 'bg-amber-500/10'
-        }`} 
+      <div
+        className={`absolute bottom-1/4 right-1/4 w-[28rem] h-[28rem] rounded-full blur-[160px] pointer-events-none ${isLight ? 'bg-indigo-400/20' : 'bg-amber-500/10'
+          }`}
       />
 
       {/* 3. Dual-Pane Futuristic Identity Portal */}
       <div
         ref={panelRef}
-        className={`relative z-10 w-full max-w-5xl rounded-[2.5rem] shadow-2xl backdrop-blur-2xl border my-auto overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[660px] transition-colors duration-200 ${
-          isLight
-            ? 'bg-white/95 border-slate-200 shadow-slate-300/60'
-            : 'bg-[#090b13]/90 border-white/[0.09] shadow-purple-950/40'
-        }`}
+        className={`relative z-10 w-full max-w-5xl rounded-[2.5rem] shadow-2xl backdrop-blur-2xl border my-auto overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[660px] transition-colors duration-200 ${isLight
+          ? 'bg-white/95 border-slate-200 shadow-slate-300/60'
+          : 'bg-[#090b13]/90 border-white/[0.09] shadow-purple-950/40'
+          }`}
         style={{
           boxShadow: isLight
             ? '0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05)'
@@ -442,11 +470,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* LEFT SIDE: Platform Storytelling & Core Arena Lore */}
         <div
           ref={leftShowcaseRef}
-          className={`lg:col-span-6 p-8 sm:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r relative overflow-hidden transition-colors ${
-            isLight
-              ? 'border-slate-200 bg-gradient-to-br from-slate-50 via-white to-amber-50/30'
-              : 'border-white/[0.08] bg-gradient-to-br from-[#0c0e1a]/95 via-[#080a12]/90 to-[#05060b]/95'
-          }`}
+          className={`lg:col-span-6 p-8 sm:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r relative overflow-hidden transition-colors ${isLight
+            ? 'border-slate-200 bg-gradient-to-br from-slate-50 via-white to-amber-50/30'
+            : 'border-white/[0.08] bg-gradient-to-br from-[#0c0e1a]/95 via-[#080a12]/90 to-[#05060b]/95'
+            }`}
         >
           {/* Subtle Cyber Grid */}
           <div className="absolute inset-0 bg-[radial-gradient(#3e3e58_1px,transparent_1px)] [background-size:18px_18px] opacity-15 pointer-events-none" />
@@ -454,14 +481,56 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {/* Top Branding */}
           <div className="relative z-10">
             <div className="flex items-center gap-3.5 mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-[1.5px] shadow-lg shadow-purple-500/20">
-                <div className={`w-full h-full rounded-[14px] flex items-center justify-center ${isLight ? 'bg-white' : 'bg-[#0b0c16]'}`}>
-                  <Flame className="w-6 h-6 text-amber-500 fill-amber-500" />
+              <div className="relative w-12 h-12 shrink-0 group">
+                <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 opacity-70 blur-md group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                <div className="relative w-full h-full rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-[1.5px] shadow-lg shadow-purple-950/40">
+                  <div className="w-full h-full rounded-[14px] bg-[#090b14] flex items-center justify-center overflow-hidden relative">
+                    <div className="absolute inset-0 bg-[radial-gradient(#f59e0b_0.5px,transparent_0.5px)] opacity-20 [background-size:6px_6px]" />
+                    <svg
+                      viewBox="0 0 48 48"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="w-full h-full p-2 transform group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_10px_rgba(245,158,11,0.8)]"
+                    >
+                      <defs>
+                        <linearGradient id="auth-flame-left" x1="8" y1="40" x2="24" y2="4" gradientUnits="userSpaceOnUse">
+                          <stop stopColor="#F59E0B" />
+                          <stop offset="0.5" stopColor="#EF4444" />
+                          <stop offset="1" stopColor="#EC4899" />
+                        </linearGradient>
+                        <linearGradient id="auth-flame-right" x1="40" y1="40" x2="24" y2="4" gradientUnits="userSpaceOnUse">
+                          <stop stopColor="#8B5CF6" />
+                          <stop offset="0.5" stopColor="#6366F1" />
+                          <stop offset="1" stopColor="#3B82F6" />
+                        </linearGradient>
+                        <linearGradient id="auth-core-spark" x1="24" y1="12" x2="24" y2="38" gradientUnits="userSpaceOnUse">
+                          <stop stopColor="#FFFFFF" />
+                          <stop offset="0.4" stopColor="#FDE047" />
+                          <stop offset="1" stopColor="#F97316" />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M14 38C10 32 10 24 16 16C17 21 20 23 21 21C22 18 20 12 24 6C27 12 30 16 26 23C30 21 32 17 34 22C37 28 35 34 32 38C28 42 18 42 14 38Z"
+                        fill="url(#auth-flame-left)"
+                        opacity="0.9"
+                      />
+                      <path
+                        d="M34 38C38 32 38 24 32 16C31 21 28 23 27 21C26 18 28 12 24 6C21 12 18 16 22 23C18 21 16 17 14 22C11 28 13 34 16 38C20 42 30 42 34 38Z"
+                        fill="url(#auth-flame-right)"
+                        opacity="0.75"
+                        style={{ mixBlendMode: 'screen' }}
+                      />
+                      <path
+                        d="M25 10L18 26H25L23 38L32 22H25L27 10Z"
+                        fill="url(#auth-core-spark)"
+                      />
+                    </svg>
+                  </div>
                 </div>
               </div>
               <div>
-                <h1 className={`text-2xl sm:text-3xl font-black italic tracking-tighter uppercase font-sans ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-pink-500 to-purple-500">FREAK</span>
+                <h1 className={`text-2xl sm:text-3xl font-black italic tracking-tighter uppercase font-mono ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                  FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-rose-500 to-purple-500 ml-0.5">FREAK</span>
                 </h1>
                 <p className={`text-[10px] font-mono tracking-widest uppercase ${isLight ? 'text-slate-500' : 'text-neutral-400'}`}>
                   Arena of High Conviction
@@ -471,11 +540,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             {/* Custom Requested Lines */}
             <div className="space-y-3.5">
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-mono text-[10px] font-bold uppercase tracking-wider ${
-                isLight
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-700'
-                  : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-              }`}>
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-mono text-[10px] font-bold uppercase tracking-wider ${isLight
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-700'
+                : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                }`}>
                 <Zap className="w-3 h-3 text-amber-500" />
                 High-Stakes Debate Protocol
               </span>
@@ -493,11 +561,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {/* Middle 3 Core Pillars Cards */}
           <div className="relative z-10 space-y-3 py-6 my-auto">
-            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-amber-500/40 transition-colors group ${
-              isLight
-                ? 'bg-slate-50/90 border-slate-200/80 shadow-sm'
-                : 'bg-[#0e111f]/70 border-white/[0.06]'
-            }`}>
+            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-amber-500/40 transition-colors group ${isLight
+              ? 'bg-slate-50/90 border-slate-200/80 shadow-sm'
+              : 'bg-[#0e111f]/70 border-white/[0.06]'
+              }`}>
               <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
                 <Swords className="w-4 h-4" />
               </div>
@@ -512,11 +579,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
-            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-purple-500/40 transition-colors group ${
-              isLight
-                ? 'bg-slate-50/90 border-slate-200/80 shadow-sm'
-                : 'bg-[#0e111f]/70 border-white/[0.06]'
-            }`}>
+            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-purple-500/40 transition-colors group ${isLight
+              ? 'bg-slate-50/90 border-slate-200/80 shadow-sm'
+              : 'bg-[#0e111f]/70 border-white/[0.06]'
+              }`}>
               <div className="p-2 rounded-xl bg-purple-500/10 text-purple-500 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
                 <Radio className="w-4 h-4" />
               </div>
@@ -530,11 +596,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
-            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-emerald-500/40 transition-colors group ${
-              isLight
-                ? 'bg-slate-50/90 border-slate-200/80 shadow-sm'
-                : 'bg-[#0e111f]/70 border-white/[0.06]'
-            }`}>
+            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-emerald-500/40 transition-colors group ${isLight
+              ? 'bg-slate-50/90 border-slate-200/80 shadow-sm'
+              : 'bg-[#0e111f]/70 border-white/[0.06]'
+              }`}>
               <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
                 <Trophy className="w-4 h-4" />
               </div>
@@ -548,55 +613,40 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
           </div>
-
-          {/* Bottom Live System Indicator */}
-          <div className={`relative z-10 pt-4 border-t flex items-center justify-between text-[10px] font-mono ${
-            isLight ? 'border-slate-200 text-slate-500' : 'border-white/[0.06] text-neutral-400'
-          }`}>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className={`font-semibold uppercase ${isLight ? 'text-slate-700' : 'text-neutral-300'}`}>Database Online</span>
-            </div>
-            <span className={isLight ? 'text-slate-400' : 'text-neutral-500'}>2026 GENESIS NEXUS</span>
-          </div>
         </div>
 
         {/* RIGHT SIDE: Interactive Login & Sign-Up Panel */}
-        <div className={`lg:col-span-6 p-8 sm:p-12 flex flex-col justify-between relative transition-colors ${
-          isLight ? 'bg-white' : 'bg-black/40'
-        }`}>
+        <div className={`lg:col-span-6 p-8 sm:p-12 flex flex-col justify-center relative transition-colors ${isLight ? 'bg-white' : 'bg-black/40'
+          }`}>
           {canClose && onClose && (
             <button
               onClick={onClose}
-              className={`absolute top-6 right-6 p-2 rounded-xl transition-colors cursor-pointer ${
-                isLight ? 'text-slate-400 hover:text-slate-800 hover:bg-slate-100' : 'text-neutral-500 hover:text-white hover:bg-white/5'
-              }`}
+              className={`absolute top-6 right-6 p-2 rounded-xl transition-colors cursor-pointer z-30 ${isLight ? 'text-slate-400 hover:text-slate-800 hover:bg-slate-100' : 'text-neutral-500 hover:text-white hover:bg-white/5'
+                }`}
             >
               ✕
             </button>
           )}
 
-          <div>
+          <div className="w-full my-auto">
             {/* Mode Switcher Tabs */}
             {!(mode === 'register' && registerStep === 'TRIBES') && mode !== 'forgot' && (
-              <div className={`grid grid-cols-2 p-1.5 border rounded-2xl mb-6 ${
-                isLight ? 'bg-slate-100 border-slate-200' : 'bg-neutral-900/90 border-white/[0.06]'
-              }`}>
+              <div className={`grid grid-cols-2 p-1.5 border rounded-2xl mb-6 ${isLight ? 'bg-slate-100 border-slate-200' : 'bg-neutral-900/90 border-white/[0.06]'
+                }`}>
                 <button
                   type="button"
                   onClick={() => {
                     setMode('login');
                     setError(null);
                   }}
-                  className={`py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer font-mono ${
-                    mode === 'login'
-                      ? isLight
-                        ? 'bg-white text-slate-900 shadow-sm border border-slate-200 font-black'
-                        : 'bg-neutral-800 text-white shadow-lg shadow-black/60 border border-white/10'
-                      : isLight
+                  className={`py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer font-mono ${mode === 'login'
+                    ? isLight
+                      ? 'bg-white text-slate-900 shadow-sm border border-slate-200 font-black'
+                      : 'bg-neutral-800 text-white shadow-lg shadow-black/60 border border-white/10'
+                    : isLight
                       ? 'text-slate-500 hover:text-slate-900'
                       : 'text-neutral-400 hover:text-white'
-                  }`}
+                    }`}
                 >
                   Sign In
                 </button>
@@ -607,13 +657,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setRegisterStep('CREDENTIALS');
                     setError(null);
                   }}
-                  className={`py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer font-mono ${
-                    mode === 'register'
-                      ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white shadow-md font-black'
-                      : isLight
+                  className={`py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer font-mono ${mode === 'register'
+                    ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white shadow-md font-black'
+                    : isLight
                       ? 'text-slate-500 hover:text-slate-900'
                       : 'text-neutral-400 hover:text-white'
-                  }`}
+                    }`}
                 >
                   Create Freak ID
                 </button>
@@ -643,59 +692,52 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
 
                   <div>
-                    <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 flex items-center justify-between ${
-                      isLight ? 'text-slate-600' : 'text-neutral-400'
-                    }`}>
+                    <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 flex items-center justify-between ${isLight ? 'text-slate-600' : 'text-neutral-400'
+                      }`}>
                       <span>Username or Email</span>
                       <span className={`text-[10px] font-bold ${isLight ? 'text-slate-400' : 'text-neutral-500'}`}>REQUIRED</span>
                     </label>
                     <div className="relative group">
-                      <UserIcon className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
-                        isLight ? 'text-slate-400 group-focus-within:text-amber-600' : 'text-neutral-500 group-focus-within:text-amber-400'
-                      }`} />
+                      <UserIcon className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-amber-600' : 'text-neutral-500 group-focus-within:text-amber-400'
+                        }`} />
                       <input
                         type="text"
                         required
-                        placeholder="e.g. gautam or you@domain.com"
+                        placeholder="e.g. username or you@example.com"
                         value={loginInput}
                         onChange={(e) => setLoginInput(e.target.value)}
-                        className={`w-full border rounded-xl pl-11 pr-4 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${
-                          isLight
-                            ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-amber-500 focus:ring-amber-500/20'
-                            : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-amber-500 focus:ring-amber-500/50'
-                        }`}
+                        className={`w-full border rounded-xl pl-11 pr-4 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${isLight
+                          ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-amber-500 focus:ring-amber-500/20'
+                          : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-amber-500 focus:ring-amber-500/50'
+                          }`}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${
-                      isLight ? 'text-slate-600' : 'text-neutral-400'
-                    }`}>
+                    <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${isLight ? 'text-slate-600' : 'text-neutral-400'
+                      }`}>
                       Password
                     </label>
                     <div className="relative group">
-                      <Lock className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
-                        isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
-                      }`} />
+                      <Lock className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
+                        }`} />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         required
                         placeholder="Enter your password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className={`w-full border rounded-xl pl-11 pr-11 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${
-                          isLight
-                            ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500 focus:ring-purple-500/20'
-                            : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500 focus:ring-purple-500/50'
-                        }`}
+                        className={`w-full border rounded-xl pl-11 pr-11 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${isLight
+                          ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500 focus:ring-purple-500/20'
+                          : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500 focus:ring-purple-500/50'
+                          }`}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer ${
-                          isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
-                        }`}
+                        className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer ${isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
+                          }`}
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -726,9 +768,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => { setMode('forgot'); setForgotStep('EMAIL'); setError(null); setDevCode(null); }}
-                      className={`text-[11px] font-mono underline underline-offset-2 transition-colors cursor-pointer ${
-                        isLight ? 'text-slate-400 hover:text-amber-600' : 'text-neutral-500 hover:text-amber-400'
-                      }`}
+                      className={`text-[11px] font-mono underline underline-offset-2 transition-colors cursor-pointer ${isLight ? 'text-slate-400 hover:text-amber-600' : 'text-neutral-500 hover:text-amber-400'
+                        }`}
                     >
                       Forgot your password?
                     </button>
@@ -745,9 +786,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       type="button"
                       aria-label="Back to sign in"
                       onClick={() => { setMode('login'); setForgotStep('EMAIL'); setError(null); setDevCode(null); }}
-                      className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                        isLight ? 'text-slate-400 hover:text-slate-700 hover:bg-slate-100' : 'text-neutral-500 hover:text-white hover:bg-white/5'
-                      }`}
+                      className={`p-1.5 rounded-lg transition-colors cursor-pointer ${isLight ? 'text-slate-400 hover:text-slate-700 hover:bg-slate-100' : 'text-neutral-500 hover:text-white hover:bg-white/5'
+                        }`}
                     >
                       <ArrowLeft className="w-4 h-4" />
                     </button>
@@ -776,26 +816,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     /* Step 1: Email */
                     <form onSubmit={handleForgotSubmit} className="space-y-4">
                       <div>
-                        <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${
-                          isLight ? 'text-slate-600' : 'text-neutral-400'
-                        }`}>
+                        <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${isLight ? 'text-slate-600' : 'text-neutral-400'
+                          }`}>
                           Registered Email
                         </label>
                         <div className="relative group">
-                          <Mail className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
-                            isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
-                          }`} />
+                          <Mail className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
+                            }`} />
                           <input
                             type="email"
                             required
                             placeholder="you@example.com"
                             value={forgotEmail}
                             onChange={(e) => setForgotEmail(e.target.value)}
-                            className={`w-full border rounded-xl pl-11 pr-4 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${
-                              isLight
-                                ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500 focus:ring-purple-500/20'
-                                : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500 focus:ring-purple-500/50'
-                            }`}
+                            className={`w-full border rounded-xl pl-11 pr-4 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${isLight
+                              ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500 focus:ring-purple-500/20'
+                              : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500 focus:ring-purple-500/50'
+                              }`}
                           />
                         </div>
                       </div>
@@ -817,18 +854,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <form onSubmit={handleResetSubmit} className="space-y-4">
                       {/* Dev hint banner */}
                       {devCode && (
-                        <div className={`p-3 rounded-xl border text-xs font-mono flex items-start gap-2 ${
-                          isLight ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-amber-950/40 border-amber-600/40 text-amber-300'
-                        }`}>
+                        <div className={`p-3 rounded-xl border text-xs font-mono flex items-start gap-2 ${isLight ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-amber-950/40 border-amber-600/40 text-amber-300'
+                          }`}>
                           <Zap className="w-4 h-4 shrink-0 mt-0.5" />
                           <span><strong>Dev mode:</strong> your code is <strong className="tracking-widest">{devCode}</strong></span>
                         </div>
                       )}
 
                       <div>
-                        <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${
-                          isLight ? 'text-slate-600' : 'text-neutral-400'
-                        }`}>
+                        <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${isLight ? 'text-slate-600' : 'text-neutral-400'
+                          }`}>
                           6-Digit Reset Code
                         </label>
                         <input
@@ -839,24 +874,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           placeholder="••••••"
                           value={resetCode}
                           onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          className={`w-full border rounded-xl px-4 py-3 text-center text-xl tracking-[0.5em] font-mono font-bold focus:outline-none focus:ring-1 transition-all ${
-                            isLight
-                              ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-purple-500 focus:ring-purple-500/20'
-                              : 'bg-[#05060b]/90 border-neutral-800 text-white focus:border-purple-500 focus:ring-purple-500/50'
-                          }`}
+                          className={`w-full border rounded-xl px-4 py-3 text-center text-xl tracking-[0.5em] font-mono font-bold focus:outline-none focus:ring-1 transition-all ${isLight
+                            ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-purple-500 focus:ring-purple-500/20'
+                            : 'bg-[#05060b]/90 border-neutral-800 text-white focus:border-purple-500 focus:ring-purple-500/50'
+                            }`}
                         />
                       </div>
 
                       <div>
-                        <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${
-                          isLight ? 'text-slate-600' : 'text-neutral-400'
-                        }`}>
+                        <label className={`block text-[11px] font-mono uppercase tracking-wider mb-1.5 ${isLight ? 'text-slate-600' : 'text-neutral-400'
+                          }`}>
                           New Password
                         </label>
                         <div className="relative group">
-                          <Lock className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
-                            isLight ? 'text-slate-400 group-focus-within:text-emerald-600' : 'text-neutral-500 group-focus-within:text-emerald-400'
-                          }`} />
+                          <Lock className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-emerald-600' : 'text-neutral-500 group-focus-within:text-emerald-400'
+                            }`} />
                           <input
                             type={showNewPassword ? 'text' : 'password'}
                             required
@@ -864,19 +896,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             placeholder="Min. 6 characters"
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
-                            className={`w-full border rounded-xl pl-11 pr-11 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${
-                              isLight
-                                ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:ring-emerald-500/20'
-                                : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-emerald-500 focus:ring-emerald-500/50'
-                            }`}
+                            className={`w-full border rounded-xl pl-11 pr-11 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${isLight
+                              ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-emerald-500 focus:ring-emerald-500/50'
+                              }`}
                           />
                           <button
                             type="button"
                             aria-label={showNewPassword ? 'Hide password' : 'Show password'}
                             onClick={() => setShowNewPassword(!showNewPassword)}
-                            className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer ${
-                              isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
-                            }`}
+                            className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer ${isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
+                              }`}
                           >
                             {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
@@ -898,9 +928,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <button
                         type="button"
                         onClick={() => { setForgotStep('EMAIL'); setDevCode(null); setResetCode(''); setError(null); }}
-                        className={`w-full text-center text-[11px] font-mono underline underline-offset-2 transition-colors cursor-pointer flex items-center justify-center gap-1 ${
-                          isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
-                        }`}
+                        className={`w-full text-center text-[11px] font-mono underline underline-offset-2 transition-colors cursor-pointer flex items-center justify-center gap-1 ${isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
+                          }`}
                       >
                         <RotateCcw className="w-3 h-3" /> Resend code
                       </button>
@@ -919,23 +948,42 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className={`block text-[10px] font-mono uppercase tracking-wider mb-1 ${isLight ? 'text-slate-600' : 'text-neutral-400'}`}>
-                        Username *
-                      </label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className={`block text-[10px] font-mono uppercase tracking-wider ${isLight ? 'text-slate-600' : 'text-neutral-400'}`}>
+                          Username *
+                        </label>
+                        {usernameChecking ? (
+                          <span className="text-[9px] font-mono text-neutral-400 animate-pulse">Checking...</span>
+                        ) : usernameStatus ? (
+                          <span className={`text-[9px] font-mono font-bold flex items-center gap-1 ${
+                            usernameStatus.available ? 'text-emerald-500' : 'text-rose-500'
+                          }`}>
+                            {usernameStatus.available ? '✓ AVAILABLE' : '✗ ALREADY TAKEN'}
+                          </span>
+                        ) : null}
+                      </div>
                       <div className="relative group">
                         <span className={`text-xs font-mono absolute left-3 top-1/2 -translate-y-1/2 transition-colors ${
-                          isLight ? 'text-slate-400 group-focus-within:text-amber-600' : 'text-neutral-500 group-focus-within:text-amber-400'
+                          usernameStatus && !usernameStatus.available
+                            ? 'text-rose-500'
+                            : isLight
+                              ? 'text-slate-400 group-focus-within:text-amber-600'
+                              : 'text-neutral-500 group-focus-within:text-amber-400'
                         }`}>
                           @
                         </span>
                         <input
                           type="text"
                           required
-                          placeholder="unique_handle"
+                          placeholder="elena_vasquez"
                           value={username}
-                          onChange={(e) => setUsername(e.target.value)}
-                          className={`w-full border rounded-xl pl-8 pr-3 py-2 text-xs font-mono focus:outline-none ${
-                            isLight
+                          onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                          className={`w-full border rounded-xl pl-8 pr-3 py-2 text-xs font-mono focus:outline-none transition-colors ${
+                            usernameStatus && !usernameStatus.available
+                              ? 'border-rose-500 text-rose-300 bg-rose-950/20 focus:border-rose-500'
+                              : usernameStatus?.available
+                              ? 'border-emerald-500 text-emerald-300 bg-emerald-950/10 focus:border-emerald-500'
+                              : isLight
                               ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-amber-500'
                               : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-amber-500'
                           }`}
@@ -949,14 +997,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </label>
                       <input
                         type="text"
-                        placeholder="e.g. Satoshi Slayer"
+                        placeholder="Elena Vasquez"
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
-                        className={`w-full border rounded-xl px-3.5 py-2 text-xs focus:outline-none ${
-                          isLight
-                            ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-amber-500'
-                            : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-amber-500'
-                        }`}
+                        className={`w-full border rounded-xl px-3.5 py-2 text-xs focus:outline-none ${isLight
+                          ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-amber-500'
+                          : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-amber-500'
+                          }`}
                       />
                     </div>
                   </div>
@@ -966,20 +1013,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       Email Address *
                     </label>
                     <div className="relative group">
-                      <Mail className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${
-                        isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
-                      }`} />
+                      <Mail className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
+                        }`} />
                       <input
                         type="email"
                         required
-                        placeholder="freak@feelfreak.com"
+                        placeholder="elena@example.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className={`w-full border rounded-xl pl-10 pr-3 py-2 text-xs font-mono focus:outline-none ${
-                          isLight
-                            ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500'
-                            : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500'
-                        }`}
+                        className={`w-full border rounded-xl pl-10 pr-3 py-2 text-xs font-mono focus:outline-none ${isLight
+                          ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500'
+                          : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500'
+                          }`}
                       />
                     </div>
                   </div>
@@ -990,27 +1035,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         Password *
                       </label>
                       <div className="relative group">
-                        <Lock className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${
-                          isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
-                        }`} />
+                        <Lock className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
+                          }`} />
                         <input
                           type={showPassword ? 'text' : 'password'}
                           required
                           placeholder="Create password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          className={`w-full border rounded-xl pl-10 pr-9 py-2 text-xs font-mono focus:outline-none ${
-                            isLight
-                              ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500'
-                              : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500'
-                          }`}
+                          className={`w-full border rounded-xl pl-10 pr-9 py-2 text-xs font-mono focus:outline-none ${isLight
+                            ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500'
+                            : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500'
+                            }`}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className={`absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer ${
-                            isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
-                          }`}
+                          className={`absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer ${isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
+                            }`}
                         >
                           {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         </button>
@@ -1022,29 +1064,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         Confirm Password *
                       </label>
                       <div className="relative group">
-                        <Lock className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${
-                          isLight ? 'text-slate-400 group-focus-within:text-amber-600' : 'text-neutral-500 group-focus-within:text-amber-400'
-                        }`} />
+                        <Lock className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-amber-600' : 'text-neutral-500 group-focus-within:text-amber-400'
+                          }`} />
                         <input
                           type={showConfirmPassword ? 'text' : 'password'}
                           required
                           placeholder="Repeat password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
-                          className={`w-full border rounded-xl pl-10 pr-9 py-2 text-xs font-mono focus:outline-none ${
-                            confirmPassword && password !== confirmPassword
-                              ? 'border-rose-500 focus:border-rose-500'
-                              : isLight
+                          className={`w-full border rounded-xl pl-10 pr-9 py-2 text-xs font-mono focus:outline-none ${confirmPassword && password !== confirmPassword
+                            ? 'border-rose-500 focus:border-rose-500'
+                            : isLight
                               ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-amber-500'
                               : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-amber-500'
-                          }`}
+                            }`}
                         />
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className={`absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer ${
-                            isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
-                          }`}
+                          className={`absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer ${isLight ? 'text-slate-400 hover:text-slate-700' : 'text-neutral-500 hover:text-neutral-300'
+                            }`}
                         >
                           {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         </button>
@@ -1060,9 +1099,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           {[1, 2, 3, 4].map((step) => (
                             <div
                               key={step}
-                              className={`h-full flex-1 rounded-full transition-all duration-300 ${
-                                passStrength >= step ? strengthColors[passStrength - 1] : isLight ? 'bg-slate-200' : 'bg-neutral-800'
-                              }`}
+                              className={`h-full flex-1 rounded-full transition-all duration-300 ${passStrength >= step ? strengthColors[passStrength - 1] : isLight ? 'bg-slate-200' : 'bg-neutral-800'
+                                }`}
                             />
                           ))}
                         </div>
@@ -1072,9 +1110,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </div>
 
                       {confirmPassword.length > 0 && (
-                        <span className={`text-[9px] font-mono font-bold ${
-                          password === confirmPassword ? 'text-emerald-500' : 'text-rose-500'
-                        }`}>
+                        <span className={`text-[9px] font-mono font-bold ${password === confirmPassword ? 'text-emerald-500' : 'text-rose-500'
+                          }`}>
                           {password === confirmPassword ? '✓ MATCH' : '✕ MISMATCH'}
                         </span>
                       )}
@@ -1108,9 +1145,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setRegisterStep('CREDENTIALS')}
-                      className={`text-[10px] font-mono hover:underline flex items-center gap-1 ${
-                        isLight ? 'text-slate-500 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
-                      }`}
+                      className={`text-[10px] font-mono hover:underline flex items-center gap-1 ${isLight ? 'text-slate-500 hover:text-slate-900' : 'text-neutral-400 hover:text-white'
+                        }`}
                     >
                       <ArrowLeft className="w-3 h-3" />
                       <span>Back</span>
@@ -1124,13 +1160,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <div
                           key={tribe.id}
                           onClick={() => toggleTribe(tribe.id)}
-                          className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
-                            isSelected
-                              ? 'bg-amber-500/10 border-amber-500/50 shadow-sm'
-                              : isLight
+                          className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${isSelected
+                            ? 'bg-amber-500/10 border-amber-500/50 shadow-sm'
+                            : isLight
                               ? 'bg-slate-50 border-slate-200 hover:border-slate-300'
                               : 'bg-neutral-900/60 border-white/[0.06] hover:border-white/20'
-                          }`}
+                            }`}
                         >
                           <div className="flex items-center gap-3">
                             <span className="text-xl">{tribe.icon || '🔥'}</span>
@@ -1152,13 +1187,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           </div>
 
                           <div
-                            className={`w-5 h-5 rounded-lg border flex items-center justify-center transition-colors ${
-                              isSelected
-                                ? 'bg-amber-500 border-amber-500 text-black font-bold'
-                                : isLight
+                            className={`w-5 h-5 rounded-lg border flex items-center justify-center transition-colors ${isSelected
+                              ? 'bg-amber-500 border-amber-500 text-black font-bold'
+                              : isLight
                                 ? 'border-slate-300'
                                 : 'border-neutral-700'
-                            }`}
+                              }`}
                           >
                             {isSelected && <Check className="w-3.5 h-3.5" />}
                           </div>
@@ -1189,17 +1223,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Bottom Security Information */}
-          <div className={`pt-6 mt-6 border-t flex items-center justify-between text-[10px] font-mono ${
-            isLight ? 'border-slate-200 text-slate-500' : 'border-white/[0.06] text-neutral-500'
-          }`}>
-            <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>NEXUS SECURED</span>
-            </div>
-            <span>JWT AUTH • MYSQL ENCRYPTED</span>
           </div>
         </div>
       </div>

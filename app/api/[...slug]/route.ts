@@ -45,6 +45,7 @@ type RouteEntry = {
 
 const ROUTES: RouteEntry[] = [
   // Auth / User
+  { method: ['GET', 'POST'], segments: ['auth', 'check-username'],                        handler: AppController.checkUsername },
   { method: 'POST',  segments: ['auth', 'register'],                              handler: AppController.register },
   { method: 'POST',  segments: ['auth', 'login'],                                 handler: AppController.login },
   { method: 'POST',  segments: ['auth', 'forgot-password'],                       handler: AppController.forgotPassword },
