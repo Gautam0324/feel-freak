@@ -99,13 +99,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 lg:p-6 animate-fade-scale overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div 
+      <div
         className="relative border rounded-3xl w-full lg:w-[65%] max-w-4xl shadow-2xl overflow-hidden my-auto backdrop-filter backdrop-blur-xl"
         style={{
           backgroundColor: 'var(--color-surface)',
@@ -116,7 +116,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         {/* Banner Cover */}
         <div className="relative h-36 sm:h-48 w-full bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-purple-500/20 overflow-hidden border-b" style={{ borderColor: 'var(--color-border)' }}>
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-black/30" />
-          
+
           {/* Close Button */}
           <button
             onClick={onClose}
@@ -136,17 +136,16 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           {/* Floating Avatar & Follow/Challenge Bar */}
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-16 sm:-mt-20 mb-4">
             <div className="relative group shrink-0">
-              <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 transition-all duration-300 ${
-                (profileUser?.level ?? 1) >= 50
+              <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 transition-all duration-300 ${(profileUser?.level ?? 1) >= 50
                   ? 'bg-gradient-to-tr from-amber-400 via-rose-500 to-purple-600 shadow-2xl shadow-purple-600/50 ring-2 ring-purple-400 animate-pulse'
                   : (profileUser?.level ?? 1) >= 25
-                  ? 'bg-gradient-to-tr from-cyan-400 via-blue-200 to-fuchsia-500 shadow-2xl shadow-cyan-500/40 ring-2 ring-cyan-400 animate-pulse'
-                  : (profileUser?.level ?? 1) >= 12
-                  ? 'bg-gradient-to-tr from-amber-500 via-yellow-200 to-amber-600 shadow-xl shadow-amber-500/40 ring-1 ring-amber-400'
-                  : (profileUser?.level ?? 1) >= 5
-                  ? 'bg-gradient-to-tr from-slate-300 via-zinc-100 to-slate-400 shadow-lg shadow-slate-400/30'
-                  : 'bg-gradient-to-tr from-amber-800 via-amber-700 to-stone-700 shadow-md'
-              }`}>
+                    ? 'bg-gradient-to-tr from-cyan-400 via-blue-200 to-fuchsia-500 shadow-2xl shadow-cyan-500/40 ring-2 ring-cyan-400 animate-pulse'
+                    : (profileUser?.level ?? 1) >= 12
+                      ? 'bg-gradient-to-tr from-amber-500 via-yellow-200 to-amber-600 shadow-xl shadow-amber-500/40 ring-1 ring-amber-400'
+                      : (profileUser?.level ?? 1) >= 5
+                        ? 'bg-gradient-to-tr from-slate-300 via-zinc-100 to-slate-400 shadow-lg shadow-slate-400/30'
+                        : 'bg-gradient-to-tr from-amber-800 via-amber-700 to-stone-700 shadow-md'
+                }`}>
                 <div className="w-full h-full rounded-full bg-[#0b0c16] overflow-hidden">
                   <img
                     src={profileUser?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`}
@@ -158,17 +157,16 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   />
                 </div>
               </div>
-              <span className={`absolute bottom-0 right-0 px-2 py-0.5 rounded-full font-mono font-black text-[10px] shadow-lg border ${
-                (profileUser?.level ?? 1) >= 50
+              <span className={`absolute bottom-0 right-0 px-2 py-0.5 rounded-full font-mono font-black text-[10px] shadow-lg border ${(profileUser?.level ?? 1) >= 50
                   ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white border-purple-300'
                   : (profileUser?.level ?? 1) >= 25
-                  ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-black border-cyan-200 font-black'
-                  : (profileUser?.level ?? 1) >= 12
-                  ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-black border-yellow-300 font-black'
-                  : (profileUser?.level ?? 1) >= 5
-                  ? 'bg-slate-200 text-slate-900 border-slate-300 font-black'
-                  : 'bg-amber-800 text-amber-100 border-amber-900'
-              }`}>
+                    ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-black border-cyan-200 font-black'
+                    : (profileUser?.level ?? 1) >= 12
+                      ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-black border-yellow-300 font-black'
+                      : (profileUser?.level ?? 1) >= 5
+                        ? 'bg-slate-200 text-slate-900 border-slate-300 font-black'
+                        : 'bg-amber-800 text-amber-100 border-amber-900'
+                }`}>
                 LVL {profileUser?.level || 1}
               </span>
             </div>
@@ -179,11 +177,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <button
                   onClick={handleFollow}
                   disabled={followLoading}
-                  className={`flex-1 sm:flex-initial px-5 py-2 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md ${
-                    following
+                  className={`flex-1 sm:flex-initial px-5 py-2 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md ${following
                       ? 'border'
                       : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-black'
-                  }`}
+                    }`}
                   style={following ? {
                     backgroundColor: 'var(--color-surface-secondary)',
                     borderColor: 'var(--color-border)',
@@ -266,7 +263,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                  <span className="text-[10px] font-mono uppercase block text-amber-500 font-bold">FEEL POINTS (FP)</span>
+                  <span className="text-[10px] font-mono uppercase block text-amber-500 font-bold">FREAK POINTS (FP)</span>
                   <span className="text-base font-black font-mono text-amber-400">
                     {(profileUser.fp || 0).toLocaleString()} <span className="text-[10px] text-neutral-400">FP</span>
                   </span>
@@ -297,11 +294,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`py-3 text-xs font-mono font-bold transition-all border-b-2 cursor-pointer ${
-                activeTab === tab.id
+              className={`py-3 text-xs font-mono font-bold transition-all border-b-2 cursor-pointer ${activeTab === tab.id
                   ? 'border-amber-500 text-amber-500'
                   : 'border-transparent hover:text-amber-500'
-              }`}
+                }`}
               style={activeTab !== tab.id ? { color: 'var(--color-text-muted)' } : {}}
             >
               {tab.label}
@@ -313,11 +309,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         <div className="p-6 sm:px-8 max-h-[42vh] overflow-y-auto custom-scrollbar space-y-3">
           {activeTab === 'POSTS' || activeTab === 'DEBATES' || activeTab === 'TAKES' ? (
             (() => {
-              const displayList = activeTab === 'DEBATES' 
-                ? userDebates 
-                : activeTab === 'TAKES' 
-                ? userHotTakes 
-                : allPosts;
+              const displayList = activeTab === 'DEBATES'
+                ? userDebates
+                : activeTab === 'TAKES'
+                  ? userHotTakes
+                  : allPosts;
 
               if (displayList.length === 0) {
                 return (
@@ -344,7 +340,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 >
                   <div className="flex items-center justify-between text-xs font-mono">
                     <div className="flex items-center gap-2">
-                      <span 
+                      <span
                         className="text-[10px] font-bold uppercase px-2 py-0.5 rounded border text-amber-500"
                         style={{
                           backgroundColor: 'var(--color-surface)',
@@ -384,11 +380,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               ].map((badge) => (
                 <div
                   key={badge.name}
-                  className={`p-3.5 rounded-2xl border flex items-center gap-3 ${
-                    badge.earned
+                  className={`p-3.5 rounded-2xl border flex items-center gap-3 ${badge.earned
                       ? 'border-amber-500/30'
                       : 'opacity-50'
-                  }`}
+                    }`}
                   style={{
                     backgroundColor: badge.earned ? 'rgba(245, 158, 11, 0.05)' : 'var(--color-surface-secondary)',
                     borderColor: 'var(--color-border)',

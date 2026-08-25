@@ -24,6 +24,68 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
   onOpenShare,
 }) => {
   const [selectedTribeId, setSelectedTribeId] = useState('ALL');
+  const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
+  const [commentsMap, setCommentsMap] = useState<Record<string, any[]>>({});
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [newCommentText, setNewCommentText] = useState('');
+  const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
+
+  const toggleComments = async (questionId: string) => {
+    if (openCommentsId === questionId) {
+      setOpenCommentsId(null);
+      return;
+    }
+    setOpenCommentsId(questionId);
+    if (!commentsMap[questionId]) {
+      setLoadingComments(true);
+      try {
+        const comments = await api.getQuestionComments(questionId);
+        setCommentsMap(prev => ({ ...prev, [questionId]: comments }));
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoadingComments(false);
+      }
+    }
+  };
+
+  const handlePostComment = async (e: React.FormEvent, questionId: string) => {
+    e.preventDefault();
+    if (!newCommentText.trim() || submittingComment) return;
+    setSubmittingComment(true);
+    try {
+      const res = await api.addQuestionComment(questionId, newCommentText.trim());
+      setCommentsMap(prev => ({
+        ...prev,
+        [questionId]: [...(prev[questionId] || []), res.comment]
+      }));
+      setNewCommentText('');
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
+
+  const handleSendReply = async (questionId: string, parentCommentId: string) => {
+    if (!replyText.trim() || submittingComment) return;
+    setSubmittingComment(true);
+    try {
+      const res = await api.replyQuestionComment(questionId, parentCommentId, replyText.trim());
+      setCommentsMap(prev => ({
+        ...prev,
+        [questionId]: [...(prev[questionId] || []), res.reply]
+      }));
+      setReplyText('');
+      setReplyTargetId(null);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
 
   const filtered = questions.filter((q) => {
     if (!q) return false;
@@ -246,8 +308,8 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                 </div>
               )}
 
-              {/* Social Reactions */}
-              <div className="pt-2 border-t border-neutral-800/80">
+              {/* Social Reactions & Arguments Toggle */}
+              <div className="pt-2 border-t border-neutral-800/80 flex items-center justify-between gap-2 flex-wrap">
                 <ReactionBar
                   reactions={q.reactions}
                   userReaction={q.userReaction}
@@ -258,7 +320,101 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                     api.reactQuestion(q.id, r).catch(console.error);
                   }}
                 />
+
+                <button
+                  onClick={() => toggleComments(q.id)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
+                    openCommentsId === q.id
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-neutral-800/60 hover:bg-neutral-800 text-neutral-300 border border-neutral-700/60 hover:border-amber-500/50'
+                  }`}
+                >
+                  <span>💬</span>
+                  <span>{q.commentsCount || 0} Arguments</span>
+                </button>
               </div>
+
+              {/* Collapsible Arguments & Rebuttals Drawer */}
+              {openCommentsId === q.id && (
+                <div className="pt-4 border-t border-neutral-800/80 space-y-4">
+                  {/* Post an Argument Form */}
+                  <form onSubmit={(e) => handlePostComment(e, q.id)} className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newCommentText}
+                      onChange={(e) => setNewCommentText(e.target.value)}
+                      placeholder="Add your argument or perspective..."
+                      className="flex-1 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={submittingComment || !newCommentText.trim()}
+                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold text-xs transition-colors cursor-pointer"
+                    >
+                      Argue
+                    </button>
+                  </form>
+
+                  {/* Arguments List */}
+                  <div className="space-y-3">
+                    {loadingComments ? (
+                      <div className="text-center py-4 text-xs font-mono text-neutral-500">Loading arguments...</div>
+                    ) : (commentsMap[q.id] || []).length > 0 ? (
+                      (commentsMap[q.id] || []).map((comm: any) => (
+                        <div key={comm.id} className="p-3 rounded-xl bg-neutral-950/80 border border-neutral-800/80 space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-2">
+                              <img
+                                src={comm.author_avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${comm.author_username}`}
+                                alt={comm.author_username}
+                                className="w-5 h-5 rounded-full object-cover border border-amber-500/30"
+                              />
+                              <span className="font-bold text-neutral-200">@{comm.author_username}</span>
+                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-amber-400 font-mono">
+                                Lvl {comm.author_level || 1}
+                              </span>
+                            </div>
+                            <button
+                              onClick={() => setReplyTargetId(replyTargetId === comm.id ? null : comm.id)}
+                              className="text-[10px] font-mono text-amber-500 hover:text-amber-400 font-bold cursor-pointer"
+                            >
+                              Reply / Rebut
+                            </button>
+                          </div>
+
+                          <p className="text-xs text-neutral-300 leading-relaxed pl-7">
+                            {comm.content}
+                          </p>
+
+                          {/* Reply Input Box */}
+                          {replyTargetId === comm.id && (
+                            <div className="pl-7 pt-2 flex gap-2">
+                              <input
+                                type="text"
+                                value={replyText}
+                                onChange={(e) => setReplyText(e.target.value)}
+                                placeholder={`Rebut @${comm.author_username}...`}
+                                className="flex-1 px-3 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                              />
+                              <button
+                                onClick={() => handleSendReply(q.id, comm.id)}
+                                disabled={submittingComment || !replyText.trim()}
+                                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition-colors cursor-pointer"
+                              >
+                                Send
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-3 text-xs text-neutral-500 font-mono">
+                        No arguments yet. Be the first to take a stand!
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

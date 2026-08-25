@@ -403,33 +403,46 @@ const BRAND_COMPARISON_POOL = [
 ];
 
 export class AutomaterService {
-  private static intervalTimer: NodeJS.Timeout | null = null;
+  private static timeoutTimer: NodeJS.Timeout | null = null;
   private static isRunning = false;
-  private static cycleCounter = 0; // Tracks cycles for exact 5:1 Generic to Brand ratio
 
   /**
-   * Start the 10-minute automated post and dummy interaction cycle
+   * Start the automated post and interaction cycle with randomized intervals (e.g. 6 to 14 minutes)
    */
-  public static startAutomater(intervalMinutes = 10) {
+  public static startAutomater(baseIntervalMinutes?: number) {
     if (this.isRunning) return;
     this.isRunning = true;
-    console.log(`[FeelFreak Automater] 🚀 Service initialized. Cycle interval: ${intervalMinutes} minutes.`);
+    console.log(`[FeelFreak Automater] 🚀 Service initialized with dynamic randomized schedule.`);
 
     // Run first automated burst after 5 seconds
     setTimeout(() => {
       this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Error:', err));
+      this.scheduleNextCycle(baseIntervalMinutes);
     }, 5000);
+  }
 
-    // Schedule regular cycle every intervalMinutes (default 10 mins)
-    this.intervalTimer = setInterval(() => {
+  /**
+   * Schedule the next cycle with random jitter (6 to 14 minutes) so there is no fixed pattern
+   */
+  private static scheduleNextCycle(baseMinutes = 10) {
+    if (!this.isRunning) return;
+    // Random jitter duration around base (e.g. 6 to 14 minutes)
+    const min = Math.max(3, baseMinutes - 4);
+    const max = baseMinutes + 4;
+    const randomMinutes = min + Math.random() * (max - min);
+    const randomMs = Math.floor(randomMinutes * 60 * 1000);
+    console.log(`[FeelFreak Automater] ⏱️ Next cycle randomized in ~${randomMinutes.toFixed(1)} minutes.`);
+
+    this.timeoutTimer = setTimeout(() => {
       this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Error:', err));
-    }, intervalMinutes * 60 * 1000);
+      this.scheduleNextCycle(baseMinutes);
+    }, randomMs);
   }
 
   public static stopAutomater() {
-    if (this.intervalTimer) {
-      clearInterval(this.intervalTimer);
-      this.intervalTimer = null;
+    if (this.timeoutTimer) {
+      clearTimeout(this.timeoutTimer);
+      this.timeoutTimer = null;
     }
     this.isRunning = false;
     console.log('[FeelFreak Automater] 🛑 Service stopped.');
@@ -438,7 +451,7 @@ export class AutomaterService {
   /**
    * Execute 1 complete cycle:
    * 1. Pick a simulated bot/creator account (Strictly bots, never real registered human users)
-   * 2. Post a fresh Question/Poll, Debate, or Hot Take in a strict 5:1 Generic to Brand ratio
+   * 2. Post a fresh Question/Poll, Debate, or Hot Take with randomized selection (~1 out of 6 is Brand comparison)
    * 3. Have other bot accounts vote, argue via OpenAI threads, and react
    */
   public static async executeAutomatedCycle() {
@@ -458,9 +471,8 @@ export class AutomaterService {
         return;
       }
 
-      // Enforce 5:1 Generic to Brand comparison ratio
-      this.cycleCounter++;
-      const isBrandComparison = (this.cycleCounter % 6 === 0);
+      // Randomized probabilistic selection: ~16.7% chance (1 in 6) to pick a Brand comparison without any fixed modulo sequence
+      const isBrandComparison = Math.random() < 0.167;
       const poolToUse = isBrandComparison ? BRAND_COMPARISON_POOL : AUTO_CONTENT_POOL;
       const template: any = poolToUse[Math.floor(Math.random() * poolToUse.length)];
 
@@ -468,7 +480,7 @@ export class AutomaterService {
       const author = botUsers[Math.floor(Math.random() * botUsers.length)];
       const otherUsers = botUsers.filter(u => u.id !== author.id);
 
-      console.log(`[FeelFreak Automater] ⚡ Running auto-cycle #${this.cycleCounter} [${isBrandComparison ? 'BRAND 5:1' : 'GENERIC'}] [${template.type}] by @${author.username} (${author.id})`);
+      console.log(`[FeelFreak Automater] ⚡ Running auto-cycle [${isBrandComparison ? 'RANDOM BRAND' : 'RANDOM GENERIC'}] [${template.type}] by @${author.username} (${author.id})`);
 
       if (template.type === 'POLL') {
         const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
@@ -533,7 +545,41 @@ export class AutomaterService {
           } catch (e) {}
         }
 
-        console.log(`[FeelFreak Automater] ✅ Auto-Poll published & ${voters.length} bot accounts voted.`);
+        // Generate 4 to 8 active argument & perspective comments on Polls via OpenAI
+        try {
+          const optSampleA = optionsList[0]?.text || 'First Option';
+          const optSampleB = optionsList[1]?.text || 'Second Option';
+          const randomCount = Math.floor(4 + Math.random() * 5); // 4-8 arguments
+          const threads = await OpenAIService.generateDebateThreads({
+            topic: newQuestion.title,
+            description: newQuestion.description,
+            sideA: optSampleA,
+            sideB: optSampleB,
+            count: randomCount
+          });
+
+          let debaterIdx = 0;
+          for (const thread of threads) {
+            const commenter = otherUsers[debaterIdx % otherUsers.length];
+            debaterIdx++;
+            if (!commenter) continue;
+
+            const { comment } = await QuestionService.addComment(pollId, commenter.id, thread.argumentText);
+            if (comment && thread.rebuttals && thread.rebuttals.length > 0) {
+              for (const rebuttal of thread.rebuttals) {
+                const replier = otherUsers[debaterIdx % otherUsers.length];
+                debaterIdx++;
+                if (replier) {
+                  await QuestionService.replyToComment(pollId, comment.id, replier.id, rebuttal);
+                }
+              }
+            }
+          }
+        } catch (err: any) {
+          console.warn('[FeelFreak Automater] Poll argument generation error:', err.message);
+        }
+
+        console.log(`[FeelFreak Automater] ✅ Auto-Poll published with active argument threads & ${voters.length} bot votes.`);
       } else if (template.type === 'DEBATE') {
         const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
         const debateId = `deb_auto_${Date.now()}`;

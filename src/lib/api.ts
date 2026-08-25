@@ -332,6 +332,36 @@ export const api = {
     return json.data;
   },
 
+  async getQuestionComments(questionId: string): Promise<any[]> {
+    const res = await fetch(`/api/questions/${questionId}/comments`, {
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  async addQuestionComment(questionId: string, content: string): Promise<{ comment: any; xpResult: any }> {
+    const res = await fetch(`/api/questions/${questionId}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ content }),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to post argument');
+    return json.data;
+  },
+
+  async replyQuestionComment(questionId: string, commentId: string, content: string): Promise<{ reply: any }> {
+    const res = await fetch(`/api/questions/${questionId}/comments/${commentId}/reply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ content }),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to post reply');
+    return json.data;
+  },
+
   async createQuestion(data: { title: string; description?: string; communityId: string; category: string; tags?: string[] }): Promise<{ question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const res = await fetch('/api/questions', {
       method: 'POST',

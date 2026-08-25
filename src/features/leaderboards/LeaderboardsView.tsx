@@ -50,7 +50,7 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
             Top 10 Global Leaderboard
           </h1>
           <p className="text-xs text-neutral-400 mt-1 max-w-xl">
-            Rankings of the top 10 freaks with the highest current Feel Points (FP) across the arena.
+            Rankings of the top 10 freaks with the highest current FREAK POINTS (FP) across the arena.
           </p>
         </div>
 
@@ -87,11 +87,10 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
           <button
             key={tab.id}
             onClick={() => setActiveBoard(tab.id as any)}
-            className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-              activeBoard === tab.id
+            className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${activeBoard === tab.id
                 ? 'bg-neutral-900 text-white border border-neutral-700 font-mono shadow-md'
                 : 'text-neutral-500 hover:text-white'
-            }`}
+              }`}
           >
             {tab.label}
           </button>
@@ -99,7 +98,7 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
       </div>
 
       {/* Entries List */}
-      <div 
+      <div
         className="p-6 rounded-2xl border space-y-3"
         style={{
           backgroundColor: 'var(--color-surface)',
@@ -148,29 +147,27 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
                     <img
                       src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
                       alt={user.username}
-                      className={`w-10 h-10 rounded-full object-cover shrink-0 group-hover:scale-105 transition-transform ${
-                        (user.level ?? 1) >= 50
+                      className={`w-10 h-10 rounded-full object-cover shrink-0 group-hover:scale-105 transition-transform ${(user.level ?? 1) >= 50
                           ? 'border-2 border-purple-500 shadow-md shadow-purple-500/50'
                           : (user.level ?? 1) >= 25
-                          ? 'border-2 border-cyan-400 shadow-md shadow-cyan-400/40'
-                          : (user.level ?? 1) >= 12
-                          ? 'border-2 border-amber-400 shadow-sm shadow-amber-400/40'
-                          : (user.level ?? 1) >= 5
-                          ? 'border-2 border-slate-300'
-                          : 'border border-amber-900/60'
-                      }`}
+                            ? 'border-2 border-cyan-400 shadow-md shadow-cyan-400/40'
+                            : (user.level ?? 1) >= 12
+                              ? 'border-2 border-amber-400 shadow-sm shadow-amber-400/40'
+                              : (user.level ?? 1) >= 5
+                                ? 'border-2 border-slate-300'
+                                : 'border border-amber-900/60'
+                        }`}
                     />
-                    <span className={`absolute -bottom-1 -right-1 px-1 py-0.2 rounded-full font-mono font-black text-[8px] leading-none shadow ${
-                      (user.level ?? 1) >= 50
+                    <span className={`absolute -bottom-1 -right-1 px-1 py-0.2 rounded-full font-mono font-black text-[8px] leading-none shadow ${(user.level ?? 1) >= 50
                         ? 'bg-purple-600 text-white'
                         : (user.level ?? 1) >= 25
-                        ? 'bg-cyan-400 text-black font-black'
-                        : (user.level ?? 1) >= 12
-                        ? 'bg-amber-400 text-black font-black'
-                        : (user.level ?? 1) >= 5
-                        ? 'bg-slate-300 text-slate-900 font-bold'
-                        : 'bg-stone-700 text-stone-300'
-                    }`}>
+                          ? 'bg-cyan-400 text-black font-black'
+                          : (user.level ?? 1) >= 12
+                            ? 'bg-amber-400 text-black font-black'
+                            : (user.level ?? 1) >= 5
+                              ? 'bg-slate-300 text-slate-900 font-bold'
+                              : 'bg-stone-700 text-stone-300'
+                      }`}>
                       {user.level || 1}
                     </span>
                   </div>

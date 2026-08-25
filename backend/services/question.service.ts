@@ -241,4 +241,102 @@ export class QuestionService {
 
     return true;
   }
+
+  /**
+   * Get all arguments / comments for a poll/question
+   */
+  public static async getComments(questionId: string): Promise<any[]> {
+    try {
+      const [rows] = await pool.query<any[]>(
+        'SELECT * FROM comments WHERE target_id = ? AND target_type = ? ORDER BY created_timestamp ASC',
+        [questionId, 'QUESTION']
+      );
+      return rows;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /**
+   * Add a top-level argument/comment to a poll/question
+   */
+  public static async addComment(questionId: string, userId: string, content: string): Promise<any> {
+    const user = store.users.get(userId);
+    const question = store.questions.get(questionId);
+    if (!user || !question) throw new Error('User or Question not found');
+
+    const commentId = `comm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const comment = {
+      id: commentId,
+      target_type: 'QUESTION',
+      target_id: questionId,
+      author_id: user.id,
+      author_username: user.username,
+      author_avatar: user.avatar,
+      author_role: user.role,
+      author_level: user.level || 1,
+      content,
+      upvotes: 0,
+      downvotes: 0,
+      reply_to_id: null,
+      created_at: new Date().toISOString()
+    };
+
+    await pool.query(
+      `INSERT INTO comments (id, target_type, target_id, author_id, author_username, author_avatar, author_role, author_level, content, upvotes, downvotes, reply_to_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        comment.id, comment.target_type, comment.target_id, comment.author_id,
+        comment.author_username, comment.author_avatar, comment.author_role, comment.author_level,
+        comment.content, comment.upvotes, comment.downvotes, comment.reply_to_id, comment.created_at
+      ]
+    );
+
+    question.commentsCount = (question.commentsCount || 0) + 1;
+    await pool.query('UPDATE questions SET comments_count = ? WHERE id = ?', [question.commentsCount, questionId]);
+
+    const xpResult = XpEngine.awardXP(userId, 10, `Commented on poll: ${question.title.slice(0, 30)}...`, 'QUESTION');
+    return { comment, xpResult };
+  }
+
+  /**
+   * Reply to an argument / comment on a poll
+   */
+  public static async replyToComment(questionId: string, parentCommentId: string, userId: string, content: string): Promise<any> {
+    const user = store.users.get(userId);
+    const question = store.questions.get(questionId);
+    if (!user || !question) throw new Error('User or Question not found');
+
+    const replyId = `rep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const reply = {
+      id: replyId,
+      target_type: 'QUESTION',
+      target_id: questionId,
+      author_id: user.id,
+      author_username: user.username,
+      author_avatar: user.avatar,
+      author_role: user.role,
+      author_level: user.level || 1,
+      content,
+      upvotes: 0,
+      downvotes: 0,
+      reply_to_id: parentCommentId,
+      created_at: new Date().toISOString()
+    };
+
+    await pool.query(
+      `INSERT INTO comments (id, target_type, target_id, author_id, author_username, author_avatar, author_role, author_level, content, upvotes, downvotes, reply_to_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        reply.id, reply.target_type, reply.target_id, reply.author_id,
+        reply.author_username, reply.author_avatar, reply.author_role, reply.author_level,
+        reply.content, reply.upvotes, reply.downvotes, reply.reply_to_id, reply.created_at
+      ]
+    );
+
+    question.commentsCount = (question.commentsCount || 0) + 1;
+    await pool.query('UPDATE questions SET comments_count = ? WHERE id = ?', [question.commentsCount, questionId]);
+
+    return { reply };
+  }
 }

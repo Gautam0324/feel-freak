@@ -75,6 +75,9 @@ const ROUTES: RouteEntry[] = [
   { method: 'DELETE', segments: ['questions', ':id'],                               handler: AppController.deleteQuestion },
   { method: 'POST',   segments: ['questions', ':id', 'vote'],                       handler: AppController.voteQuestion },
   { method: 'POST',   segments: ['questions', ':id', 'react'],                      handler: AppController.reactQuestion },
+  { method: 'GET',    segments: ['questions', ':id', 'comments'],                   handler: AppController.getQuestionComments },
+  { method: 'POST',   segments: ['questions', ':id', 'comments'],                   handler: AppController.addQuestionComment },
+  { method: 'POST',   segments: ['questions', ':id', 'comments', ':commentId', 'reply'], handler: AppController.replyQuestionComment },
 
   // Hot Takes
   { method: 'GET',    segments: ['hot-takes'],                                      handler: AppController.getHotTakes },

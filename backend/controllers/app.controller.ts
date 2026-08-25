@@ -398,6 +398,42 @@ export class AppController {
     }
   }
 
+  public static async getQuestionComments(req: Request, res: Response) {
+    try {
+      const { id } = req.params as any;
+      const comments = await QuestionService.getComments(id);
+      return res.json({ success: true, data: comments });
+    } catch (e: unknown) {
+      return res.status(500).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async addQuestionComment(req: Request, res: Response) {
+    try {
+      const { id } = req.params as any;
+      const { content } = req.body;
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      const result = await QuestionService.addComment(id, user.id, content);
+      return res.json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async replyQuestionComment(req: Request, res: Response) {
+    try {
+      const { id, commentId } = req.params as any;
+      const { content } = req.body;
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      const result = await QuestionService.replyToComment(id, commentId, user.id, content);
+      return res.json({ success: true, data: result });
+    } catch (e: unknown) {
+      return res.status(400).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
   // Hot Takes
   public static getHotTakes(req: Request, res: Response) {
     try {
