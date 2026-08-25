@@ -121,9 +121,13 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                 onClick={() => setActiveTab('leaderboards')}
                 className={`flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer ${
                   entry.user.username === user.username
-                    ? 'bg-neutral-900 border-amber-500/60 shadow-sm'
-                    : 'bg-neutral-900/40 border-neutral-800 hover:border-neutral-700 hover:bg-neutral-900/70'
+                    ? 'border-amber-500/60 shadow-sm'
+                    : 'hover:border-amber-500/30'
                 }`}
+                style={{
+                  backgroundColor: entry.user.username === user.username ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-bg-primary)',
+                  borderColor: entry.user.username === user.username ? '#f59e0b' : 'var(--color-border)',
+                }}
               >
                 <div className="relative">
                   <img
@@ -134,18 +138,18 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                     }}
                     className="w-8 h-8 rounded-full border border-amber-500/50 object-cover"
                   />
-                  <span className="absolute -bottom-1 -right-1 text-[8px] font-mono font-black px-1 rounded bg-neutral-950 text-amber-400 border border-neutral-800">
+                  <span className="absolute -bottom-1 -right-1 text-[8px] font-mono font-black px-1 rounded bg-black text-amber-400 border border-neutral-800">
                     #{entry.rank}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold text-white truncate flex items-center gap-1.5">
+                  <div className="text-xs font-bold truncate flex items-center gap-1.5" style={{ color: 'var(--color-text-primary)' }}>
                     <span>@{entry.user.username}</span>
                     {entry.user.username === user.username && (
-                      <span className="text-[9px] px-1 rounded bg-amber-500/20 text-amber-400 font-mono">YOU</span>
+                      <span className="text-[9px] px-1 rounded bg-amber-500/20 text-amber-500 font-mono">YOU</span>
                     )}
                   </div>
-                  <div className="text-[10px] text-neutral-400 font-mono">
+                  <div className="text-[10px] font-mono" style={{ color: 'var(--color-text-secondary)' }}>
                     +{entry.user.fp || 0} FP • {entry.user.streakDays || 1}d streak
                   </div>
                 </div>
@@ -157,7 +161,11 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
           ) : (
             <div
               onClick={() => setActiveTab('profile')}
-              className="flex items-center gap-3 p-2 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 cursor-pointer transition-colors"
+              className="flex items-center gap-3 p-2 rounded-xl border cursor-pointer transition-colors"
+              style={{
+                backgroundColor: 'var(--color-bg-primary)',
+                borderColor: 'var(--color-border)',
+              }}
             >
               <img
                 src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
@@ -168,8 +176,8 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                 className="w-8 h-8 rounded-full border border-amber-500/50 object-cover"
               />
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-bold text-white truncate">@{user.username}</div>
-                <div className="text-[10px] text-neutral-400 font-mono">+{user.fp} FP • {user.streakDays}d streak</div>
+                <div className="text-xs font-bold truncate" style={{ color: 'var(--color-text-primary)' }}>@{user.username}</div>
+                <div className="text-[10px] font-mono" style={{ color: 'var(--color-text-secondary)' }}>+{user.fp} FP • {user.streakDays}d streak</div>
               </div>
               <div className="text-[10px] font-bold text-amber-500 font-mono">Lvl {user.level}</div>
             </div>
