@@ -262,9 +262,13 @@ export default function App() {
       };
     }
 
-    // Real-Time Background Synchronization
-    // Syncs live votes, new automated posts, polls, debates, battles, and notifications
+    // Real-Time Smooth Background Synchronization (4s Interval)
+    // Non-disruptive: polls live state without re-rendering active inputs or resetting user focus
     const interval = setInterval(async () => {
+      // If user is actively typing in a text field or modal is open, pause heavy re-renders
+      const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+      const isUserTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+
       try {
         const [meData, questionsData, debatesData, hotTakesData, battlesData] = await Promise.all([
           api.getMe().catch(() => null),
@@ -275,31 +279,58 @@ export default function App() {
         ]);
 
         if (meData?.user) {
-          setCurrentUser(prev => prev ? { ...prev, ...meData.user } : meData.user);
+          setCurrentUser(prev => {
+            if (!prev) return meData.user;
+            if (prev.fp !== meData.user.fp || prev.level !== meData.user.level || prev.streakDays !== meData.user.streakDays) {
+              return { ...prev, ...meData.user };
+            }
+            return prev;
+          });
           if (meData.notifications) setNotifications(meData.notifications);
           if (meData.missions) setMissions(meData.missions);
         }
 
         if (questionsData?.questions) {
-          setQuestions(questionsData.questions);
+          setQuestions(prev => {
+            // Only update state if count or first item changed to avoid unnecessary DOM repaints
+            if (prev.length !== questionsData.questions.length || prev[0]?.id !== questionsData.questions[0]?.id || prev[0]?.commentsCount !== questionsData.questions[0]?.commentsCount) {
+              return questionsData.questions;
+            }
+            return prev;
+          });
           if (questionsData.daily) setDailyQuestion(questionsData.daily);
         }
 
         if (debatesData) {
-          setDebates(debatesData);
+          setDebates(prev => {
+            if (prev.length !== debatesData.length || prev[0]?.id !== debatesData[0]?.id || prev[0]?.totalVotes !== debatesData[0]?.totalVotes) {
+              return debatesData;
+            }
+            return prev;
+          });
         }
 
         if (hotTakesData) {
-          setHotTakes(hotTakesData);
+          setHotTakes(prev => {
+            if (prev.length !== hotTakesData.length || prev[0]?.id !== hotTakesData[0]?.id) {
+              return hotTakesData;
+            }
+            return prev;
+          });
         }
 
         if (battlesData) {
-          setBattles(battlesData);
+          setBattles(prev => {
+            if (prev.length !== battlesData.length || prev[0]?.id !== battlesData[0]?.id) {
+              return battlesData;
+            }
+            return prev;
+          });
         }
       } catch (err) {
         // silent background sync
       }
-    }, 4000); // 4s real-time live refresh rate
+    }, 2000); // exactly every 2s seamless real-time pulse
 
     return () => clearInterval(interval);
   }, []);

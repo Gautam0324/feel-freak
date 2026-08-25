@@ -5,16 +5,58 @@ import { XpEngine } from './game/xp.engine';
 import { ReputationEngine } from './game/reputation.engine';
 
 export class QuestionService {
-  public static getAllQuestions(category?: string): Question[] {
-    let list = Array.from(store.questions.values());
-    if (category && category !== 'All') {
-      list = list.filter(q => q.category.toLowerCase().includes(category.toLowerCase()));
+  public static async getAllQuestions(category?: string): Promise<Question[]> {
+    try {
+      let query = 'SELECT * FROM questions ORDER BY created_timestamp DESC';
+      const params: any[] = [];
+      if (category && category !== 'All') {
+        query = 'SELECT * FROM questions WHERE category LIKE ? ORDER BY created_timestamp DESC';
+        params.push(`%${category}%`);
+      }
+      const [rows] = await pool.query<any[]>(query, params);
+      
+      const list: Question[] = rows.map(q => ({
+        id: q.id,
+        title: q.title,
+        description: q.description,
+        communityId: q.community_id,
+        communityName: q.community_name,
+        communityIcon: q.community_icon,
+        authorId: q.author_id,
+        authorUsername: q.author_username,
+        authorAvatar: q.author_avatar,
+        authorRole: q.author_role,
+        category: q.category,
+        votesYes: q.votes_yes || 0,
+        votesNo: q.votes_no || 0,
+        totalVotes: q.total_votes || 0,
+        commentsCount: q.comments_count || 0,
+        isDailyGlobal: Boolean(q.is_daily_global),
+        isDailyCommunity: Boolean(q.is_daily_community),
+        tags: typeof q.tags === 'string' ? JSON.parse(q.tags || '[]') : (q.tags || []),
+        options: typeof q.options === 'string' ? JSON.parse(q.options || '[]') : (q.options || undefined),
+        imageUrl: q.image_url || undefined,
+        createdAt: q.created_at || new Date().toISOString(),
+      }));
+
+      // Keep in-memory store synchronized
+      store.questions.clear();
+      for (const q of list) {
+        store.questions.set(q.id, q);
+      }
+
+      return list;
+    } catch (e) {
+      let list = Array.from(store.questions.values());
+      if (category && category !== 'All') {
+        list = list.filter(q => q.category.toLowerCase().includes(category.toLowerCase()));
+      }
+      return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     }
-    return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
   public static async getAllQuestionsForUser(userId?: string, category?: string): Promise<Question[]> {
-    const list = this.getAllQuestions(category);
+    const list = await this.getAllQuestions(category);
     if (!userId) {
       return list.map(q => ({ ...q, userVote: undefined, userOptionId: undefined }));
     }

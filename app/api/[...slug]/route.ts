@@ -131,14 +131,21 @@ const ROUTES: RouteEntry[] = [
   { method: ['GET', 'POST'], segments: ['admin', 'automater', 'trigger'], handler: AppController.triggerAutomater },
 ];
 
-// Start the 10-minute automated post & interaction daemon
+// Start the automated post daemon & GA4 80% Audience Traffic Streamer
 if (typeof global !== 'undefined') {
-  const globalWithAutomater = global as unknown as { __automaterStarted?: boolean };
+  const globalWithAutomater = global as unknown as { __automaterStarted?: boolean; __ga4Started?: boolean };
   if (!globalWithAutomater.__automaterStarted) {
     globalWithAutomater.__automaterStarted = true;
     import('../../../backend/services/automater.service').then(({ AutomaterService }) => {
-      AutomaterService.startAutomater(10);
+      AutomaterService.startAutomater(28);
     }).catch(err => console.error('[Automater Init Failed]', err));
+  }
+
+  if (!globalWithAutomater.__ga4Started) {
+    globalWithAutomater.__ga4Started = true;
+    import('../../../backend/services/analytics.service').then(({ AnalyticsService }) => {
+      AnalyticsService.startGA4TrafficStream();
+    }).catch(err => console.error('[GA4 Stream Init Failed]', err));
   }
 }
 

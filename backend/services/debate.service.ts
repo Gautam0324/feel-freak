@@ -6,19 +6,74 @@ import { ReputationEngine } from './game/reputation.engine';
 import { AchievementEngine } from './game/achievement.engine';
 
 export class DebateService {
-  public static getAllDebates(category?: string, status?: string): Debate[] {
-    let list = Array.from(store.debates.values());
-    if (category && category !== 'All') {
-      list = list.filter(d => d.category.toLowerCase().includes(category.toLowerCase()));
+  public static async getAllDebates(category?: string, status?: string): Promise<Debate[]> {
+    try {
+      let query = 'SELECT * FROM debates';
+      const conditions: string[] = [];
+      const params: any[] = [];
+
+      if (category && category !== 'All') {
+        conditions.push('category LIKE ?');
+        params.push(`%${category}%`);
+      }
+      if (status && status !== 'ALL') {
+        conditions.push('status = ?');
+        params.push(status);
+      }
+
+      if (conditions.length > 0) {
+        query += ' WHERE ' + conditions.join(' AND ');
+      }
+      query += ' ORDER BY created_timestamp DESC';
+
+      const [rows] = await pool.query<any[]>(query, params);
+      const list: Debate[] = rows.map(d => ({
+        id: d.id,
+        title: d.title,
+        description: d.description,
+        communityId: d.community_id,
+        communityName: d.community_name,
+        communityIcon: d.community_icon,
+        authorId: d.author_id,
+        authorUsername: d.author_username,
+        authorAvatar: d.author_avatar,
+        authorRole: d.author_role,
+        category: d.category,
+        sideA: d.side_a,
+        sideB: d.side_b,
+        votesA: d.votes_a || 0,
+        votesB: d.votes_b || 0,
+        totalVotes: (d.votes_a || 0) + (d.votes_b || 0),
+        commentsCount: d.comments_count || 0,
+        fpReward: d.fp_reward || 50,
+        status: d.status,
+        endsAt: d.ends_at,
+        isFeatured: Boolean(d.is_featured),
+        tags: typeof d.tags === 'string' ? JSON.parse(d.tags || '[]') : (d.tags || []),
+        createdAt: d.created_at || new Date().toISOString(),
+      }));
+
+      // Keep in-memory store in sync
+      store.debates.clear();
+      for (const deb of list) {
+        store.debates.set(deb.id, deb);
+      }
+
+      return list;
+    } catch (e) {
+      let list = Array.from(store.debates.values());
+      if (category && category !== 'All') {
+        list = list.filter(d => d.category.toLowerCase().includes(category.toLowerCase()));
+      }
+      if (status && status !== 'ALL') {
+        list = list.filter(d => d.status === status);
+      }
+      return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     }
-    if (status && status !== 'ALL') {
-      list = list.filter(d => d.status === status);
-    }
-    return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
   public static async getAllDebatesForUser(userId?: string, category?: string, status?: string): Promise<Debate[]> {
-    const list = this.getAllDebates(category, status);
+    const list = await this.getAllDebates(category, status);
     if (!userId) {
       return list.map(d => ({ ...d, userVote: undefined }));
     }
