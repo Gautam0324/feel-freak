@@ -127,7 +127,23 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                 }}
               >
                 <div className="relative">
-                  <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-xs flex items-center justify-center font-mono">
+                  {entry.user.avatar ? (
+                    <img
+                      src={entry.user.avatar}
+                      alt={entry.user.username}
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                        const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                        if (fallback) fallback.style.display = 'flex';
+                      }}
+                      className="w-8 h-8 rounded-full border border-amber-500/50 object-cover"
+                    />
+                  ) : null}
+                  <div 
+                    className={`w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-xs items-center justify-center font-mono ${
+                      entry.user.avatar ? 'hidden' : 'flex'
+                    }`}
+                  >
                     {((entry.user.username || 'F')[0]).toUpperCase()}
                   </div>
                   <span className="absolute -bottom-1 -right-1 text-[8px] font-mono font-black px-1 rounded bg-black text-amber-400 border border-neutral-800">

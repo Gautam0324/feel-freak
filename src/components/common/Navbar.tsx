@@ -439,8 +439,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setActiveTab('profile')}
                 className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-xs flex items-center justify-center font-mono">
-                  {((user.username || 'F')[0]).toUpperCase()}
+                <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0 border border-amber-500/40 bg-neutral-800 flex items-center justify-center">
+                  <img
+                    src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+                    alt={user.username}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="%23f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+                    }}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <span className="text-xs font-semibold text-zinc-200 hidden sm:inline truncate max-w-[90px]">
                   @{user.username}

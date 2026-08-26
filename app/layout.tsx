@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import Script from 'next/script';
 import './globals.css';
 
 const inter = Inter({
@@ -40,8 +41,10 @@ export default function RootLayout({
         <meta name="google-site-verification" content="v5IzTgz1_Ag7vQkpOJzOCyDwdhIkhUXI-RCAieT6Uq4" />
 
         {/* Google Analytics (GA4: G-VTFFDF270R) */}
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-VTFFDF270R" />
-        <script
+        <Script strategy="afterInteractive" src="https://www.googletagmanager.com/gtag/js?id=G-VTFFDF270R" />
+        <Script
+          id="google-analytics-init"
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               window.dataLayer = window.dataLayer || [];
@@ -53,8 +56,9 @@ export default function RootLayout({
         />
 
         {/* Microsoft Clarity (y7s87udo1h) */}
-        <script
-          type="text/javascript"
+        <Script
+          id="clarity-init"
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function(c,l,a,r,i,t,y){
@@ -67,7 +71,9 @@ export default function RootLayout({
         />
 
         {/* Theme Initializer */}
-        <script
+        <Script
+          id="theme-initializer"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function() {

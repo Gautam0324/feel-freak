@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 
 interface ProfileViewProps {
-  user: User;
+  user: User | null;
   onUpdateProfile: (data: Partial<User>) => Promise<void>;
   onOpenShare: (title: string, subtitle: string, type: 'PROFILE', data: any) => void;
   debates?: any[];
@@ -49,15 +49,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'POSTS' | 'SAVED' | 'BADGES' | 'APPEARANCE'>('POSTS');
   const [postViewMode, setPostViewMode] = useState<'GRID' | 'FEED'>('GRID');
-  const [usernameInput, setUsernameInput] = useState(user.username || '');
+  const [usernameInput, setUsernameInput] = useState(user?.username || '');
   const [editing, setEditing] = useState(false);
-  const [bio, setBio] = useState(user.bio || '');
-  const [title, setTitle] = useState(user.title);
+  const [bio, setBio] = useState(user?.bio || '');
+  const [title, setTitle] = useState(user?.title);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [selectedPostModal, setSelectedPostModal] = useState<any | null>(null);
   const [nowMs] = useState(() => Date.now());
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  if (!user) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center p-6">
+        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500 font-black text-2xl font-mono">
+          👤
+        </div>
+        <h2 className="text-xl font-bold font-mono" style={{ color: 'var(--color-text-primary)' }}>Sign In to View Character Profile</h2>
+        <p className="text-sm max-w-md" style={{ color: 'var(--color-text-secondary)' }}>
+          Create an account or sign in to track your global rank, debates, prediction stats, and customizable Freak avatar.
+        </p>
+      </div>
+    );
+  }
 
   // Calculate 3-month (90 days) cooldown
   const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;

@@ -211,7 +211,7 @@ async function burst3kSimultaneous() {
           }
         }).catch(() => null);
 
-        let mpPromise = Promise.resolve();
+        let mpPromise: Promise<any> = Promise.resolve();
         if (apiSecret) {
           const mpPayload = {
             client_id: clientId,

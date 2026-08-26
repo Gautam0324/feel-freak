@@ -175,21 +175,68 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           }}
         >
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="text-xs font-mono font-bold text-red-500 uppercase tracking-widest flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-              Live Arena • 1v1 Direct Clash
+            <span className="text-xs font-mono font-bold uppercase tracking-widest flex items-center gap-2">
+              {secondsRemaining <= 0 || activeBattle.status === 'FINISHED' ? (
+                <span className="text-emerald-500 font-black flex items-center gap-1.5">
+                  🏆 Battle Concluded • Verdict Final
+                </span>
+              ) : (
+                <span className="text-red-500 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                  Live Arena • 1v1 Direct Clash
+                </span>
+              )}
             </span>
             <div className="flex items-center gap-2.5">
-              {/* 1-Hour Live Countdown Timer Badge */}
-              <span className="text-xs font-mono text-red-500 font-bold bg-red-500/10 px-3 py-1 rounded-full border border-red-500/30 flex items-center gap-1.5 shadow-sm">
-                <Clock className="w-3.5 h-3.5 animate-pulse text-red-500" />
-                <span>ENDS IN: {formatTimer(secondsRemaining)}</span>
+              {/* Live Countdown Timer Badge */}
+              <span className={`text-xs font-mono font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 shadow-sm ${
+                secondsRemaining <= 0 || activeBattle.status === 'FINISHED'
+                  ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30'
+                  : 'bg-red-500/10 text-red-500 border-red-500/30'
+              }`}>
+                <Clock className="w-3.5 h-3.5 text-current" />
+                <span>{secondsRemaining <= 0 || activeBattle.status === 'FINISHED' ? 'TIME EXPIRED' : `ENDS IN: ${formatTimer(secondsRemaining)}`}</span>
               </span>
               <span className="text-xs font-mono text-amber-500 font-bold bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
                 Pool: {(activeBattle.stakesFp || 100) * 2} FP Prize
               </span>
             </div>
           </div>
+
+          {/* Winner Crowning Announcement Banner when battle time expires */}
+          {(secondsRemaining <= 0 || activeBattle.status === 'FINISHED') && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-emerald-500/15 to-purple-500/15 border-2 border-amber-500/50 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+              <div className="flex items-center gap-3 text-center sm:text-left">
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl shrink-0">
+                  👑
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono font-black uppercase text-amber-500 tracking-wider">
+                    Official Match Winner
+                  </span>
+                  <h3 className="text-lg sm:text-xl font-black font-mono text-white flex items-center gap-2 justify-center sm:justify-start">
+                    <span>
+                      {votesA > votesB
+                        ? `@${activeBattle.userA?.username} WON!`
+                        : votesB > votesA
+                        ? `@${activeBattle.userB?.username} WON!`
+                        : 'HONORABLE DRAW!'}
+                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
+                      {votesA > votesB
+                        ? `${votesA} vs ${votesB} Votes (${pctA}%)`
+                        : votesB > votesA
+                        ? `${votesB} vs ${votesA} Votes (${pctB}%)`
+                        : `${votesA} vs ${votesB} Tied`}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-neutral-400 mt-0.5 font-mono">
+                    Time completed. Most votes captured the arena and claimed +{(activeBattle.stakesFp || 100) * 2} FP Prize Pool.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* High-Contrast Matchup Challenge Announcement Banner */}
           <div

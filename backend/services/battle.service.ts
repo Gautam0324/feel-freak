@@ -4,11 +4,175 @@ import { XpEngine } from './game/xp.engine';
 
 export class BattleService {
   public static getActiveBattles(): FreakBattle[] {
-    return Array.from(store.battles.values());
+    const now = Date.now();
+    const battles = Array.from(store.battles.values());
+
+    for (const b of battles) {
+      if (b.endsAt) {
+        const msRemaining = new Date(b.endsAt).getTime() - now;
+        b.endsInSeconds = Math.max(0, Math.floor(msRemaining / 1000));
+
+        // When expiration countdown reaches 0 and battle is still marked LIVE/PENDING
+        if (msRemaining <= 0 && b.status !== 'FINISHED' && b.status !== 'REJECTED') {
+          b.status = 'FINISHED';
+          const votesA = b.userA?.votes || 0;
+          const votesB = b.userB?.votes || 0;
+
+          if (votesA > votesB) {
+            b.winner = 'A';
+          } else if (votesB > votesA) {
+            b.winner = 'B';
+          } else {
+            b.winner = 'DRAW';
+          }
+
+          // Persist finished status and winner to MySQL
+          import('../db/mysql').then(({ pool }) => {
+            pool.query(
+              'UPDATE freak_battles SET status = ?, winner = ?, ends_in_seconds = 0 WHERE id = ?',
+              [b.status, b.winner, b.id]
+            ).catch(e => console.warn('Battle finish update error:', e.message));
+          });
+        }
+      }
+    }
+
+    // If there is no currently LIVE or PENDING battle, automatically start the next 1-hour clash
+    const hasLiveBattle = battles.some(b => b.status === 'LIVE' || b.status === 'PENDING' || (b.endsInSeconds && b.endsInSeconds > 0));
+    if (!hasLiveBattle) {
+      this.autoSpawnNextBattle().catch(err => console.warn('Auto battle spawn notice:', err.message));
+    }
+
+    return battles;
+  }
+
+  public static async autoSpawnNextBattle(): Promise<FreakBattle | null> {
+    const TOPICS = [
+      {
+        topic: 'Will Artificial Super Intelligence (ASI) emerge before 2029?',
+        stanceA: 'YES - Exponential scaling in compute & reasoning',
+        stanceB: 'NO - Diminishing returns & energy constraints'
+      },
+      {
+        topic: 'Should AI Code Generators replace junior software engineers by 2027?',
+        stanceA: 'YES - Autonomous agentic workflows are 10x faster',
+        stanceB: 'NO - System architecture & edge debugging require human intuition'
+      },
+      {
+        topic: 'Is Remote Work structurally superior to Office Co-Location for tech startups?',
+        stanceA: 'YES - Access to global elite talent without geographic limits',
+        stanceB: 'NO - In-person serendipity & high-bandwidth collaboration win'
+      },
+      {
+        topic: 'Will Open-Source LLMs permanently outcompete Closed-Source Frontier Models?',
+        stanceA: 'YES - Decentralized global developer ecosystems move faster',
+        stanceB: 'NO - Massive $50B+ cluster training moats remain insurmountable'
+      },
+      {
+        topic: 'Should social media algorithms be legally mandated to be 100% open-source?',
+        stanceA: 'YES - Algorithmic transparency protects public discourse',
+        stanceB: 'NO - Proprietary ranking models are intellectual property'
+      }
+    ];
+
+    const users = Array.from(store.users.values()).filter(u => u.username !== 'admin');
+    if (users.length < 2) return null;
+
+    const userA = users[Math.floor(Math.random() * users.length)];
+    let userB = users[Math.floor(Math.random() * users.length)];
+    while (userB.id === userA.id) {
+      userB = users[Math.floor(Math.random() * users.length)];
+    }
+
+    const randomPick = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+    const now = new Date();
+    const endsAt = new Date(now.getTime() + 3600 * 1000).toISOString();
+
+    const newBattle: FreakBattle = {
+      id: `battle_arena_${Date.now()}`,
+      topic: randomPick.topic,
+      userA: {
+        userId: userA.id,
+        username: userA.username,
+        avatar: userA.avatar || '',
+        level: userA.level || 5,
+        reputation: userA.reputation || 120,
+        stance: randomPick.stanceA,
+        votes: Math.floor(Math.random() * 5) + 3,
+      },
+      userB: {
+        userId: userB.id,
+        username: userB.username,
+        avatar: userB.avatar || '',
+        level: userB.level || 6,
+        reputation: userB.reputation || 130,
+        stance: randomPick.stanceB,
+        votes: Math.floor(Math.random() * 5) + 3,
+      },
+      status: 'LIVE',
+      currentRound: 1,
+      totalRounds: 1,
+      spectatorCount: Math.floor(Math.random() * 40) + 20,
+      endsInSeconds: 3600,
+      endsAt,
+      createdAt: now.toISOString(),
+    };
+
+    store.battles.set(newBattle.id, newBattle);
+
+    const { pool } = await import('../db/mysql');
+    pool.query(
+      `INSERT INTO freak_battles (id, topic, user_a, user_b, status, current_round, total_rounds, spectator_count, ends_in_seconds, ends_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        newBattle.id,
+        newBattle.topic,
+        JSON.stringify(newBattle.userA),
+        JSON.stringify(newBattle.userB),
+        newBattle.status,
+        newBattle.currentRound,
+        newBattle.totalRounds,
+        newBattle.spectatorCount,
+        newBattle.endsInSeconds,
+        newBattle.endsAt,
+        newBattle.createdAt,
+      ]
+    ).catch(e => console.warn('Next Battle DB insert error:', e.message));
+
+    return newBattle;
   }
 
   public static getBattleById(id: string): FreakBattle | null {
-    return store.battles.get(id) || null;
+    const battle = store.battles.get(id) || null;
+    if (!battle) return null;
+
+    if (battle.endsAt) {
+      const msRemaining = new Date(battle.endsAt).getTime() - Date.now();
+      battle.endsInSeconds = Math.max(0, Math.floor(msRemaining / 1000));
+
+      if (msRemaining <= 0 && battle.status !== 'FINISHED' && battle.status !== 'REJECTED') {
+        battle.status = 'FINISHED';
+        const votesA = battle.userA?.votes || 0;
+        const votesB = battle.userB?.votes || 0;
+
+        if (votesA > votesB) {
+          battle.winner = 'A';
+        } else if (votesB > votesA) {
+          battle.winner = 'B';
+        } else {
+          battle.winner = 'DRAW';
+        }
+
+        import('../db/mysql').then(({ pool }) => {
+          pool.query(
+            'UPDATE freak_battles SET status = ?, winner = ?, ends_in_seconds = 0 WHERE id = ?',
+            [battle.status, battle.winner, battle.id]
+          ).catch(e => console.warn('Battle finish update error:', e.message));
+        });
+      }
+    }
+
+    return battle;
   }
 
   public static voteSide(
