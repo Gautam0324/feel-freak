@@ -40,7 +40,13 @@ const schemaQueries = [
     following_community_ids JSON,
     bookmarked_ids JSON,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_fp (fp),
+    INDEX idx_level (level),
+    INDEX idx_role (role),
+    INDEX idx_country (country),
+    INDEX idx_rank_delta (rank_delta),
+    INDEX idx_global_rank (global_rank)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
   // 2. Communities table

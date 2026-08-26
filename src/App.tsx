@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import {
   User,
@@ -38,7 +40,20 @@ import { AdminView } from './features/admin/AdminView';
 import { ThemeProvider } from './context/ThemeContext';
 import { useGsapSmoothScroll } from './lib/useGsapSmoothScroll';
 
-export default function App() {
+export interface AppProps {
+  initialData?: {
+    debates?: Debate[];
+    questions?: Question[];
+    dailyQuestion?: Question;
+    hotTakes?: HotTake[];
+    predictions?: Prediction[];
+    battles?: FreakBattle[];
+    communities?: Community[];
+  };
+  initialTab?: string;
+}
+
+export default function App({ initialData, initialTab }: AppProps = {}) {
   // GSAP Smooth Scroll Hook for buttery 60-120fps interpolated scrolling
   const mainScrollRef = useGsapSmoothScroll<HTMLElement>({ friction: 0.12, multiplier: 1.05 });
 
@@ -46,21 +61,22 @@ export default function App() {
   const [showPreloader, setShowPreloader] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
-  // Global App States
+  // Global App States initialized with server-side rendered data (0ms instant display)
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [missions, setMissions] = useState<DailyMission[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [debates, setDebates] = useState<Debate[]>([]);
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [dailyQuestion, setDailyQuestion] = useState<Question | undefined>();
-  const [hotTakes, setHotTakes] = useState<HotTake[]>([]);
-  const [predictions, setPredictions] = useState<Prediction[]>([]);
-  const [battles, setBattles] = useState<FreakBattle[]>([]);
-  const [communities, setCommunities] = useState<Community[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [debates, setDebates] = useState<Debate[]>(initialData?.debates || []);
+  const [questions, setQuestions] = useState<Question[]>(initialData?.questions || []);
+  const [dailyQuestion, setDailyQuestion] = useState<Question | undefined>(initialData?.dailyQuestion);
+  const [hotTakes, setHotTakes] = useState<HotTake[]>(initialData?.hotTakes || []);
+  const [predictions, setPredictions] = useState<Prediction[]>(initialData?.predictions || []);
+  const [battles, setBattles] = useState<FreakBattle[]>(initialData?.battles || []);
+  const [communities, setCommunities] = useState<Community[]>(initialData?.communities || []);
+  const [loading, setLoading] = useState(!initialData?.debates || initialData.debates.length === 0);
 
   // Navigation state (supports direct pathname URLs e.g. /debates, /tribes, /polls, /leaderboards, /profile, /admin or query params)
   const [activeTab, setActiveTab] = useState<string>(() => {
+    if (initialTab) return initialTab;
     if (typeof window !== 'undefined') {
       const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
       const firstSegment = pathname.split('/')[0];
@@ -761,6 +777,7 @@ export default function App() {
           ) : activeTab === 'hq' ? (
             <FreakHQView
               user={currentUser}
+              loading={loading}
               debates={debates}
               questions={questions}
               hotTakes={hotTakes}

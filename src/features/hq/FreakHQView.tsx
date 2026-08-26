@@ -35,6 +35,7 @@ import { api } from '../../lib/api';
 
 interface FreakHQViewProps {
   user: User | null;
+  loading?: boolean;
   debates: Debate[];
   questions: Question[];
   hotTakes: HotTake[];
@@ -59,6 +60,7 @@ interface FreakHQViewProps {
 
 export const FreakHQView: React.FC<FreakHQViewProps> = ({
   user,
+  loading = false,
   debates,
   questions,
   hotTakes,
@@ -830,7 +832,32 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
         {/* FEED STREAM - Chronological & Latest First */}
         <div className="flex flex-col gap-4">
-          {filteredFeed.length === 0 ? (
+          {loading ? (
+            /* Elegant Shimmer Skeleton Loaders while fetching */
+            <div className="flex flex-col gap-4 animate-pulse">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="p-6 rounded-2xl border flex flex-col gap-4"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    borderColor: 'var(--color-border)',
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-neutral-800" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3 w-32 bg-neutral-800 rounded" />
+                      <div className="h-2 w-20 bg-neutral-800/60 rounded" />
+                    </div>
+                  </div>
+                  <div className="h-4 w-3/4 bg-neutral-800 rounded" />
+                  <div className="h-3 w-full bg-neutral-800/40 rounded" />
+                  <div className="h-10 w-full bg-neutral-800/30 rounded-xl" />
+                </div>
+              ))}
+            </div>
+          ) : filteredFeed.length === 0 ? (
             <div className="p-12 bg-neutral-900/30 border border-dashed border-neutral-800 rounded-2xl text-center space-y-3">
               <p className="text-sm text-neutral-400">No items found for this feed filter.</p>
               <button

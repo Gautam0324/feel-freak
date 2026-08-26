@@ -1,7 +1,10 @@
-'use client';
-
 import App from '../../src/App';
+import { getInitialServerData } from '../../src/lib/server-data';
 
-export default function BattlesPage() {
-  return <App />;
+export const revalidate = 10;
+
+export default async function BattlesPage() {
+  const initialData = await getInitialServerData();
+  return <App initialData={initialData} initialTab="battles" />;
 }
+
