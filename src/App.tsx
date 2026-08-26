@@ -36,8 +36,12 @@ import { ProfileView } from './features/profile/ProfileView';
 import { RedeemView } from './features/redeem/RedeemView';
 import { AdminView } from './features/admin/AdminView';
 import { ThemeProvider } from './context/ThemeContext';
+import { useGsapSmoothScroll } from './lib/useGsapSmoothScroll';
 
 export default function App() {
+  // GSAP Smooth Scroll Hook for buttery 60-120fps interpolated scrolling
+  const mainScrollRef = useGsapSmoothScroll<HTMLElement>({ friction: 0.12, multiplier: 1.05 });
+
   // Preloader & Auth Flow States
   const [showPreloader, setShowPreloader] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -748,7 +752,7 @@ export default function App() {
         />
 
         {/* Main Center Content Area (ONLY section that scrolls) */}
-        <main className="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8">
+        <main ref={mainScrollRef} className="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8">
           {/* Sub-view: Debate Detail */}
           {selectedDebateId ? (
             <DebateDetailView

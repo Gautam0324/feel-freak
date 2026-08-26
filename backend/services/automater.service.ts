@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { store } from '../db/store';
 import { pool } from '../db/mysql';
 import { QuestionService } from './question.service';
@@ -437,6 +439,72 @@ export class AutomaterService {
   private static dailyPostDate: string = new Date().toISOString().split('T')[0];
   private static dailyPostCount: number = 0;
   private static readonly MAX_DAILY_POSTS = 50;
+  private static progressFilePath = path.join(process.cwd(), 'post-progress.json');
+
+  /**
+   * Loads or synchronizes progress state from post-progress.json
+   */
+  private static getProgressData() {
+    try {
+      if (fs.existsSync(this.progressFilePath)) {
+        const raw = fs.readFileSync(this.progressFilePath, 'utf8');
+        return JSON.parse(raw);
+      }
+    } catch (e) {}
+
+    const today = new Date().toISOString().split('T')[0];
+    return {
+      date: today,
+      todayCount: 0,
+      dailyTarget: this.MAX_DAILY_POSTS,
+      lastPostedAt: null,
+      totalPostsAllTime: 0,
+      history: []
+    };
+  }
+
+  /**
+   * Persists updated progress to post-progress.json
+   */
+  private static recordPostProgress(postDetails: { id: string; type: string; title: string; author: string }) {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const data = this.getProgressData();
+
+      if (data.date !== today) {
+        data.date = today;
+        data.todayCount = 0;
+      }
+
+      data.todayCount = (data.todayCount || 0) + 1;
+      this.dailyPostCount = data.todayCount;
+      this.dailyPostDate = today;
+      data.lastPostedAt = new Date().toISOString();
+      data.totalPostsAllTime = (data.totalPostsAllTime || 0) + 1;
+
+      if (!Array.isArray(data.history)) {
+        data.history = [];
+      }
+
+      data.history.unshift({
+        id: postDetails.id,
+        type: postDetails.type,
+        title: postDetails.title,
+        author: postDetails.author,
+        timestamp: new Date().toISOString(),
+        countNumberToday: data.todayCount
+      });
+
+      // Keep recent 100 history entries
+      if (data.history.length > 100) {
+        data.history = data.history.slice(0, 100);
+      }
+
+      fs.writeFileSync(this.progressFilePath, JSON.stringify(data, null, 2), 'utf8');
+    } catch (err: any) {
+      console.warn('[FeelFreak Automater] Failed to save post-progress.json:', err.message);
+    }
+  }
 
   /**
    * Start the automater:
@@ -446,7 +514,8 @@ export class AutomaterService {
   public static startAutomater(baseIntervalMinutes = 28) {
     if (this.isRunning) return;
     this.isRunning = true;
-    console.log(`[FeelFreak Automater] 🚀 Service initialized (Max 50 Posts/Day | 5-Min Continuous Arguments & Polls)`);
+    const progress = this.getProgressData();
+    console.log(`[FeelFreak Automater] 🚀 Service initialized (Today's Progress: ${progress.todayCount || 0}/${this.MAX_DAILY_POSTS} | 5-Min Continuous Arguments & Polls)`);
 
     // 1. Run first automated post burst after 5s
     setTimeout(() => {
@@ -554,7 +623,8 @@ export class AutomaterService {
     const max = baseMinutes + 5;
     const randomMinutes = min + Math.random() * (max - min);
     const randomMs = Math.floor(randomMinutes * 60 * 1000);
-    console.log(`[FeelFreak Automater] ⏱️ Next new post cycle scheduled in ~${randomMinutes.toFixed(1)} mins (Daily Count: ${this.dailyPostCount}/${this.MAX_DAILY_POSTS})`);
+    const progress = this.getProgressData();
+    console.log(`[FeelFreak Automater] ⏱️ Next new post cycle scheduled in ~${randomMinutes.toFixed(1)} mins (Daily Count: ${progress.todayCount || 0}/${this.MAX_DAILY_POSTS})`);
 
     this.timeoutTimer = setTimeout(() => {
       this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Error:', err));
@@ -580,9 +650,12 @@ export class AutomaterService {
    */
   private static canPostToday(): boolean {
     const today = new Date().toISOString().split('T')[0];
-    if (today !== this.dailyPostDate) {
-      this.dailyPostDate = today;
+    const data = this.getProgressData();
+    if (data.date === today) {
+      this.dailyPostCount = data.todayCount || 0;
+    } else {
       this.dailyPostCount = 0;
+      this.dailyPostDate = today;
     }
     return this.dailyPostCount < this.MAX_DAILY_POSTS;
   }
@@ -648,9 +721,10 @@ export class AutomaterService {
         const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
         const questionId = `q_auto_${Date.now()}`;
         
-        // AI Image generated ONLY for Brand questions
+        // AI Image generation for questions (Paused by default to save latency & quota)
         let chosenImage: string | undefined = undefined;
-        if (isBrandComparison || template.isBrand || template.imageUrl) {
+        const isImageGenPaused = process.env.PAUSE_IMAGE_GENERATION !== 'false';
+        if (!isImageGenPaused && (isBrandComparison || template.isBrand || template.imageUrl)) {
           chosenImage = await OpenAIService.generateImageForTopic(template.title, template.category);
         }
 
@@ -731,7 +805,15 @@ export class AutomaterService {
           console.warn('[FeelFreak Automater] Q&A answer generation error:', err.message);
         }
 
-        console.log(`[FeelFreak Automater] ✅ Auto-Question (Q&A with Image) published.`);
+        // Record progress in post-progress.json
+        this.recordPostProgress({
+          id: newQuestion.id,
+          type: 'QUESTION',
+          title: newQuestion.title,
+          author: author.username
+        });
+
+        console.log(`[FeelFreak Automater] ✅ Auto-Question (Q&A) published.`);
       } else if (template.type === 'POLL') {
         const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
         const pollId = `q_auto_${Date.now()}`;
@@ -830,6 +912,14 @@ export class AutomaterService {
         } catch (err: any) {
           console.warn('[FeelFreak Automater] Poll argument generation error:', err.message);
         }
+
+        // Record progress in post-progress.json
+        this.recordPostProgress({
+          id: newQuestion.id,
+          type: 'POLL',
+          title: newQuestion.title,
+          author: author.username
+        });
 
         console.log(`[FeelFreak Automater] ✅ Auto-Poll published with active argument threads & ${voters.length} bot votes.`);
       } else if (template.type === 'DEBATE') {
@@ -944,6 +1034,14 @@ export class AutomaterService {
           console.warn('[FeelFreak Automater] OpenAI thread generation fallback:', aiErr.message);
         }
 
+        // Record progress in post-progress.json
+        this.recordPostProgress({
+          id: newDebate.id,
+          type: 'DEBATE',
+          title: newDebate.title,
+          author: author.username
+        });
+
         console.log(`[FeelFreak Automater] ✅ Auto-Debate published with active argument threads & ${voters.length} bot votes.`);
       } else if (template.type === 'HOT_TAKE') {
         const takeId = `take_auto_${Date.now()}`;
@@ -991,11 +1089,15 @@ export class AutomaterService {
           } catch (e) {}
         }
 
-        console.log(`[FeelFreak Automater] ✅ Auto-HotTake published & ${reactors.length} bot accounts reacted.`);
+        // Record progress in post-progress.json
+        this.recordPostProgress({
+          id: newTake.id,
+          type: 'HOT_TAKE',
+          title: newTake.content.slice(0, 80),
+          author: author.username
+        });
       }
 
-      // Increment daily post counter
-      this.dailyPostCount++;
       console.log(`[FeelFreak Automater] 📊 Daily post progress: ${this.dailyPostCount}/${this.MAX_DAILY_POSTS}`);
 
       // Also simulate dynamic engagement across 2 random existing debates or questions from the past
