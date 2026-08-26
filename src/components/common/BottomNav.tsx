@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Scale, Flame, Swords, Target, Users } from 'lucide-react';
+import { Home, Scale, Flame, Swords, Users, User } from 'lucide-react';
 
 interface BottomNavProps {
   activeTab: string;
@@ -15,8 +15,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     { id: 'debates', label: 'Debates', icon: Scale },
     { id: 'hot-takes', label: 'Takes', icon: Flame },
     { id: 'battles', label: 'Battles', icon: Swords },
-    { id: 'predictions', label: 'Predict', icon: Target },
     { id: 'communities', label: 'Tribes', icon: Users },
+    { id: 'profile', label: 'Profile', icon: User },
   ];
 
   return (

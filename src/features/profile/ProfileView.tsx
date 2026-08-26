@@ -147,20 +147,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const levelProgress = Math.min(100, Math.max(10, (user.fp % 500) / 5));
 
   return (
-    <div className="flex flex-col gap-6 pb-16">
+    <div className="w-full max-w-full overflow-hidden flex flex-col gap-4 sm:gap-6 pb-16">
       {/* FREAK CHARACTER HERO */}
       <div
-        className="p-6 sm:p-8 rounded-2xl border space-y-6 transition-all"
+        className="p-4 sm:p-6 lg:p-8 rounded-2xl border space-y-4 sm:space-y-6 transition-all w-full max-w-full overflow-hidden"
         style={{
           backgroundColor: 'var(--color-surface)',
           borderColor: 'var(--color-border)',
         }}
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full sm:w-auto">
             {/* Visual Tiered Avatar Frame with Level Glow */}
             <div className="relative group shrink-0">
-              <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full p-[3px] transition-all duration-300 ${
+              <div className={`w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full p-[3px] transition-all duration-300 ${
                 user.level >= 50
                   ? 'bg-gradient-to-tr from-amber-400 via-rose-500 to-purple-600 shadow-xl shadow-purple-600/50 ring-2 ring-purple-400 animate-pulse'
                   : user.level >= 25
@@ -230,8 +230,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </span>
             </div>
 
-            <div>
-              <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 sm:gap-2 mb-1 flex-wrap">
                 <span
                   className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
                   style={{
@@ -257,17 +257,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </span>
                 )}
 
-                <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
+                <span className="text-[10px] sm:text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
                   Joined Feb 2026
                 </span>
               </div>
               <h1
-                className="text-2xl sm:text-3xl font-black  uppercase tracking-tighter"
+                className="text-xl sm:text-3xl font-black uppercase tracking-tighter truncate"
                 style={{ color: 'var(--color-text-primary)' }}
               >
                 @{user.username}
               </h1>
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap mt-0.5">
                 <span className="text-xs font-bold font-mono text-amber-500">
                   {user.title}
                 </span>
@@ -275,10 +275,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
               onClick={() => setEditing(true)}
-              className="px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border"
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer border"
               style={{
                 backgroundColor: 'var(--color-surface-secondary)',
                 borderColor: 'var(--color-border)',
@@ -290,7 +290,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </button>
             <button
               onClick={() => onOpenShare(`Freak Profile: @${user.username}`, `Level ${user.level} ${user.title} • ${user.fp.toLocaleString()} FP`, 'PROFILE', {})}
-              className="p-2 rounded-full bg-amber-500 text-black hover:bg-amber-400 transition-colors cursor-pointer shadow-sm"
+              className="p-2 rounded-full bg-amber-500 text-black hover:bg-amber-400 transition-colors cursor-pointer shadow-sm shrink-0"
             >
               <Share2 className="w-4 h-4" />
             </button>
@@ -544,8 +544,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </p>
             </div>
           ) : postViewMode === 'GRID' ? (
-            /* INSTAGRAM 3-COLUMN GRID */
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+            /* 2-COLUMN (MOBILE) / 3-COLUMN (DESKTOP) RESPONSIVE GRID */
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {allMyPosts.map((post: any) => {
                 const totalVotes = post.postType === 'DEBATE'
                   ? (post.totalVotes || 0)
@@ -562,7 +562,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         setSelectedPostModal(post);
                       }
                     }}
-                    className="group relative aspect-square rounded-2xl overflow-hidden border hover:border-amber-500/60 transition-all cursor-pointer shadow-sm"
+                    className="group relative rounded-2xl overflow-hidden border hover:border-amber-500/60 transition-all cursor-pointer shadow-sm flex flex-col justify-between p-4 min-h-[160px]"
                     style={{
                       backgroundColor: 'var(--color-surface)',
                       borderColor: 'var(--color-border)',
@@ -570,17 +570,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     }}
                   >
                     {post.imageUrl ? (
-                      <img
-                        src={post.imageUrl}
-                        alt={post.title || post.topic}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div
-                        className="w-full h-full p-4 flex flex-col justify-between"
-                        style={{ backgroundColor: 'var(--color-surface)' }}
-                      >
-                        <div className="flex items-center justify-between">
+                      <div className="space-y-3 flex-1 flex flex-col justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span
                             className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border"
                             style={{
@@ -595,25 +586,55 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             {new Date(post.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                           </span>
                         </div>
-                        <p className="text-xs sm:text-sm font-bold line-clamp-3 leading-snug" style={{ color: 'var(--color-text-primary)' }}>
+
+                        <div className="w-full h-28 rounded-xl overflow-hidden border" style={{ borderColor: 'var(--color-border)' }}>
+                          <img
+                            src={post.imageUrl}
+                            alt={post.title || post.topic}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        </div>
+
+                        <p className="text-xs sm:text-sm font-bold line-clamp-2 leading-snug" style={{ color: 'var(--color-text-primary)' }}>
                           {post.title || post.content}
                         </p>
-                        <div className="text-[10px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
-                          {post.category || post.topic || 'General'}
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5 flex-1 flex flex-col justify-between">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border"
+                            style={{
+                              backgroundColor: 'var(--color-surface-hover)',
+                              borderColor: 'var(--color-border)',
+                              color: '#d97706',
+                            }}
+                          >
+                            {post.postType === 'DEBATE' ? '⚖️ DEBATE' : '🔥 TAKE'}
+                          </span>
+                          <span className="text-[10px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
+                            {new Date(post.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                          </span>
+                        </div>
+
+                        <p className="text-xs sm:text-sm font-bold line-clamp-3 leading-snug flex-1" style={{ color: 'var(--color-text-primary)' }}>
+                          "{post.title || post.content}"
+                        </p>
+
+                        <div className="text-[10px] font-mono uppercase truncate" style={{ color: 'var(--color-text-muted)' }}>
+                          #{post.category || post.topic || 'General'}
                         </div>
                       </div>
                     )}
 
-                    {/* Instagram Hover Overlay with Heart / Votes and Comments */}
-                    <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-6 text-white font-mono font-bold text-sm backdrop-blur-[2px]">
-                      <div className="flex items-center gap-1.5 text-amber-400">
-                        <Heart className="w-5 h-5 fill-amber-400" />
-                        <span>{totalVotes}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-neutral-300">
-                        <MessageSquare className="w-5 h-5 fill-neutral-300" />
-                        <span>{commentsCount}</span>
-                      </div>
+                    {/* Stats Footer Bar */}
+                    <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t text-[11px] font-mono" style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
+                      <span className="flex items-center gap-1 text-amber-500 font-bold">
+                        🔥 {totalVotes} Votes
+                      </span>
+                      <span className="flex items-center gap-1">
+                        💬 {commentsCount} Comments
+                      </span>
                     </div>
                   </div>
                 );

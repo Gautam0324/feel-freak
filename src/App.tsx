@@ -745,9 +745,9 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
         allCommunities={communities}
       />
 
-      {/* Primary Layout Container (Fixed Height, Viewport Bound) */}
-      <div className="max-w-[90%] w-full mx-auto flex-1 flex min-h-0 overflow-hidden">
-        {/* Left Navigation Sidebar (Locked in place) */}
+      {/* Primary Layout Container (100% full width on mobile/phone, bounded max width on desktop) */}
+      <div className="w-full max-w-full lg:max-w-[90%] mx-auto flex-1 flex min-h-0 overflow-hidden">
+        {/* Left Navigation Sidebar (Locked in place on desktop) */}
         <SidebarLeft
           activeTab={activeTab}
           currentUser={currentUser}
@@ -755,8 +755,8 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
           setActiveTab={(tab) => navigateToTab(tab)}
         />
 
-        {/* Main Center Content Area (ONLY section that scrolls) */}
-        <main ref={mainScrollRef} className="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8">
+        {/* Main Center Content Area (ONLY section that scrolls, with bottom padding for mobile navbar) */}
+        <main ref={mainScrollRef} className="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar p-3 sm:p-5 lg:p-8 pb-20 lg:pb-8">
           {/* Sub-view: Debate Detail */}
           {selectedDebateId ? (
             <DebateDetailView

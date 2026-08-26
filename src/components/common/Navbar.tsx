@@ -122,7 +122,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         borderColor: 'var(--nav-border)',
       }}
     >
-      <div className="max-w-[90%] mx-auto flex items-center justify-between gap-4">
+      <div className="w-full max-w-full lg:max-w-[90%] mx-auto flex items-center justify-between gap-4">
         {/* Brand */}
         <div className="flex items-center gap-3">
           <button
@@ -355,32 +355,32 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Action Controls & Gamification Badges */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {user ? (
             <>
-              {/* Active Daily Streak Indicator Badge */}
+              {/* Active Daily Streak Indicator Badge (compact on phone) */}
               <div
                 id="streak-status-badge"
-                title={`Active Daily Streak: ${user.streakDays || 1} Day${(user.streakDays || 1) > 1 ? 's' : ''} (Automatically claimed daily on login)`}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold cursor-default"
+                title={`Active Daily Streak: ${user.streakDays || 1} Day${(user.streakDays || 1) > 1 ? 's' : ''}`}
+                className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold cursor-default"
               >
-                <Zap className="w-4 h-4 fill-amber-400 text-amber-400 animate-pulse" />
-                <span className="font-mono">{user.streakDays || 1}d Streak 🔥</span>
+                <Zap className="w-3.5 h-3.5 fill-amber-400 text-amber-400 animate-pulse shrink-0" />
+                <span className="font-mono">{user.streakDays || 1}d <span className="hidden sm:inline">Streak 🔥</span></span>
               </div>
 
-              {/* Level & FP Indicator */}
+              {/* Level & FP Indicator (compact on phone) */}
               <div
                 id="user-fp-badge"
                 onClick={() => setActiveTab('profile')}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition-colors"
+                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition-colors"
               >
                 <div className="flex items-center gap-1 text-xs font-bold text-indigo-400 font-mono">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>LVL {user.level || 1}</span>
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                  <span>L{user.level || 1}</span>
                 </div>
                 <div className="h-3 w-px bg-zinc-800" />
                 <div className="text-xs font-semibold text-zinc-300 font-mono">
-                  {(user.fp || 0).toLocaleString()} <span className="text-zinc-500 text-[10px]">FP</span>
+                  {(user.fp || 0).toLocaleString()} <span className="text-zinc-500 text-[10px] hidden sm:inline">FP</span>
                 </div>
               </div>
 

@@ -44,7 +44,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const shareUrl = getShareUrl();
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(`${title} - ${subtitle || 'Join the debate on FeelFreak'} \n${shareUrl}`);
+    navigator.clipboard.writeText(shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

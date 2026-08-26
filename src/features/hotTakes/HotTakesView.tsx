@@ -149,15 +149,15 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
             key={take.id}
             className="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700 transition-all space-y-4 shadow-sm"
           >
-            <div className="flex items-center justify-between text-xs font-mono">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
                 <img
                   src={take.authorAvatar}
                   alt={take.authorUsername}
-                  className="w-8 h-8 rounded-full object-cover border border-neutral-700"
+                  className="w-8 h-8 rounded-full object-cover border border-neutral-700 shrink-0"
                 />
-                <div>
-                  <span className="font-bold text-white block">@{take.authorUsername}</span>
+                <div className="min-w-0 truncate">
+                  <span className="font-bold text-white block truncate">@{take.authorUsername}</span>
                   <span className="text-[10px] text-amber-500">LVL {take.authorLevel}</span>
                 </div>
                 {take.authorId !== currentUser?.id && take.authorUsername !== currentUser?.username && (
@@ -177,7 +177,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                         console.error('Follow error:', e);
                       }
                     }}
-                    className={`ml-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase transition-all cursor-pointer ${
+                    className={`shrink-0 ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase transition-all cursor-pointer ${
                       currentUser?.followingUserIds?.includes(take.authorId)
                         ? 'bg-neutral-800 text-neutral-400 border border-neutral-700 hover:text-red-400'
                         : 'bg-amber-500 hover:bg-amber-400 text-black font-black'
@@ -188,13 +188,13 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center gap-3">
-                <span className="text-[10px] text-neutral-400 uppercase">
+              <div className="flex items-center gap-2 shrink-0 ml-auto">
+                <span className="text-[10px] text-neutral-400 uppercase font-mono max-w-[110px] truncate">
                   #{take.topic}
                 </span>
                 <button
                   onClick={() => onOpenShare(take.content, `Hot Take by @${take.authorUsername}`, 'DEBATE', { votesA: take.reactions.agree, votesB: take.reactions.disagree, sideA: 'AGREE', sideB: 'DISAGREE' })}
-                  className="text-neutral-500 hover:text-white transition-colors"
+                  className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                 </button>

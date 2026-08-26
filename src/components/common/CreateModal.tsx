@@ -278,13 +278,13 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 lg:p-6 animate-fade-scale overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 animate-fade-scale overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div 
-        className="relative border rounded-3xl w-full lg:w-[70%] max-w-[70%] overflow-hidden my-auto backdrop-filter backdrop-blur-xl transition-all duration-300 shadow-2xl"
+        className="relative border rounded-t-3xl sm:rounded-3xl w-full max-w-full sm:max-w-2xl lg:max-w-5xl overflow-hidden my-auto max-h-[92vh] sm:max-h-[88vh] flex flex-col backdrop-filter backdrop-blur-xl transition-all duration-300 shadow-2xl"
         style={{
           backgroundColor: 'var(--color-surface)',
           borderColor: 'var(--color-border)',
@@ -293,27 +293,27 @@ export const CreateModal: React.FC<CreateModalProps> = ({
       >
         {/* Ambient Top Glow Line */}
         <div 
-          className={`h-1.5 w-full bg-gradient-to-r ${activeTabConfig.gradient} transition-all duration-500`} 
+          className={`h-1.5 w-full bg-gradient-to-r ${activeTabConfig.gradient} transition-all duration-500 shrink-0`} 
         />
 
         {/* Modal Header */}
         <div 
-          className="px-6 py-4 border-b flex items-center justify-between"
+          className="px-4 sm:px-6 py-3.5 sm:py-4 border-b flex items-center justify-between shrink-0"
           style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface-secondary)' }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <div 
-              className={`w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br ${activeTabConfig.gradient} text-black font-black shadow-md`}
+              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center bg-gradient-to-br ${activeTabConfig.gradient} text-black font-black shadow-md shrink-0`}
             >
               {activeTabConfig.icon}
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
+                <h2 className="text-sm sm:text-base font-bold tracking-tight truncate" style={{ color: 'var(--color-text-primary)' }}>
                   Spawn Opinion & Dialogue
                 </h2>
                 <span 
-                  className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border"
+                  className="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider border shrink-0 hidden sm:inline"
                   style={{
                     backgroundColor: 'var(--color-surface)',
                     borderColor: 'var(--color-border)',
@@ -323,16 +323,16 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   {activeTabConfig.badge}
                 </span>
               </div>
-              <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+              <p className="text-[11px] sm:text-xs truncate hidden sm:block" style={{ color: 'var(--color-text-muted)' }}>
                 Post questions & answers, consensus polls, structured debates, or open discussions
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-2">
             <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs font-semibold">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>+{activeTabConfig.rewardFp} FP Reward</span>
+              <span>+{activeTabConfig.rewardFp} FP</span>
             </div>
             <button
               onClick={onClose}
@@ -344,13 +344,13 @@ export const CreateModal: React.FC<CreateModalProps> = ({
           </div>
         </div>
 
-        {/* Segmented Type Navigator - 5 Dedicated Tabs */}
+        {/* Segmented Type Navigator - Horizontally Scrollable on Mobile */}
         <div 
-          className="p-3 sm:px-6 border-b"
+          className="p-2 sm:p-3 sm:px-6 border-b shrink-0"
           style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
         >
           <div 
-            className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl border"
+            className="flex items-center gap-1 sm:grid sm:grid-cols-5 p-1 rounded-2xl border overflow-x-auto no-scrollbar"
             style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
           >
             {TABS.map((tab) => {
@@ -360,7 +360,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setContentType(tab.id)}
-                  className={`relative py-2 px-2 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`relative py-2 px-3 sm:px-2 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer shrink-0 sm:shrink ${
                     isActive
                       ? 'shadow-sm font-bold'
                       : 'hover:opacity-80'
@@ -374,7 +374,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   <span style={{ color: isActive ? tab.color : 'inherit' }}>
                     {tab.icon}
                   </span>
-                  <span className="truncate">{tab.label}</span>
+                  <span className="whitespace-nowrap">{tab.label}</span>
                   {isActive && (
                     <span 
                       className="absolute -bottom-1 w-4 h-0.5 rounded-full"
@@ -389,11 +389,11 @@ export const CreateModal: React.FC<CreateModalProps> = ({
 
         {/* Dual Pane: Left = Inputs Form, Right = Real-Time Desktop Live Preview */}
         <div 
-          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x max-h-[72vh] overflow-y-auto"
+          className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x max-h-[72vh] overflow-y-auto w-full"
           style={{ borderColor: 'var(--color-border)' }}
         >
-          {/* LEFT FORM PANE (Cols: 7) */}
-          <form onSubmit={handleSubmit} className="lg:col-span-7 p-6 space-y-4.5 overflow-y-auto custom-scrollbar flex flex-col justify-between">
+          {/* LEFT FORM PANE (Full width on mobile, Cols: 7 on Desktop) */}
+          <form onSubmit={handleSubmit} className="col-span-1 lg:col-span-7 p-4 sm:p-6 space-y-4 sm:space-y-4.5 overflow-y-auto custom-scrollbar flex flex-col justify-between w-full">
             <div className="space-y-4.5">
               {/* Title or Motion Input */}
               {contentType !== 'HOT_TAKE' && (
@@ -850,9 +850,9 @@ export const CreateModal: React.FC<CreateModalProps> = ({
             </div>
           </form>
 
-          {/* RIGHT LIVE PREVIEW PANE (Cols: 5) */}
+          {/* RIGHT LIVE PREVIEW PANE (Cols: 5) - Hidden on Mobile */}
           <div 
-            className="lg:col-span-5 p-6 flex flex-col justify-between overflow-y-auto custom-scrollbar"
+            className="hidden lg:flex lg:col-span-5 p-6 flex-col justify-between overflow-y-auto custom-scrollbar"
             style={{ backgroundColor: 'var(--color-surface-secondary)' }}
           >
             <div className="space-y-3">
