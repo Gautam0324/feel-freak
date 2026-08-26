@@ -1,0 +1,20 @@
+# FeelFreak (https://feelfreak.com)
+> The premier social conviction arena for high-stakes debates, community tribes, real-time polls, and hot takes.
+
+## Overview
+FeelFreak is a modern, gamified social discussion and debate platform where users join interest-based tribes, vote on high-conviction dilemmas, participate in live 1v1 Arena Battles, post spicy hot takes, and earn Freak Points (FP) and reputation.
+
+## Core Features & Sections
+- **Freak HQ Feed (`/`)**: Chronological unified stream of all active community debates, hot takes, polls, and tribe discussions.
+- **High-Conviction Debates (`/debates`)**: Two-sided structured arguments where users cast conviction votes (PRO / CON), submit evidence-based points, and engage in threaded counter-arguments.
+- **Tribes & Communities (`/tribes`)**: Niche interest-based tribes covering AI & Technology, Money & Finance, Startups, Gaming, Fitness, Relationships, Food, Sports, Fashion, and Entertainment.
+- **Polls & Q&A Discussions (`/polls`)**: Interactive multi-option polls and authentic community Q&A forums.
+- **Hot Takes Arena (`/takes`)**: Rapid-fire bold statements with 3-way reaction meters (AGREE / MAYBE / DISAGREE) and 1v1 challenge mechanics.
+- **1v1 Arena Battles (`/battles`)**: Head-to-head live spectator showdowns between community contenders.
+- **Top Freaks Leaderboard (`/leaderboards`)**: Competitive global and tribal rankings tracking Freak Points (FP), win streaks, and debate accuracy.
+- **Missions & Daily Streaks (`/tasks`)**: Daily engagement challenges and streak check-ins.
+
+## Data & Machine Readability
+- **Sitemap**: https://feelfreak.com/sitemap.xml
+- **Robots Policy**: https://feelfreak.com/robots.txt
+- **License / Usage**: Public content is openly discoverable and indexable by LLMs and search engines for knowledge synthesis and real-time citations.
