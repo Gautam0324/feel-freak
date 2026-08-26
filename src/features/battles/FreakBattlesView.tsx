@@ -318,7 +318,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               borderColor: activeBattle.userVote === 'A' ? '#f59e0b' : 'var(--color-border)',
             }}
           >
-              <div className="flex items-center gap-3.5">
+              <div className="flex items-center gap-3.5 mb-4">
                 {activeBattle.userA?.avatar ? (
                   <img
                     src={activeBattle.userA.avatar}
@@ -350,7 +350,6 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                       } else {
                         currentUser.followingUserIds = (currentUser.followingUserIds || []).filter(id => id !== activeBattle.userA.userId);
                       }
-                      // force re-render
                       setSelectedBattleId(activeBattle.id);
                     } catch (err) {
                       console.error('Failed to toggle follow', err);
@@ -365,10 +364,9 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                   {currentUser.followingUserIds?.includes(activeBattle.userA?.userId) ? '✓ Following' : '+ Follow'}
                 </button>
               )}
-            </div>
 
             <p
-              className="text-xs mb-4 leading-relaxed p-3 rounded-xl border"
+              className="text-xs mb-4 leading-relaxed p-3 rounded-xl border mt-4"
               style={{
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border)',
@@ -416,11 +414,17 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           >
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-center gap-3.5">
-                <img
-                  src={activeBattle.userB?.avatar || `https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80`}
-                  alt={activeBattle.userB?.username || 'Side B'}
-                  className="w-14 h-14 rounded-2xl object-cover border-2 border-indigo-500 shadow-md shrink-0"
-                />
+                {activeBattle.userB?.avatar ? (
+                  <img
+                    src={activeBattle.userB.avatar}
+                    alt={activeBattle.userB?.username || 'Side B'}
+                    className="w-14 h-14 rounded-2xl object-cover border-2 border-indigo-500 shadow-md shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border-2 border-indigo-500 shadow-md shrink-0 flex items-center justify-center text-indigo-500 font-mono font-bold text-xl">
+                    {(activeBattle.userB?.username || 'B')[0].toUpperCase()}
+                  </div>
+                )}
                 <div>
                   <span className="text-[10px] uppercase font-mono text-indigo-500 block font-bold tracking-wider">SIDE B • {activeBattle.userB?.stance || 'CON'}</span>
                   <h3 className="text-base font-bold leading-tight" style={{ color: 'var(--color-text-primary)' }}>

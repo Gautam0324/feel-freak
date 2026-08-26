@@ -437,7 +437,6 @@ Categories & Tribes to choose from:
   "isBrand": ${params.isBrand},
   "title": "A catchy, conversational, punchy question or title",
   "description": "1-3 sentences providing real-life context or personal dilemma in simple, relatable words",
-  "imageUrl": "Optional relevant high-quality photo keyword or Unsplash URL (e.g. https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=800&q=80)",
   "sideA": "Option A / Pro Stance (required if DEBATE)",
   "sideB": "Option B / Con Stance (required if DEBATE)",
   "content": "A bold, punchy 1-2 sentence hot take (required if HOT_TAKE)",
