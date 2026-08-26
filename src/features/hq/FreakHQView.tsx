@@ -894,14 +894,20 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         </span>
                         <span className="font-bold uppercase" style={{ color: 'var(--color-text-secondary)' }}>{deb.communityName}</span>
                         <span style={{ color: 'var(--color-text-muted)' }}>•</span>
-                        <button
-                          type="button"
+                        <div
                           onClick={() => onSelectUser?.(deb.authorUsername)}
-                          className="hover:text-amber-500 transition-colors cursor-pointer"
-                          style={{ color: 'var(--color-text-secondary)' }}
+                          className="flex items-center gap-1.5 cursor-pointer group/user"
                         >
-                          @{deb.authorUsername}
-                        </button>
+                          <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-[10px] flex items-center justify-center font-mono">
+                            {((deb.authorUsername || 'F')[0]).toUpperCase()}
+                          </div>
+                          <span
+                            className="hover:text-amber-500 transition-colors font-medium"
+                            style={{ color: 'var(--color-text-secondary)' }}
+                          >
+                            @{deb.authorUsername}
+                          </span>
+                        </div>
                       </div>
                       <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                         {new Date(deb.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -1309,14 +1315,20 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         )}
                         <span className="font-bold uppercase" style={{ color: 'var(--color-text-secondary)' }}>{q.communityName}</span>
                         <span style={{ color: 'var(--color-text-muted)' }}>•</span>
-                        <button
-                          type="button"
+                        <div
                           onClick={() => onSelectUser?.(q.authorUsername)}
-                          className="hover:text-cyan-600 transition-colors cursor-pointer"
-                          style={{ color: 'var(--color-text-secondary)' }}
+                          className="flex items-center gap-1.5 cursor-pointer group/user"
                         >
-                          @{q.authorUsername}
-                        </button>
+                          <div className="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-500 font-bold text-[10px] flex items-center justify-center font-mono">
+                            {((q.authorUsername || 'F')[0]).toUpperCase()}
+                          </div>
+                          <span
+                            className="hover:text-cyan-500 transition-colors font-medium"
+                            style={{ color: 'var(--color-text-secondary)' }}
+                          >
+                            @{q.authorUsername}
+                          </span>
+                        </div>
                       </div>
                       <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
                         {isQnA ? `${(q.commentsCount || 0)} Answers` : `${q.totalVotes.toLocaleString()} Votes`}

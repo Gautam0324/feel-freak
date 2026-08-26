@@ -476,7 +476,12 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                 className="p-4 rounded-xl bg-neutral-900/40 border border-neutral-800 space-y-3"
               >
                 <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="font-bold text-white">@{arg.authorUsername}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-[10px] flex items-center justify-center font-mono">
+                      {((arg.authorUsername || 'F')[0]).toUpperCase()}
+                    </div>
+                    <span className="font-bold text-white">@{arg.authorUsername}</span>
+                  </div>
                   <span className="text-[10px] text-neutral-500">
                     {new Date(arg.createdAt).toLocaleDateString()}
                   </span>
@@ -507,7 +512,12 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                     {arg.replies?.map((reply, idx) => (
                       <div key={reply.id || idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
                         <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
-                          <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                          <div className="flex items-center gap-1.5">
+                            <div className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold text-[8px] flex items-center justify-center font-mono">
+                              {((reply.authorUsername || 'F')[0]).toUpperCase()}
+                            </div>
+                            <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                          </div>
                           <span>{reply.createdAt ? new Date(reply.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
                         </div>
                         <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
@@ -517,7 +527,12 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
                     {argReplies[arg.id]?.map((reply, idx) => (
                       <div key={idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
                         <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
-                          <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                          <div className="flex items-center gap-1.5">
+                            <div className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold text-[8px] flex items-center justify-center font-mono">
+                              {((reply.authorUsername || 'F')[0]).toUpperCase()}
+                            </div>
+                            <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                          </div>
                           <span>{reply.time}</span>
                         </div>
                         <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>

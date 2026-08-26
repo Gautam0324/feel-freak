@@ -129,7 +129,12 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                     {deb.communityName}
                   </span>
                   <span className="text-neutral-600">•</span>
-                  <span className="text-neutral-400">@{deb.authorUsername}</span>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-[10px] flex items-center justify-center font-mono">
+                      {((deb.authorUsername || 'F')[0]).toUpperCase()}
+                    </div>
+                    <span className="text-neutral-400">@{deb.authorUsername}</span>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2">
