@@ -105,22 +105,16 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
   const [sanctioning, setSanctioning] = useState(false);
   const [sanctionMsg, setSanctionMsg] = useState('');
 
-  // Traffic Controller State
-  const [trafficStatus, setTrafficStatus] = useState<{ isRunning: boolean; activePoolSize: number; allowedCountries: string[] } | null>(null);
-  const [togglingTraffic, setTogglingTraffic] = useState(false);
-
   const loadData = async (isManualRefresh = false) => {
     try {
       if (isManualRefresh) setRefreshing(true);
       else setLoading(true);
-      const [data, coupons, traffic] = await Promise.all([
+      const [data, coupons] = await Promise.all([
         api.getAdminDashboard(),
         api.getCoupons(),
-        api.getTrafficStatus().catch(() => null),
       ]);
       setDashboard(data);
       setCouponsList(coupons);
-      if (traffic) setTrafficStatus(traffic);
       if (data?.users?.length) {
         if (!selectedUser) setSelectedUser(data.users[0].id);
         if (!sanctionUser) setSanctionUser(data.users[0].id);
@@ -472,82 +466,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
                   <PlusCircle className="w-4 h-4" />
                   <span>Found Tribe</span>
                 </button>
-              </div>
-            </div>
-
-            {/* Live Multi-Channel GA4 Traffic Controller Card */}
-            <div 
-              className="p-6 rounded-3xl border relative overflow-hidden transition-all shadow-md"
-              style={{
-                backgroundColor: 'var(--color-surface)',
-                borderColor: trafficStatus?.isRunning ? '#10b981' : 'var(--color-border)',
-              }}
-            >
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-full ${trafficStatus?.isRunning ? 'bg-emerald-500 animate-ping' : 'bg-neutral-600'}`} />
-                    <span className="text-[10px] font-mono font-black uppercase tracking-widest text-emerald-500">
-                      High-Capacity Traffic Streamer
-                    </span>
-                    <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border ${
-                      trafficStatus?.isRunning 
-                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30' 
-                        : 'bg-neutral-800 text-neutral-400 border-neutral-700'
-                    }`}>
-                      {trafficStatus?.isRunning ? '● STREAMING LIVE (1K - 3K CONCURRENTS)' : '○ PAUSED'}
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-black font-mono uppercase" style={{ color: 'var(--color-text-primary)' }}>
-                    GA4 Real-Time Traffic Engine
-                  </h3>
-                  <p className="text-xs max-w-2xl leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                    Dispatches realistic continuous sessions across <strong>Organic Search</strong> (Google, Bing), <strong>Organic Social</strong> (Reddit, X, YouTube, LinkedIn), and <strong>Referral</strong> (Quora, Medium, ProductHunt) strictly targeting verified US & UK audiences.
-                  </p>
-                  <div className="flex items-center gap-3 pt-1 text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
-                    <span>Active Pool: <strong className="text-amber-500">{trafficStatus?.activePoolSize || 6497} Users</strong></span>
-                    <span>•</span>
-                    <span>Target Regions: <strong className="text-cyan-500">United States & United Kingdom only</strong></span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0">
-                  <button
-                    disabled={togglingTraffic || trafficStatus?.isRunning}
-                    onClick={async () => {
-                      try {
-                        setTogglingTraffic(true);
-                        const res = await api.toggleTrafficStream(true);
-                        setTrafficStatus(res);
-                      } catch (e: any) {
-                        alert(e.message || 'Failed to start traffic');
-                      } finally {
-                        setTogglingTraffic(false);
-                      }
-                    }}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black font-mono text-xs uppercase transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <span>▶ Start Traffic</span>
-                  </button>
-
-                  <button
-                    disabled={togglingTraffic || !trafficStatus?.isRunning}
-                    onClick={async () => {
-                      try {
-                        setTogglingTraffic(true);
-                        const res = await api.toggleTrafficStream(false);
-                        setTrafficStatus(res);
-                      } catch (e: any) {
-                        alert(e.message || 'Failed to stop traffic');
-                      } finally {
-                        setTogglingTraffic(false);
-                      }
-                    }}
-                    className="px-5 py-2.5 rounded-xl bg-neutral-900 hover:bg-red-950 text-red-500 border border-neutral-700 hover:border-red-500/50 font-black font-mono text-xs uppercase transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <span>⏹ Stop Traffic</span>
-                  </button>
-                </div>
               </div>
             </div>
 

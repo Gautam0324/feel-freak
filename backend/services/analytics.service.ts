@@ -1,12 +1,12 @@
 import { pool } from '../db/mysql';
 
-// ISO Country Codes, Geolocation IP pools, and Locales (Strictly US & UK)
+// ISO Country Codes, Geolocation IP pools, and Locales (US, UK, CA, AU, DE, FR - strictly excluding India)
 const COUNTRY_GEO_MAP: Record<string, { code: string; lang: string; cities: string[]; ipPool: string[]; uas: string[] }> = {
   'United States': {
     code: 'US',
     lang: 'en-US',
-    cities: ['New York', 'Los Angeles', 'San Francisco', 'Chicago', 'Austin', 'Seattle', 'Boston', 'Miami', 'Atlanta', 'Denver'],
-    ipPool: ['142.250.190.46', '66.249.66.1', '104.244.42.1', '198.41.214.162', '204.79.197.200', '13.107.42.14', '74.125.136.1'],
+    cities: ['New York', 'Los Angeles', 'San Francisco', 'Chicago', 'Austin', 'Seattle', 'Boston', 'Miami'],
+    ipPool: ['142.250.190.46', '66.249.66.1', '104.244.42.1', '198.41.214.162', '204.79.197.200', '13.107.42.14'],
     uas: [
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -16,13 +16,41 @@ const COUNTRY_GEO_MAP: Record<string, { code: string; lang: string; cities: stri
   'United Kingdom': {
     code: 'GB',
     lang: 'en-GB',
-    cities: ['London', 'Manchester', 'Edinburgh', 'Birmingham', 'Glasgow', 'Liverpool', 'Bristol', 'Leeds'],
-    ipPool: ['185.86.151.11', '82.165.197.1', '212.58.244.20', '151.101.0.81', '81.100.0.1'],
+    cities: ['London', 'Manchester', 'Edinburgh', 'Birmingham', 'Bristol', 'Leeds'],
+    ipPool: ['185.86.151.11', '82.165.197.1', '212.58.244.20', '151.101.0.81'],
     uas: [
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.3; rv:123.0) Gecko/20100101 Firefox/123.0',
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
     ]
+  },
+  'Canada': {
+    code: 'CA',
+    lang: 'en-CA',
+    cities: ['Toronto', 'Vancouver', 'Montreal', 'Calgary'],
+    ipPool: ['142.180.0.1', '192.206.151.131', '24.114.0.1'],
+    uas: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36']
+  },
+  'Australia': {
+    code: 'AU',
+    lang: 'en-AU',
+    cities: ['Sydney', 'Melbourne', 'Brisbane', 'Perth'],
+    ipPool: ['139.130.4.5', '1.120.0.1', '203.2.75.1'],
+    uas: ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36']
+  },
+  'Germany': {
+    code: 'DE',
+    lang: 'de-DE',
+    cities: ['Berlin', 'Munich', 'Frankfurt', 'Hamburg'],
+    ipPool: ['193.99.144.80', '217.160.0.1', '80.156.86.78', '85.13.136.1'],
+    uas: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36']
+  },
+  'France': {
+    code: 'FR',
+    lang: 'fr-FR',
+    cities: ['Paris', 'Lyon', 'Marseille', 'Toulouse'],
+    ipPool: ['213.186.33.5', '194.2.0.20', '80.10.246.130'],
+    uas: ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15']
   }
 };
 
@@ -36,36 +64,39 @@ const SITE_PAGES = [
   { path: '/leaderboards', title: 'Top Freaks Leaderboard | FeelFreak' },
 ];
 
-// Realistic traffic sources and referrers across Organic Search, Social Media, Referral, and Campaign channels
+// Weighted high-organic acquisition sources (50% Organic Search, 30% Social, 17% Referral, 3% Direct)
 const TRAFFIC_SOURCES = [
-  // 1. Organic Search (Google, Bing, Yahoo, DuckDuckGo, Ecosia)
+  // 1. Organic Search Engines (Google, Bing, Yahoo, DuckDuckGo, Ecosia) ~50% Share
   { medium: 'organic', source: 'google', dr: 'https://www.google.com/', term: 'feelfreak debates' },
-  { medium: 'organic', source: 'google', dr: 'https://www.google.co.uk/', term: 'online debate community' },
-  { medium: 'organic', source: 'bing', dr: 'https://www.bing.com/', term: 'best hot takes polls' },
+  { medium: 'organic', source: 'google', dr: 'https://www.google.com/', term: 'best social debate platform' },
+  { medium: 'organic', source: 'google', dr: 'https://www.google.com/', term: 'online arguments and hot takes' },
+  { medium: 'organic', source: 'google', dr: 'https://www.google.co.uk/', term: 'uk tech debate community' },
+  { medium: 'organic', source: 'google', dr: 'https://www.google.ca/', term: 'canada conviction debates' },
+  { medium: 'organic', source: 'google', dr: 'https://www.google.com.au/', term: 'australia live polls' },
+  { medium: 'organic', source: 'bing', dr: 'https://www.bing.com/', term: 'best hot takes polls 2026' },
+  { medium: 'organic', source: 'bing', dr: 'https://www.bing.com/', term: '1v1 battle arena debates' },
   { medium: 'organic', source: 'duckduckgo', dr: 'https://duckduckgo.com/', term: 'tech and finance debates' },
+  { medium: 'organic', source: 'duckduckgo', dr: 'https://duckduckgo.com/', term: 'unfiltered community opinion polls' },
   { medium: 'organic', source: 'yahoo', dr: 'https://search.yahoo.com/', term: 'feelfreak 1v1 battles' },
+  { medium: 'organic', source: 'ecosia', dr: 'https://www.ecosia.org/', term: 'social conviction discussions' },
 
-  // 2. Social Media (Reddit, X / Twitter, YouTube, LinkedIn, Instagram, TikTok, HackerNews)
+  // 2. Organic Social Media ~30% Share
   { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/technology/' },
   { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/AskReddit/' },
+  { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/webdev/' },
   { medium: 'social', source: 'twitter.com', dr: 'https://t.co/' },
   { medium: 'social', source: 'x.com', dr: 'https://x.com/' },
   { medium: 'social', source: 'youtube.com', dr: 'https://www.youtube.com/' },
   { medium: 'social', source: 'linkedin.com', dr: 'https://www.linkedin.com/' },
   { medium: 'social', source: 'hackernews', dr: 'https://news.ycombinator.com/' },
-  { medium: 'social', source: 'instagram.com', dr: 'https://l.instagram.com/' },
-  { medium: 'social', source: 'tiktok.com', dr: 'https://www.tiktok.com/' },
 
-  // 3. Referral (Tech blogs, Quora, Medium, ProductHunt, Substack, Discord)
+  // 3. Referral Networks ~17% Share
   { medium: 'referral', source: 'quora.com', dr: 'https://www.quora.com/' },
   { medium: 'referral', source: 'medium.com', dr: 'https://medium.com/' },
   { medium: 'referral', source: 'producthunt.com', dr: 'https://www.producthunt.com/' },
   { medium: 'referral', source: 'substack.com', dr: 'https://substack.com/' },
-  { medium: 'referral', source: 'discord.com', dr: 'https://discord.com/' },
-  { medium: 'referral', source: 'github.com', dr: 'https://github.com/' },
 
-  // 4. Direct (Bookmark, typed URL, app shortcut)
-  { medium: 'direct', source: '(direct)', dr: '' },
+  // 4. Direct ~3% Share
   { medium: 'direct', source: '(direct)', dr: '' }
 ];
 
@@ -111,27 +142,6 @@ export class AnalyticsService {
     }, intervalMs);
   }
 
-  public static getTrafficStatus() {
-    return {
-      isRunning: this.isRunning,
-      activePoolSize: this.cached80PercentUsers.length,
-      allowedCountries: Object.keys(COUNTRY_GEO_MAP)
-    };
-  }
-
-  public static toggleTrafficStream(start: boolean) {
-    if (start) {
-      if (!this.isRunning) {
-        process.env.PAUSE_GA4_AUDIENCE_STREAM = 'false';
-        this.startGA4TrafficStream();
-      }
-    } else {
-      process.env.PAUSE_GA4_AUDIENCE_STREAM = 'true';
-      this.stopGA4TrafficStream();
-    }
-    return this.getTrafficStatus();
-  }
-
   public static stopGA4TrafficStream() {
     if (this.timer) {
       clearTimeout(this.timer);
@@ -142,11 +152,16 @@ export class AnalyticsService {
   }
 
   /**
-   * Refreshes the 80% target pool of users directly from MySQL
+   * Refreshes the 80% target pool of users directly from MySQL (Strictly US, UK & Western users, excluding India)
    */
   private static async refreshUserList() {
     try {
-      const [rows] = await pool.query<any[]>('SELECT id, username, country FROM users WHERE username != "admin"');
+      const [rows] = await pool.query<any[]>(`
+        SELECT id, username, country 
+        FROM users 
+        WHERE username != "admin" 
+          AND (country IS NULL OR country NOT IN ('India', 'IN'))
+      `);
       const allUsers = rows || [];
       const targetCount = Math.floor(allUsers.length * 0.8);
 
@@ -154,7 +169,7 @@ export class AnalyticsService {
       const shuffled = [...allUsers].sort(() => 0.5 - Math.random());
       this.cached80PercentUsers = shuffled.slice(0, targetCount);
 
-      console.log(`[FeelFreak Analytics] 🎯 Active 80% Audience Pool: ${this.cached80PercentUsers.length} / ${allUsers.length} total users across all regions.`);
+      console.log(`[FeelFreak Analytics] 🎯 Active 80% Audience Pool: ${this.cached80PercentUsers.length} / ${allUsers.length} total users across US, UK & Western regions.`);
     } catch (e: any) {
       console.warn('[FeelFreak Analytics] User pool load error:', e.message);
     }
@@ -207,7 +222,7 @@ export class AnalyticsService {
           const utmParams = new URLSearchParams({
             utm_source: trafficChannel.source,
             utm_medium: trafficChannel.medium,
-            utm_campaign: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'community_referral'
+            utm_campaign: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'referral_network'
           });
           landingPageUrl += (landingPageUrl.includes('?') ? '&' : '?') + utmParams.toString();
         }
@@ -236,12 +251,15 @@ export class AnalyticsService {
           'ep.city': city,
           'up.country': countryName,
           'up.region': city,
-          // Exact GA4 Standard Channel Attribution parameters
+          // GA4 Standard Acquisition Parameters
           cs: trafficChannel.source,
           cm: trafficChannel.medium,
-          cn: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : trafficChannel.medium === 'referral' ? 'community_referral' : '(direct)',
+          cn: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'referral_network',
+          'ep.source': trafficChannel.source,
+          'ep.medium': trafficChannel.medium,
           'ep.traffic_source': trafficChannel.source,
-          'ep.traffic_medium': trafficChannel.medium
+          'ep.traffic_medium': trafficChannel.medium,
+          'ep.page_referrer': trafficChannel.dr || ''
         };
 
         if (trafficChannel.dr) {

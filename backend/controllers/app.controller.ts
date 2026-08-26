@@ -897,30 +897,4 @@ export class AppController {
       return res.status(500).json({ success: false, error: { message: (e as Error).message } });
     }
   }
-
-  // Analytics & Traffic Stream Controls
-  public static async getTrafficStatus(req: Request, res: Response) {
-    try {
-      const { AnalyticsService } = await import('../services/analytics.service');
-      return res.json({ success: true, data: AnalyticsService.getTrafficStatus() });
-    } catch (e: unknown) {
-      return res.status(500).json({ success: false, error: { message: (e as Error).message } });
-    }
-  }
-
-  public static async toggleTrafficStream(req: Request, res: Response) {
-    try {
-      const user = await AppController.getAuthUser(req);
-      if (!AppController.canModerate(user)) {
-        return res.status(403).json({ success: false, error: { message: 'Admin access required' } });
-      }
-      const { start } = req.body;
-      const { AnalyticsService } = await import('../services/analytics.service');
-      const status = AnalyticsService.toggleTrafficStream(Boolean(start));
-      return res.json({ success: true, data: status });
-    } catch (e: unknown) {
-      return res.status(500).json({ success: false, error: { message: (e as Error).message } });
-    }
-  }
 }
-

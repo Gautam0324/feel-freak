@@ -515,16 +515,21 @@ export class AutomaterService {
     if (this.isRunning) return;
     this.isRunning = true;
     const progress = this.getProgressData();
-    console.log(`[FeelFreak Automater] 🚀 Service initialized (Today's Progress: ${progress.todayCount || 0}/${this.MAX_DAILY_POSTS} | 5-Min Continuous Arguments & Polls)`);
+    console.log(`[FeelFreak Automater] ⏸️ Automated new post generation is currently PAUSED.`);
 
-    // 1. Run first automated post burst after 5s
-    setTimeout(() => {
-      this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Post cycle error:', err));
-      this.scheduleNextCycle(baseIntervalMinutes);
-    }, 5000);
+    // If PAUSE_AUTOMATED_POSTS is set to false, resume automated post cycles
+    if (process.env.PAUSE_AUTOMATED_POSTS === 'false') {
+      console.log(`[FeelFreak Automater] 🚀 Service active (Today's Progress: ${progress.todayCount || 0}/${this.MAX_DAILY_POSTS} | 5-Min Continuous Arguments & Polls)`);
+
+      // 1. Run first automated post burst after 5s
+      setTimeout(() => {
+        this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Post cycle error:', err));
+        this.scheduleNextCycle(baseIntervalMinutes);
+      }, 5000);
+    }
 
     // 2. Start continuous 5-minute background pulse for new arguments, comments, rebuttals & live votes
-    this.startContinuousEngagementPulse();
+    // this.startContinuousEngagementPulse();
   }
 
   /**

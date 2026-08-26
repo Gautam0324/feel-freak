@@ -58,7 +58,5 @@ router.get('/admin/dashboard', AppController.getAdminDashboard);
 router.post('/moderation/report', AppController.reportContent);
 router.patch('/moderation/reports/:id', AppController.resolveReport);
 router.post('/admin/users/role', AppController.changeUserRole);
-router.get('/admin/traffic/status', AppController.getTrafficStatus);
-router.post('/admin/traffic/toggle', AppController.toggleTrafficStream);
 
 export default router;
