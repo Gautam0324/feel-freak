@@ -27,13 +27,14 @@ import {
   Ticket,
   RotateCw,
   Info,
+  Target,
   ChevronRight,
 } from 'lucide-react';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { api } from '../../lib/api';
 
 interface FreakHQViewProps {
-  user: User;
+  user: User | null;
   debates: Debate[];
   questions: Question[];
   hotTakes: HotTake[];
@@ -108,6 +109,40 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
     });
   };
 
+  // Persistent 1-Hour Countdown Timer for Live Arena (synced with database endsAt / endsInSeconds)
+  const [battleSecondsRemaining, setBattleSecondsRemaining] = useState<number>(() => {
+    if (liveBattle?.endsAt) {
+      const remaining = Math.floor((new Date(liveBattle.endsAt).getTime() - Date.now()) / 1000);
+      return Math.max(0, remaining);
+    }
+    return liveBattle?.endsInSeconds ?? 3600;
+  });
+
+  useEffect(() => {
+    if (liveBattle?.endsAt) {
+      const remaining = Math.floor((new Date(liveBattle.endsAt).getTime() - Date.now()) / 1000);
+      setBattleSecondsRemaining(Math.max(0, remaining));
+    } else if (typeof liveBattle?.endsInSeconds === 'number') {
+      setBattleSecondsRemaining(Math.max(0, liveBattle.endsInSeconds));
+    }
+  }, [liveBattle?.id, liveBattle?.endsAt, liveBattle?.endsInSeconds]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setBattleSecondsRemaining((prev) => {
+        if (prev <= 1) return 0;
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatBattleTimer = (totalSecs: number) => {
+    const mins = Math.floor(totalSecs / 60);
+    const secs = totalSecs % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
   const togglePollComments = async (pollId: string) => {
     if (openCommentsId === pollId) {
       setOpenCommentsId(null);
@@ -174,7 +209,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   };
 
   // Calculate exact FP progress and FP needed for next level
-  const totalLifetimeFp = user.totalFpEarned || user.fp || 0;
+  const totalLifetimeFp = user?.totalFpEarned || user?.fp || 0;
   let levelAccum = 0;
   let costForNext = 100;
   for (let l = 1; l < 100; l++) {
@@ -215,14 +250,14 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
       if (feedFilter === 'POLLS') return item.feedItemType === 'QUESTION';
       if (feedFilter === 'TRIBES') return item.feedItemType === 'TRIBE';
       if (feedFilter === 'MY_TRIBES') {
-        if (item.feedItemType === 'DEBATE') return user.followingCommunityIds?.includes((item as Debate).communityId);
-        if (item.feedItemType === 'QUESTION') return user.followingCommunityIds?.includes((item as Question).communityId);
-        if (item.feedItemType === 'TRIBE') return user.followingCommunityIds?.includes((item as Community).id);
+        if (item.feedItemType === 'DEBATE') return user?.followingCommunityIds?.includes((item as Debate).communityId);
+        if (item.feedItemType === 'QUESTION') return user?.followingCommunityIds?.includes((item as Question).communityId);
+        if (item.feedItemType === 'TRIBE') return user?.followingCommunityIds?.includes((item as Community).id);
         return true;
       }
       return true;
     });
-  }, [debates, hotTakes, questions, communities, feedFilter, user.followingCommunityIds]);
+  }, [debates, hotTakes, questions, communities, feedFilter, user?.followingCommunityIds]);
 
   return (
     <div className="flex flex-col gap-8 pb-16">
@@ -257,20 +292,20 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
               Current Level
             </span>
             <span className="text-5xl font-black text-amber-500 font-sans leading-none mt-1">
-              {user.level}
+              {user?.level || 1}
             </span>
           </div>
 
           <div className="flex-1 pb-1">
             <div className="flex justify-between items-center text-xs mb-2 uppercase font-bold tracking-widest font-mono" style={{ color: 'var(--color-text-secondary)' }}>
               <div className="flex items-center gap-2">
-                <span className="text-amber-400 font-bold">{user.fp.toLocaleString()} FP</span>
+                <span className="text-amber-400 font-bold">{(user?.fp || 0).toLocaleString()} FP</span>
                 <span className="text-[10px] text-neutral-400 font-normal">
-                  ({fpNeededForNext.toLocaleString()} FP needed for LVL {user.level + 1})
+                  ({fpNeededForNext.toLocaleString()} FP needed for LVL {(user?.level || 1) + 1})
                 </span>
               </div>
               <span className="text-[11px] text-amber-500 font-bold">
-                {levelProgress}% • LVL {user.level + 1}
+                {levelProgress}% • LVL {(user?.level || 1) + 1}
               </span>
             </div>
             <div
@@ -289,7 +324,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
           <div className="flex flex-col sm:items-center">
             <span className="text-3xl font-black text-white font-mono leading-none">
-              {user.streakDays}
+              {user?.streakDays || 1}
             </span>
             <span className="text-[10px] uppercase text-neutral-500 font-bold tracking-widest mt-1">
               Streak
@@ -304,8 +339,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
         {featuredCoupons.length > 0 ? (() => {
           const topCoupon = featuredCoupons[0];
           const isFlipped = flippedHqCouponIds.has(topCoupon.id);
-          const canAfford = user.fp >= topCoupon.costFp;
-          const meetsLevel = user.level >= topCoupon.minLevel;
+          const canAfford = (user?.fp || 0) >= topCoupon.costFp;
+          const meetsLevel = (user?.level || 1) >= topCoupon.minLevel;
 
           return (
             <div className="relative [perspective:1000px] min-h-[220px]">
@@ -492,8 +527,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           </div>
         )}
 
-        {/* Live Battle Box */}
-        {liveBattle && (
+        {/* Right Card: Live Battle Arena (if active) OR Next Mission & Daily Challenge */}
+        {liveBattle ? (
           <div 
             className="border p-6 rounded-2xl flex flex-col justify-between transition-all"
             style={{
@@ -503,46 +538,123 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
             }}
           >
             <div>
-              <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-red-500 mb-4 flex items-center gap-2 font-sans">
-                <span className="block w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                Live Battle Arena
-              </h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-red-500 flex items-center gap-2 font-sans">
+                  <span className="block w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                  Live Battle Arena
+                </h3>
+                <span className="text-[10px] font-mono font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-md border border-red-500/20">
+                  ⏳ {formatBattleTimer(battleSecondsRemaining)}
+                </span>
+              </div>
               <div className="flex items-center justify-between mt-2 px-4">
-                <div className="text-center">
-                  <img
-                    src={liveBattle.userA.avatar}
-                    alt={liveBattle.userA.username}
-                    className="w-12 h-12 rounded-full mx-auto mb-2 border object-cover"
-                    style={{ borderColor: 'var(--color-border)' }}
-                  />
-                  <div className="text-xs font-bold" style={{ color: 'var(--color-text-primary)' }}>@{liveBattle.userA.username}</div>
+                <div className="text-center flex flex-col items-center">
+                  {liveBattle.userA.avatar ? (
+                    <img
+                      src={liveBattle.userA.avatar}
+                      alt={liveBattle.userA.username}
+                      className="w-12 h-12 rounded-full mb-2 border object-cover"
+                      style={{ borderColor: 'var(--color-border)' }}
+                    />
+                  ) : (
+                    <div 
+                      className="w-12 h-12 rounded-full mb-2 border flex items-center justify-center font-bold text-sm bg-gradient-to-tr from-amber-500/20 to-orange-500/20 text-amber-500"
+                      style={{ borderColor: 'var(--color-border)' }}
+                    >
+                      {liveBattle.userA.username.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="text-xs font-bold truncate max-w-[100px]" style={{ color: 'var(--color-text-primary)' }}>@{liveBattle.userA.username}</div>
+                  <span className="text-[10px] text-amber-500 font-mono">Lvl {liveBattle.userA.level || 5}</span>
                 </div>
-                <div className="text-2xl  font-black" style={{ color: 'var(--color-text-muted)' }}>VS</div>
-                <div className="text-center">
-                  <img
-                    src={liveBattle.userB.avatar}
-                    alt={liveBattle.userB.username}
-                    className="w-12 h-12 rounded-full mx-auto mb-2 border object-cover"
-                    style={{ borderColor: 'var(--color-border)' }}
-                  />
-                  <div className="text-xs font-bold" style={{ color: 'var(--color-text-primary)' }}>@{liveBattle.userB.username}</div>
+
+                <div className="flex flex-col items-center">
+                  <span className="text-xl font-black italic tracking-widest text-red-500">VS</span>
+                  <span className="text-[9px] uppercase font-bold text-neutral-500 tracking-wider font-mono">
+                    {((liveBattle.userA?.votes || 0) + (liveBattle.userB?.votes || 0))} Votes
+                  </span>
+                </div>
+
+                <div className="text-center flex flex-col items-center">
+                  {liveBattle.userB.avatar ? (
+                    <img
+                      src={liveBattle.userB.avatar}
+                      alt={liveBattle.userB.username}
+                      className="w-12 h-12 rounded-full mb-2 border object-cover"
+                      style={{ borderColor: 'var(--color-border)' }}
+                    />
+                  ) : (
+                    <div 
+                      className="w-12 h-12 rounded-full mb-2 border flex items-center justify-center font-bold text-sm bg-gradient-to-tr from-purple-500/20 to-indigo-500/20 text-purple-400"
+                      style={{ borderColor: 'var(--color-border)' }}
+                    >
+                      {liveBattle.userB.username.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="text-xs font-bold truncate max-w-[100px]" style={{ color: 'var(--color-text-primary)' }}>@{liveBattle.userB.username}</div>
+                  <span className="text-[10px] text-purple-400 font-mono">Lvl {liveBattle.userB.level || 6}</span>
                 </div>
               </div>
-              <p className="text-xs text-center mt-4 px-2 font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+              <p className="text-xs text-center mt-3 px-2 font-medium line-clamp-2" style={{ color: 'var(--color-text-secondary)' }}>
                 "{liveBattle.topic}"
               </p>
             </div>
             <button
               onClick={() => setActiveTab('battles')}
-              className="w-full mt-4 border py-2.5 rounded-xl text-xs font-bold uppercase transition-colors cursor-pointer"
-              style={{
-                backgroundColor: 'var(--color-surface-hover)',
-                borderColor: 'var(--color-border)',
-                color: 'var(--color-text-primary)',
-              }}
+              className="w-full mt-4 bg-gradient-to-r from-red-600 to-amber-600 hover:brightness-110 text-white py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm flex items-center justify-center gap-2"
             >
-              Watch & Vote Live
+              <Swords className="w-4 h-4" />
+              <span>Enter Arena • Vote Live</span>
             </button>
+          </div>
+        ) : (
+          /* Next Mission / Daily Challenge Card to fill right column */
+          <div 
+            className="border p-5 sm:p-6 rounded-2xl relative overflow-hidden flex flex-col justify-between transition-all shadow-sm"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              boxShadow: 'var(--shadow-card)',
+            }}
+          >
+            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600" />
+            
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-600 border border-cyan-500/30 flex items-center gap-1.5 font-mono">
+                  <Target className="w-3 h-3 text-cyan-500" />
+                  <span>Daily Freak Mission</span>
+                </span>
+                <span className="text-[10px] font-bold text-amber-500 font-mono">
+                  +{activeMission?.rewardFp || 75} FP REWARD
+                </span>
+              </div>
+
+              <h3 className="text-base sm:text-lg font-bold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
+                {activeMission?.title || "Vote & Defend 2 Opinions in 'AI & Tech' Tribe."}
+              </h3>
+              <p className="text-xs mt-1.5 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                Participate in community conviction debates and earn bonus XP to level up your global Freak standing.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 mt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] uppercase font-bold tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
+                  Status: {activeMission?.claimed ? '✓ Completed' : 'In Progress'}
+                </span>
+              </div>
+              <button
+                onClick={() => {
+                  if (activeMission && !activeMission.claimed) {
+                    setActiveTab('debates');
+                  }
+                }}
+                className="bg-neutral-900 dark:bg-white text-white dark:text-black hover:bg-amber-500 dark:hover:bg-amber-400 hover:text-black px-5 py-1.5 rounded-full font-black uppercase text-xs transition-all cursor-pointer shadow-sm flex items-center gap-1.5"
+              >
+                <span>Engage Arena →</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

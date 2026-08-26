@@ -21,7 +21,7 @@ import { NotificationDropdown } from './NotificationDropdown';
 import { api } from '../../lib/api';
 
 interface NavbarProps {
-  user: User;
+  user: User | null;
   notifications: Notification[];
   activeTab: string;
   setActiveTab: (tab: string) => void;
@@ -356,111 +356,116 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Action Controls & Gamification Badges */}
         <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Active Daily Streak Indicator Badge */}
-          <div
-            id="streak-status-badge"
-            title={`Active Daily Streak: ${user.streakDays} Day${user.streakDays > 1 ? 's' : ''} (Automatically claimed daily on login)`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold cursor-default"
-          >
-            <Zap className="w-4 h-4 fill-amber-400 text-amber-400 animate-pulse" />
-            <span className="font-mono">{user.streakDays}d Streak 🔥</span>
-          </div>
+          {user ? (
+            <>
+              {/* Active Daily Streak Indicator Badge */}
+              <div
+                id="streak-status-badge"
+                title={`Active Daily Streak: ${user.streakDays || 1} Day${(user.streakDays || 1) > 1 ? 's' : ''} (Automatically claimed daily on login)`}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold cursor-default"
+              >
+                <Zap className="w-4 h-4 fill-amber-400 text-amber-400 animate-pulse" />
+                <span className="font-mono">{user.streakDays || 1}d Streak 🔥</span>
+              </div>
 
-          {/* Level & FP Indicator */}
-          <div
-            id="user-fp-badge"
-            onClick={() => setActiveTab('profile')}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition-colors"
-          >
-            <div className="flex items-center gap-1 text-xs font-bold text-indigo-400 font-mono">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              <span>LVL {user.level}</span>
-            </div>
-            <div className="h-3 w-px bg-zinc-800" />
-            <div className="text-xs font-semibold text-zinc-300 font-mono">
-              {user.fp.toLocaleString()} <span className="text-zinc-500 text-[10px]">FP</span>
-            </div>
-          </div>
+              {/* Level & FP Indicator */}
+              <div
+                id="user-fp-badge"
+                onClick={() => setActiveTab('profile')}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition-colors"
+              >
+                <div className="flex items-center gap-1 text-xs font-bold text-indigo-400 font-mono">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>LVL {user.level || 1}</span>
+                </div>
+                <div className="h-3 w-px bg-zinc-800" />
+                <div className="text-xs font-semibold text-zinc-300 font-mono">
+                  {(user.fp || 0).toLocaleString()} <span className="text-zinc-500 text-[10px]">FP</span>
+                </div>
+              </div>
 
-          {/* Global Rank Pill */}
-          <div
-            onClick={() => setActiveTab('leaderboards')}
-            className="hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 text-xs font-medium text-zinc-400 hover:text-white cursor-pointer transition-colors"
-          >
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Rank #{user.globalRank}</span>
-          </div>
+              {/* Global Rank Pill */}
+              <div
+                onClick={() => setActiveTab('leaderboards')}
+                className="hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 text-xs font-medium text-zinc-400 hover:text-white cursor-pointer transition-colors"
+              >
+                <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Rank #{user.globalRank || 1}</span>
+              </div>
 
-          {/* Quick Create Action */}
-          <button
-            id="nav-create-btn"
-            onClick={() => onOpenCreate()}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/20 transition-all hover:scale-105 active:scale-95 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Create</span>
-          </button>
+              {/* Quick Create Action */}
+              <button
+                id="nav-create-btn"
+                onClick={() => onOpenCreate()}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/20 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">Create</span>
+              </button>
 
-          {/* Notifications Dropdown */}
-          <div className="relative">
-            <button
-              id="notifications-toggle-btn"
-              aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
-              onClick={() => setShowNotifs(!showNotifs)}
-              className="relative p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 transition-colors cursor-pointer"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center animate-bounce" aria-hidden="true">
-                  {unreadCount}
+              {/* Notifications Dropdown */}
+              <div className="relative">
+                <button
+                  id="notifications-toggle-btn"
+                  aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+                  onClick={() => setShowNotifs(!showNotifs)}
+                  className="relative p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 transition-colors cursor-pointer"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center animate-bounce" aria-hidden="true">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {showNotifs && (
+                  <NotificationDropdown
+                    notifications={notifications}
+                    onClose={() => setShowNotifs(false)}
+                    onRespondChallenge={onRespondChallenge}
+                    onSelectNotification={(link) => {
+                      setShowNotifs(false);
+                      if (link?.includes('debates')) setActiveTab('debates');
+                      else if (link?.includes('battles')) setActiveTab('battles');
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* User Profile Pill */}
+              <button
+                id="nav-profile-pill"
+                onClick={() => setActiveTab('profile')}
+                className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"
+              >
+                <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-xs flex items-center justify-center font-mono">
+                  {((user.username || 'F')[0]).toUpperCase()}
+                </div>
+                <span className="text-xs font-semibold text-zinc-200 hidden sm:inline truncate max-w-[90px]">
+                  @{user.username}
                 </span>
+              </button>
+
+              {/* Logout button */}
+              {onLogout && (
+                <button
+                  id="nav-logout-btn"
+                  onClick={onLogout}
+                  title="Sign Out"
+                  aria-label="Sign out"
+                  className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-900/50 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
               )}
-            </button>
-
-            {showNotifs && (
-              <NotificationDropdown
-                notifications={notifications}
-                onClose={() => setShowNotifs(false)}
-                onRespondChallenge={onRespondChallenge}
-                onSelectNotification={(link) => {
-                  setShowNotifs(false);
-                  if (link?.includes('debates')) setActiveTab('debates');
-                  else if (link?.includes('battles')) setActiveTab('battles');
-                }}
-              />
-            )}
-          </div>
-
-          {/* User Profile Pill */}
-          <button
-            id="nav-profile-pill"
-            onClick={() => setActiveTab('profile')}
-            className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"
-          >
-            <img
-              src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
-              alt={user.username}
-              onError={(e) => {
-                // Fallback to inline SVG avatar if external image fails
-                (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" fill="%236366f1"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="%23ffffff">${(user.username[0] || 'F').toUpperCase()}</text></svg>`;
-              }}
-              className="w-7 h-7 rounded-lg object-cover ring-1 ring-indigo-500/50"
-            />
-            <span className="text-xs font-semibold text-zinc-200 hidden sm:inline truncate max-w-[90px]">
-              @{user.username}
-            </span>
-          </button>
-
-          {/* Logout button */}
-          {onLogout && (
+            </>
+          ) : (
             <button
-              id="nav-logout-btn"
-              onClick={onLogout}
-              title="Sign Out"
-              aria-label="Sign out"
-              className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-900/50 transition-colors cursor-pointer"
+              onClick={onOpenAuth}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition-all cursor-pointer"
             >
-              <LogOut className="w-4 h-4" />
+              Sign In
             </button>
           )}
         </div>

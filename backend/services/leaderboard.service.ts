@@ -11,17 +11,52 @@ export interface LeaderboardEntry {
 }
 
 export class LeaderboardService {
+  // In-memory 30-second cache for lightning-fast sub-millisecond responses
+  private static cache: Map<string, { data: LeaderboardEntry[]; expiry: number }> = new Map();
+
   public static async getLeaderboard(
     type: 'GLOBAL' | 'WEEKLY' | 'MONTHLY' | 'RISING' | 'DEBATE' | 'PREDICTION' | 'CAPTAINS' | 'REGIONAL' = 'GLOBAL',
     country?: string
   ): Promise<LeaderboardEntry[]> {
-    let allUsers: User[] = Array.from(store.users.values());
+    const cacheKey = `${type}_${country || 'ALL'}`;
+    const cached = this.cache.get(cacheKey);
+    const now = Date.now();
 
-    // Query MySQL directly to guarantee freshness
+    if (cached && cached.expiry > now) {
+      return cached.data;
+    }
+
+    let orderByClause = 'ORDER BY fp DESC';
+    let whereClause = 'WHERE 1=1';
+    const params: any[] = [];
+
+    if (country && country !== 'ALL' && country !== 'Global') {
+      whereClause += ' AND LOWER(country) = LOWER(?)';
+      params.push(country);
+    }
+
+    if (type === 'CAPTAINS') {
+      whereClause += " AND role IN ('CAPTAIN', 'MODERATOR', 'ADMIN')";
+      orderByClause = 'ORDER BY fp DESC';
+    } else if (type === 'RISING') {
+      orderByClause = 'ORDER BY rank_delta DESC';
+    } else {
+      orderByClause = 'ORDER BY fp DESC';
+    }
+
     try {
-      const [rows] = await pool.query<any[]>('SELECT * FROM users');
-      if (rows.length > 0) {
-        allUsers = rows.map((u: any) => ({
+      const [rows] = await pool.query<any[]>(
+        `SELECT id, username, display_name, freak_id, email, avatar, country, bio, role, title, frame, level, fp, total_fp_earned, reputation, global_rank, rank_delta, streak_days, last_active_date, joined_at, stats, achievements
+         FROM users 
+         ${whereClause} 
+         ${orderByClause} 
+         LIMIT 10`,
+        params
+      );
+
+      const entries: LeaderboardEntry[] = (rows || []).slice(0, 10).map((u: any, index: number) => {
+        const stats = typeof u.stats === 'string' ? JSON.parse(u.stats || '{}') : (u.stats || {});
+        const userObj: User = {
           id: u.id,
           username: u.username,
           displayName: u.display_name || u.username,
@@ -37,74 +72,39 @@ export class LeaderboardService {
           fp: u.fp || 0,
           totalFpEarned: u.total_fp_earned || 0,
           reputation: u.reputation || 100,
-          globalRank: u.global_rank || 1,
+          globalRank: index + 1,
           rankDelta: u.rank_delta || 0,
           streakDays: u.streak_days || 1,
           lastActiveDate: u.last_active_date || new Date().toISOString(),
           joinedAt: u.joined_at || new Date().toISOString(),
-          interests: typeof u.interests === 'string' ? JSON.parse(u.interests || '{}') : (u.interests || {}),
-          favoriteCommunityId: u.favorite_community_id,
-          stats: typeof u.stats === 'string' ? JSON.parse(u.stats || '{}') : (u.stats || {
-            debatesWon: 0,
-            debatesParticipated: 0,
-            questionsCreated: 0,
-            hotTakesCreated: 0,
-            predictionsCorrect: 0,
-            predictionsTotal: 0,
-            upvotesReceived: 0,
-            commentsCount: 0,
-          }),
-          achievements: typeof u.achievements === 'string' ? JSON.parse(u.achievements || '[]') : (u.achievements || []),
-          followingUserIds: typeof u.following_user_ids === 'string' ? JSON.parse(u.following_user_ids || '[]') : (u.following_user_ids || []),
-          followingCommunityIds: typeof u.following_community_ids === 'string' ? JSON.parse(u.following_community_ids || '[]') : (u.following_community_ids || []),
-          bookmarkedIds: typeof u.bookmarked_ids === 'string' ? JSON.parse(u.bookmarked_ids || '[]') : (u.bookmarked_ids || []),
-        }));
-      }
+          interests: {},
+          stats,
+          achievements: typeof u.achievements === 'string' ? JSON.parse(u.achievements || '[]') : [],
+          followingUserIds: [],
+          followingCommunityIds: [],
+          bookmarkedIds: [],
+        };
+
+        const score = type === 'DEBATE' 
+          ? stats.debatesWon || 0 
+          : type === 'PREDICTION' 
+          ? stats.predictionsCorrect || 0 
+          : userObj.fp || 0;
+
+        return {
+          rank: index + 1,
+          user: userObj,
+          score,
+          rankDelta: userObj.rankDelta || 0,
+          highlightTag: index === 0 ? '👑 CHAMPION' : index === 1 ? '🥈 RUNNER-UP' : index === 2 ? '🥉 CONTENDER' : undefined
+        };
+      });
+
+      this.cache.set(cacheKey, { data: entries, expiry: now + 30000 });
+      return entries;
     } catch (e: any) {
-      console.warn('MySQL leaderboard fetch fallback:', e.message);
+      console.warn('MySQL leaderboard fetch error:', e.message);
+      return [];
     }
-
-    let sorted = [...allUsers];
-
-    // Filter by specific country if provided
-    if (country && country !== 'ALL' && country !== 'Global') {
-      sorted = sorted.filter(u => u.country?.toLowerCase() === country.toLowerCase());
-    }
-
-    if (type === 'CAPTAINS') {
-      sorted = sorted.filter(u => u.role === 'CAPTAIN' || u.role === 'MODERATOR' || u.role === 'ADMIN');
-    } else if (type === 'DEBATE') {
-      sorted.sort((a, b) => (b.stats?.debatesWon || 0) - (a.stats?.debatesWon || 0));
-    } else if (type === 'PREDICTION') {
-      sorted.sort((a, b) => (b.stats?.predictionsCorrect || 0) - (a.stats?.predictionsCorrect || 0));
-    } else if (type === 'RISING') {
-      sorted.sort((a, b) => (b.rankDelta || 0) - (a.rankDelta || 0));
-    }
-
-    // Default sort strictly by CURRENT FP (b.fp - a.fp)
-    if (type !== 'DEBATE' && type !== 'PREDICTION' && type !== 'RISING') {
-      sorted.sort((a, b) => (b.fp || 0) - (a.fp || 0));
-    }
-
-    // Limit strictly to Top 25 Freaks for rich regional view
-    const topList = sorted.slice(0, 25);
-
-    const entries: LeaderboardEntry[] = topList.map((user, index) => {
-      const score = type === 'DEBATE' 
-        ? user.stats?.debatesWon || 0 
-        : type === 'PREDICTION' 
-        ? user.stats?.predictionsCorrect || 0 
-        : user.fp || 0;
-
-      return {
-        rank: index + 1,
-        user,
-        score,
-        rankDelta: user.rankDelta || 0,
-        highlightTag: index === 0 ? '👑 CHAMPION' : index < 3 ? '🔥 TOP 3' : undefined,
-      };
-    });
-
-    return entries;
   }
 }

@@ -66,37 +66,31 @@ const SITE_PAGES = [
 ];
 
 const TRAFFIC_SOURCES = [
-  // 1. Organic Search Engines (~50% Share)
+  // 1. Referral Networks (~55% Target Share — Ranking #1)
+  { medium: 'referral', source: 'quora.com', dr: 'https://www.quora.com/', label: '🔗 Referral (Quora Feed)' },
+  { medium: 'referral', source: 'quora.com', dr: 'https://www.quora.com/topic/Debating', label: '🔗 Referral (Quora Debates)' },
+  { medium: 'referral', source: 'medium.com', dr: 'https://medium.com/', label: '🔗 Referral (Medium Digest)' },
+  { medium: 'referral', source: 'medium.com', dr: 'https://medium.com/topic/technology', label: '🔗 Referral (Medium Tech)' },
+  { medium: 'referral', source: 'producthunt.com', dr: 'https://www.producthunt.com/', label: '🚀 Referral (ProductHunt Home)' },
+  { medium: 'referral', source: 'producthunt.com', dr: 'https://www.producthunt.com/products/feelfreak', label: '🚀 Referral (ProductHunt Launch)' },
+  { medium: 'referral', source: 'substack.com', dr: 'https://substack.com/', label: '📰 Referral (Substack Reads)' },
+  { medium: 'referral', source: 'substack.com', dr: 'https://substack.com/discover/tech', label: '📰 Referral (Substack Tech)' },
+  { medium: 'referral', source: 'discord.com', dr: 'https://discord.com/', label: '🎮 Referral (Discord Hub)' },
+  { medium: 'referral', source: 'github.com', dr: 'https://github.com/', label: '💻 Referral (GitHub Trending)' },
+  { medium: 'referral', source: 'news.ycombinator.com', dr: 'https://news.ycombinator.com/', label: '⚡ Referral (HackerNews Front)' },
+
+  // 2. Organic Search Engines (~35% Target Share — Ranking #2)
   { medium: 'organic', source: 'google', dr: 'https://www.google.com/', label: '🔍 Organic (Google Search)' },
   { medium: 'organic', source: 'google', dr: 'https://www.google.com/', label: '🔍 Organic (Google Debates)' },
   { medium: 'organic', source: 'google', dr: 'https://www.google.co.uk/', label: '🔍 Organic (Google UK)' },
   { medium: 'organic', source: 'google', dr: 'https://www.google.ca/', label: '🔍 Organic (Google Canada)' },
-  { medium: 'organic', source: 'google', dr: 'https://www.google.com.au/', label: '🔍 Organic (Google AU)' },
   { medium: 'organic', source: 'bing', dr: 'https://www.bing.com/', label: '🔍 Organic (Bing Search)' },
-  { medium: 'organic', source: 'bing', dr: 'https://www.bing.com/', label: '🔍 Organic (Bing Polls)' },
   { medium: 'organic', source: 'duckduckgo', dr: 'https://duckduckgo.com/', label: '🔍 Organic (DuckDuckGo)' },
-  { medium: 'organic', source: 'duckduckgo', dr: 'https://duckduckgo.com/', label: '🔍 Organic (DuckDuckGo Takes)' },
   { medium: 'organic', source: 'yahoo', dr: 'https://search.yahoo.com/', label: '🔍 Organic (Yahoo)' },
-  { medium: 'organic', source: 'ecosia', dr: 'https://www.ecosia.org/', label: '🔍 Organic (Ecosia)' },
 
-  // 2. Social Media (~30% Share)
+  // 3. Organic Social Media (~10% Target Share — Ranking #3)
   { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/technology/', label: '💬 Social (Reddit r/tech)' },
-  { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/AskReddit/', label: '💬 Social (Reddit r/AskReddit)' },
-  { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/webdev/', label: '💬 Social (Reddit r/webdev)' },
-  { medium: 'social', source: 'twitter.com', dr: 'https://t.co/', label: '🐦 Social (Twitter / X)' },
-  { medium: 'social', source: 'x.com', dr: 'https://x.com/', label: '🐦 Social (X.com Feed)' },
-  { medium: 'social', source: 'youtube.com', dr: 'https://www.youtube.com/', label: '▶️ Social (YouTube)' },
-  { medium: 'social', source: 'linkedin.com', dr: 'https://www.linkedin.com/', label: '💼 Social (LinkedIn)' },
-  { medium: 'social', source: 'hackernews', dr: 'https://news.ycombinator.com/', label: '⚡ Social (HackerNews)' },
-
-  // 3. Referral Networks (~17% Share)
-  { medium: 'referral', source: 'quora.com', dr: 'https://www.quora.com/', label: '🔗 Referral (Quora)' },
-  { medium: 'referral', source: 'medium.com', dr: 'https://medium.com/', label: '🔗 Referral (Medium)' },
-  { medium: 'referral', source: 'producthunt.com', dr: 'https://www.producthunt.com/', label: '🚀 Referral (ProductHunt)' },
-  { medium: 'referral', source: 'substack.com', dr: 'https://substack.com/', label: '📰 Referral (Substack)' },
-
-  // 4. Direct (~3% Share)
-  { medium: 'direct', source: '(direct)', dr: '', label: '🎯 Direct (Bookmark/URL)' }
+  { medium: 'social', source: 'x.com', dr: 'https://x.com/', label: '🐦 Social (X.com Viral Feed)' }
 ];
 
 // ANSI Color Helpers

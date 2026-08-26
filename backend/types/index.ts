@@ -263,6 +263,7 @@ export interface FreakBattle {
   userVotedSide?: 'A' | 'B';
   winner?: 'A' | 'B' | 'DRAW';
   endsInSeconds: number;
+  endsAt?: string;
   createdAt: string;
 }
 

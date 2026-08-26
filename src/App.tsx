@@ -43,7 +43,7 @@ export default function App() {
   const mainScrollRef = useGsapSmoothScroll<HTMLElement>({ friction: 0.12, multiplier: 1.05 });
 
   // Preloader & Auth Flow States
-  const [showPreloader, setShowPreloader] = useState(true);
+  const [showPreloader, setShowPreloader] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   // Global App States
@@ -623,24 +623,6 @@ export default function App() {
     );
   }
 
-  if (loading || !currentUser) {
-    return (
-      <ThemeProvider userThemePreference={currentUser?.themePreference}>
-        <div className="min-h-screen flex flex-col items-center justify-center space-y-4 text-center p-4">
-          <div className="w-12 h-12 rounded-full border-2 border-amber-500 bg-neutral-900 flex items-center justify-center shadow-lg animate-pulse">
-            <Zap className="w-6 h-6 text-amber-500 fill-amber-500" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-xl font-black  tracking-tighter text-amber-500 uppercase font-sans">
-              FEEL<span className="text-white">FREAK</span>
-            </h2>
-            <p className="text-xs font-mono text-neutral-500">Initializing high-conviction debate lobbies...</p>
-          </div>
-        </div>
-      </ThemeProvider>
-    );
-  }
-
   const liveBattle = battles.find(b => b.status === 'LIVE') || battles[0];
   const pendingChallenge = notifications.find(n => n.type === 'CHALLENGE_RECEIVED' && !n.read);
 
@@ -753,7 +735,7 @@ export default function App() {
         <SidebarLeft
           activeTab={activeTab}
           currentUser={currentUser}
-          userRole={currentUser.role}
+          userRole={currentUser?.role || 'FREAK'}
           setActiveTab={(tab) => navigateToTab(tab)}
         />
 

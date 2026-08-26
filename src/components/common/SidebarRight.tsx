@@ -8,7 +8,7 @@ import {
 import { api } from '../../lib/api';
 
 interface SidebarRightProps {
-  user: User;
+  user: User | null;
   missions: DailyMission[];
   liveBattle?: FreakBattle;
   onClaimMission: (missionId: string) => void;
@@ -25,9 +25,6 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
   const [risingFreaks, setRisingFreaks] = useState<LeaderboardEntry[]>([]);
 
   useEffect(() => {
-    // Only re-fetch when the actual user identity changes, not on every render.
-    // Using user.id (stable primitive) prevents the object-reference churn that
-    // previously caused a leaderboard API call on every parent state update.
     let isMounted = true;
     api.getLeaderboards('GLOBAL')
       .then((data) => {
@@ -39,7 +36,7 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [user.id]); // ← stable primitive, not the full user object
+  }, [user?.id]);
 
   return (
     <aside
@@ -56,10 +53,10 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
         </h3>
         <div className="flex items-baseline gap-3 mb-2">
           <div className="text-4xl font-black " style={{ color: 'var(--color-text-primary)' }}>
-            #{user.globalRank.toLocaleString()}
+            #{user?.globalRank?.toLocaleString() || '1'}
           </div>
           <div className="text-emerald-500 text-sm font-bold">
-            ↑ {user.rankDelta || 0}
+            ↑ {user?.rankDelta || 0}
           </div>
         </div>
         <div className="text-[10px] uppercase font-bold tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
@@ -120,24 +117,19 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                 key={entry.user.id}
                 onClick={() => setActiveTab('leaderboards')}
                 className={`flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer ${
-                  entry.user.username === user.username
+                  user && entry.user.username === user.username
                     ? 'border-amber-500/60 shadow-sm'
                     : 'hover:border-amber-500/30'
                 }`}
                 style={{
-                  backgroundColor: entry.user.username === user.username ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-bg-primary)',
-                  borderColor: entry.user.username === user.username ? '#f59e0b' : 'var(--color-border)',
+                  backgroundColor: user && entry.user.username === user.username ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-bg-primary)',
+                  borderColor: user && entry.user.username === user.username ? '#f59e0b' : 'var(--color-border)',
                 }}
               >
                 <div className="relative">
-                  <img
-                    src={entry.user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${entry.user.username}`}
-                    alt={entry.user.username}
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" fill="%236366f1"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="%23ffffff">${(entry.user.username[0] || 'F').toUpperCase()}</text></svg>`;
-                    }}
-                    className="w-8 h-8 rounded-full border border-amber-500/50 object-cover"
-                  />
+                  <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-xs flex items-center justify-center font-mono">
+                    {((entry.user.username || 'F')[0]).toUpperCase()}
+                  </div>
                   <span className="absolute -bottom-1 -right-1 text-[8px] font-mono font-black px-1 rounded bg-black text-amber-400 border border-neutral-800">
                     #{entry.rank}
                   </span>
@@ -145,8 +137,8 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate flex items-center gap-1.5" style={{ color: 'var(--color-text-primary)' }}>
                     <span>@{entry.user.username}</span>
-                    {entry.user.username === user.username && (
-                      <span className="text-[9px] px-1 rounded bg-amber-500/20 text-amber-500 font-mono">YOU</span>
+                    {user && entry.user.username === user.username && (
+                      <span className="text-[9px] font-mono bg-amber-500 text-black px-1 rounded font-black">YOU</span>
                     )}
                   </div>
                   <div className="text-[10px] font-mono" style={{ color: 'var(--color-text-secondary)' }}>
@@ -158,7 +150,7 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                 </div>
               </div>
             ))
-          ) : (
+          ) : user ? (
             <div
               onClick={() => setActiveTab('profile')}
               className="flex items-center gap-3 p-2 rounded-xl border cursor-pointer transition-colors"
@@ -167,21 +159,16 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                 borderColor: 'var(--color-border)',
               }}
             >
-              <img
-                src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
-                alt={user.username}
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" fill="%236366f1"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="%23ffffff">${(user.username[0] || 'F').toUpperCase()}</text></svg>`;
-                }}
-                className="w-8 h-8 rounded-full border border-amber-500/50 object-cover"
-              />
+              <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-xs flex items-center justify-center font-mono">
+                {((user.username || 'F')[0]).toUpperCase()}
+              </div>
               <div className="flex-1 min-w-0">
                 <div className="text-xs font-bold truncate" style={{ color: 'var(--color-text-primary)' }}>@{user.username}</div>
-                <div className="text-[10px] font-mono" style={{ color: 'var(--color-text-secondary)' }}>+{user.fp} FP • {user.streakDays}d streak</div>
+                <div className="text-[10px] font-mono" style={{ color: 'var(--color-text-secondary)' }}>+{user.fp || 0} FP • {user.streakDays || 1}d streak</div>
               </div>
-              <div className="text-[10px] font-bold text-amber-500 font-mono">Lvl {user.level}</div>
+              <div className="text-[10px] font-bold text-amber-500 font-mono">Lvl {user.level || 1}</div>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </aside>

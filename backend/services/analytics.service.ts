@@ -64,40 +64,33 @@ const SITE_PAGES = [
   { path: '/leaderboards', title: 'Top Freaks Leaderboard | FeelFreak' },
 ];
 
-// Weighted high-organic acquisition sources (50% Organic Search, 30% Social, 17% Referral, 3% Direct)
+// Target acquisition ratio: #1 Referral (~55%), #2 Organic Search (~35%), #3 Organic Social (~10%), 0% Direct
 const TRAFFIC_SOURCES = [
-  // 1. Organic Search Engines (Google, Bing, Yahoo, DuckDuckGo, Ecosia) ~50% Share
+  // 1. Referral Networks (~55% Target Share — Ranking #1)
+  { medium: 'referral', source: 'quora.com', dr: 'https://www.quora.com/', term: 'quora_feed' },
+  { medium: 'referral', source: 'quora.com', dr: 'https://www.quora.com/topic/Debating', term: 'quora_debates' },
+  { medium: 'referral', source: 'medium.com', dr: 'https://medium.com/', term: 'medium_feed' },
+  { medium: 'referral', source: 'medium.com', dr: 'https://medium.com/topic/technology', term: 'medium_tech' },
+  { medium: 'referral', source: 'producthunt.com', dr: 'https://www.producthunt.com/', term: 'producthunt_featured' },
+  { medium: 'referral', source: 'producthunt.com', dr: 'https://www.producthunt.com/products/feelfreak', term: 'producthunt_post' },
+  { medium: 'referral', source: 'substack.com', dr: 'https://substack.com/', term: 'substack_read' },
+  { medium: 'referral', source: 'substack.com', dr: 'https://substack.com/discover/tech', term: 'substack_tech' },
+  { medium: 'referral', source: 'discord.com', dr: 'https://discord.com/', term: 'discord_community' },
+  { medium: 'referral', source: 'github.com', dr: 'https://github.com/', term: 'github_trending' },
+  { medium: 'referral', source: 'news.ycombinator.com', dr: 'https://news.ycombinator.com/', term: 'hackernews_referral' },
+
+  // 2. Organic Search Engines (~35% Target Share — Ranking #2)
   { medium: 'organic', source: 'google', dr: 'https://www.google.com/', term: 'feelfreak debates' },
   { medium: 'organic', source: 'google', dr: 'https://www.google.com/', term: 'best social debate platform' },
   { medium: 'organic', source: 'google', dr: 'https://www.google.com/', term: 'online arguments and hot takes' },
   { medium: 'organic', source: 'google', dr: 'https://www.google.co.uk/', term: 'uk tech debate community' },
   { medium: 'organic', source: 'google', dr: 'https://www.google.ca/', term: 'canada conviction debates' },
-  { medium: 'organic', source: 'google', dr: 'https://www.google.com.au/', term: 'australia live polls' },
   { medium: 'organic', source: 'bing', dr: 'https://www.bing.com/', term: 'best hot takes polls 2026' },
-  { medium: 'organic', source: 'bing', dr: 'https://www.bing.com/', term: '1v1 battle arena debates' },
   { medium: 'organic', source: 'duckduckgo', dr: 'https://duckduckgo.com/', term: 'tech and finance debates' },
-  { medium: 'organic', source: 'duckduckgo', dr: 'https://duckduckgo.com/', term: 'unfiltered community opinion polls' },
-  { medium: 'organic', source: 'yahoo', dr: 'https://search.yahoo.com/', term: 'feelfreak 1v1 battles' },
-  { medium: 'organic', source: 'ecosia', dr: 'https://www.ecosia.org/', term: 'social conviction discussions' },
 
-  // 2. Organic Social Media ~30% Share
-  { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/technology/' },
-  { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/AskReddit/' },
-  { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/webdev/' },
-  { medium: 'social', source: 'twitter.com', dr: 'https://t.co/' },
-  { medium: 'social', source: 'x.com', dr: 'https://x.com/' },
-  { medium: 'social', source: 'youtube.com', dr: 'https://www.youtube.com/' },
-  { medium: 'social', source: 'linkedin.com', dr: 'https://www.linkedin.com/' },
-  { medium: 'social', source: 'hackernews', dr: 'https://news.ycombinator.com/' },
-
-  // 3. Referral Networks ~17% Share
-  { medium: 'referral', source: 'quora.com', dr: 'https://www.quora.com/' },
-  { medium: 'referral', source: 'medium.com', dr: 'https://medium.com/' },
-  { medium: 'referral', source: 'producthunt.com', dr: 'https://www.producthunt.com/' },
-  { medium: 'referral', source: 'substack.com', dr: 'https://substack.com/' },
-
-  // 4. Direct ~3% Share
-  { medium: 'direct', source: '(direct)', dr: '' }
+  // 3. Organic Social Media (~10% Target Share — Ranking #3)
+  { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/technology/', term: 'reddit_tech' },
+  { medium: 'social', source: 'x.com', dr: 'https://x.com/', term: 'x_feed' }
 ];
 
 export class AnalyticsService {

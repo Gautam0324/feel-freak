@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FreakBattle, User } from '../../types';
 import { api } from '../../lib/api';
-import { Swords, Plus, Send } from 'lucide-react';
+import { Swords, Plus, Send, Clock, Flame } from 'lucide-react';
 
 interface FreakBattlesViewProps {
   battles: FreakBattle[];
@@ -21,14 +21,44 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
   const [selectedBattleId, setSelectedBattleId] = useState<string>(battles[0]?.id || '');
   const [chatMsg, setChatMsg] = useState('');
   const [respondingId, setRespondingId] = useState<string | null>(null);
-  const [activeRound, setActiveRound] = useState<number>(1);
-  const [roundVotes, setRoundVotes] = useState<Record<number, { votesA: number; votesB: number; winner?: string }>>({
-    1: { votesA: 14, votesB: 9, winner: 'userA' },
-    2: { votesA: 18, votesB: 22, winner: 'userB' },
-    3: { votesA: 25, votesB: 19 },
-    4: { votesA: 0, votesB: 0 },
-    5: { votesA: 0, votesB: 0 },
+
+  const activeBattle: any = battles.find(b => b.id === selectedBattleId) || battles[0];
+
+  // Persistent 1-Hour Live Countdown Timer synchronized with Database endsAt / endsInSeconds
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(() => {
+    if (activeBattle?.endsAt) {
+      const remaining = Math.floor((new Date(activeBattle.endsAt).getTime() - Date.now()) / 1000);
+      return Math.max(0, remaining);
+    }
+    return activeBattle?.endsInSeconds ?? 3600;
   });
+
+  useEffect(() => {
+    if (activeBattle?.endsAt) {
+      const remaining = Math.floor((new Date(activeBattle.endsAt).getTime() - Date.now()) / 1000);
+      setSecondsRemaining(Math.max(0, remaining));
+    } else if (typeof activeBattle?.endsInSeconds === 'number') {
+      setSecondsRemaining(Math.max(0, activeBattle.endsInSeconds));
+    }
+  }, [activeBattle?.id, activeBattle?.endsAt, activeBattle?.endsInSeconds]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSecondsRemaining((prev) => {
+        if (prev <= 1) {
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatTimer = (totalSecs: number) => {
+    const mins = Math.floor(totalSecs / 60);
+    const secs = totalSecs % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
   const [chatMessages, setChatMessages] = useState<Array<{ id: string; user: string; text: string; side?: string }>>([
     { id: '1', user: 'LunaFreak', text: 'Spontaneous brainstorming is ruined over Zoom. There is no natural cadence.', side: 'A' },
     { id: '2', user: 'TechSage', text: 'Asynchronous documentation produces deeper insights than loud extroverts in open offices.', side: 'B' },
@@ -40,8 +70,6 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
   const [description, setDescription] = useState('');
   const [opponentUsername, setOpponentUsername] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  const activeBattle: any = battles.find(b => b.id === selectedBattleId) || battles[0];
 
   const totalVotes = ((activeBattle?.userA?.votes ?? activeBattle?.votesA) || 0) + ((activeBattle?.userB?.votes ?? activeBattle?.votesB) || 0) || 1;
   const votesA = (activeBattle?.userA?.votes ?? activeBattle?.votesA) || 0;
@@ -151,9 +179,16 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
               Live Arena • 1v1 Direct Clash
             </span>
-            <span className="text-xs font-mono text-amber-500 font-bold bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
-              Pool: {(activeBattle.stakesFp || 100) * 2} FP Prize
-            </span>
+            <div className="flex items-center gap-2.5">
+              {/* 1-Hour Live Countdown Timer Badge */}
+              <span className="text-xs font-mono text-red-500 font-bold bg-red-500/10 px-3 py-1 rounded-full border border-red-500/30 flex items-center gap-1.5 shadow-sm">
+                <Clock className="w-3.5 h-3.5 animate-pulse text-red-500" />
+                <span>ENDS IN: {formatTimer(secondsRemaining)}</span>
+              </span>
+              <span className="text-xs font-mono text-amber-500 font-bold bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
+                Pool: {(activeBattle.stakesFp || 100) * 2} FP Prize
+              </span>
+            </div>
           </div>
 
           {/* High-Contrast Matchup Challenge Announcement Banner */}
@@ -269,7 +304,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           )}
         </div>
 
-        {/* 5-Round Polling Stepper */}
+        {/* Live Total Votes Victory Bar (Simple & Direct: Most votes wins) */}
         <div
           className="p-4 rounded-2xl border space-y-3"
           style={{
@@ -279,30 +314,42 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold font-mono text-amber-500 uppercase tracking-wider">
-                🎯 Round {activeRound} of 5 Poll
+              <span className="text-xs font-bold font-mono text-amber-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Swords className="w-3.5 h-3.5" />
+                Live Spectator Vote Standings
               </span>
               <span className="text-[10px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
-                (Overall Winner decided by cumulative round vote percentage)
+                (Debater with the most votes wins the match & FP prize pool)
               </span>
             </div>
-            <div className="flex gap-1.5">
-              {[1, 2, 3, 4, 5].map((rnd) => (
-                <button
-                  key={rnd}
-                  onClick={() => setActiveRound(rnd)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
-                    activeRound === rnd
-                      ? 'bg-amber-500 text-black shadow-sm'
-                      : rnd < activeRound
-                      ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/40'
-                      : 'bg-neutral-200 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
-                  }`}
-                >
-                  R{rnd} {roundVotes[rnd]?.winner ? '✓' : ''}
-                </button>
-              ))}
+            <div className="text-xs font-mono font-bold" style={{ color: 'var(--color-text-primary)' }}>
+              {totalVotes.toLocaleString()} Total Votes
             </div>
+          </div>
+
+          {/* Live Victory Progress Bar */}
+          <div className="w-full h-3 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 flex">
+            <div
+              className="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-500"
+              style={{ width: `${pctA}%` }}
+              title={`@${activeBattle.userA?.username}: ${votesA} votes (${pctA}%)`}
+            />
+            <div
+              className="h-full bg-gradient-to-r from-purple-500 to-indigo-500 transition-all duration-500"
+              style={{ width: `${pctB}%` }}
+              title={`@${activeBattle.userB?.username}: ${votesB} votes (${pctB}%)`}
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-xs font-mono font-bold">
+            <span className="text-amber-500 flex items-center gap-1">
+              @{activeBattle.userA?.username}: {votesA.toLocaleString()} Votes ({pctA}%)
+              {votesA > votesB && <span className="text-[10px] px-1.5 py-0.2 bg-amber-500/20 rounded text-amber-400">👑 LEADING</span>}
+            </span>
+            <span className="text-purple-400 flex items-center gap-1">
+              {votesB > votesA && <span className="text-[10px] px-1.5 py-0.2 bg-purple-500/20 rounded text-purple-400">👑 LEADING</span>}
+              @{activeBattle.userB?.username}: {votesB.toLocaleString()} Votes ({pctB}%)
+            </span>
           </div>
         </div>
 

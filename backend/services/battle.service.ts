@@ -98,6 +98,9 @@ export class BattleService {
     if (!userA) throw new Error('Challenger user not found');
     if (!userB) throw new Error(`Opponent "@${opponentIdentifier}" not found in FeelFreak database`);
 
+    const now = new Date();
+    const endsAt = new Date(now.getTime() + 3600 * 1000).toISOString();
+
     const battle: FreakBattle = {
       id: `bat_${Date.now()}`,
       topic: topic || 'High-Stakes AI Conviction Clash',
@@ -123,8 +126,9 @@ export class BattleService {
       currentRound: 1,
       totalRounds: 3,
       spectatorCount: 12,
-      endsInSeconds: 600,
-      createdAt: new Date().toISOString(),
+      endsInSeconds: 3600,
+      endsAt,
+      createdAt: now.toISOString(),
     };
 
     store.battles.set(battle.id, battle);
@@ -132,8 +136,8 @@ export class BattleService {
 
     // Persist battle to MySQL database
     pool.query(
-      `INSERT INTO freak_battles (id, topic, user_a, user_b, status, current_round, total_rounds, spectator_count, ends_in_seconds, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO freak_battles (id, topic, user_a, user_b, status, current_round, total_rounds, spectator_count, ends_in_seconds, ends_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         battle.id,
         battle.topic,
@@ -144,9 +148,10 @@ export class BattleService {
         battle.totalRounds,
         battle.spectatorCount,
         battle.endsInSeconds,
+        battle.endsAt,
         battle.createdAt,
       ]
-    ).catch(e => console.warn('MySQL battle insert error:', e.message));
+    ).catch(e => console.warn('Battle DB insert error:', e.message));
 
     // Notify challenged opponent with challengeId
     const notification: any = {
