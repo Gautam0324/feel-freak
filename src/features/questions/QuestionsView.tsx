@@ -10,7 +10,7 @@ interface QuestionsViewProps {
   dailyQuestion?: Question;
   currentUser: User;
   onVoteQuestion: (questionId: string, vote: 'YES' | 'NO' | string) => void;
-  onOpenCreate: () => void;
+  onOpenCreate: (initialTab?: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE') => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
 }
 
@@ -116,10 +116,10 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
         </div>
 
         <button
-          onClick={onOpenCreate}
+          onClick={() => onOpenCreate('POLL')}
           className="bg-white text-black hover:bg-amber-500 px-6 py-2 rounded-full font-black uppercase text-xs transition-colors cursor-pointer"
         >
-          + Ask Question (+20 FP)
+          + Ask Question / Poll (+20 FP)
         </button>
       </div>
 

@@ -21,6 +21,7 @@ import {
 
 interface CreateModalProps {
   communities: Community[];
+  initialTab?: TabType;
   onClose: () => void;
   onSubmitDebate: (data: any) => Promise<void>;
   onSubmitQuestion: (data: any) => Promise<void>;
@@ -124,6 +125,7 @@ const PRESET_TOPICS = [
 
 export const CreateModal: React.FC<CreateModalProps> = ({
   communities,
+  initialTab = 'QUESTION',
   onClose,
   onSubmitDebate,
   onSubmitQuestion,
@@ -131,7 +133,7 @@ export const CreateModal: React.FC<CreateModalProps> = ({
   onSubmitPrediction,
   onSubmitCommunity,
 }) => {
-  const [contentType, setContentType] = useState<TabType>('QUESTION');
+  const [contentType, setContentType] = useState<TabType>(initialTab);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [initialAnswer, setInitialAnswer] = useState('');

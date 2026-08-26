@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "traffic": "npx tsx scripts/traffic-stream.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

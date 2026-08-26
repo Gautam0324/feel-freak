@@ -10,7 +10,7 @@ interface DebatesViewProps {
   currentUser?: User;
   onSelectDebate: (id: string) => void;
   onVoteDebate: (id: string, side: 'A' | 'B') => void;
-  onOpenCreate: () => void;
+  onOpenCreate: (initialTab?: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE') => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
 }
 
@@ -56,7 +56,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
         </div>
 
         <button
-          onClick={onOpenCreate}
+          onClick={() => onOpenCreate('DEBATE')}
           className="bg-white text-black hover:bg-amber-500 px-6 py-2 rounded-full font-black uppercase text-xs transition-colors cursor-pointer"
         >
           + Host Debate (+40 FP)

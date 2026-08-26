@@ -25,7 +25,7 @@ interface NavbarProps {
   notifications: Notification[];
   activeTab: string;
   setActiveTab: (tab: string) => void;
-  onOpenCreate: () => void;
+  onOpenCreate: (initialTab?: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE') => void;
   onStreakCheckIn: () => void;
   onSelectDebate?: (id: string) => void;
   onSelectUser?: (username: string) => void;
@@ -394,7 +394,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Quick Create Action */}
           <button
             id="nav-create-btn"
-            onClick={onOpenCreate}
+            onClick={() => onOpenCreate()}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/20 transition-all hover:scale-105 active:scale-95 cursor-pointer"
           >
             <Plus className="w-4 h-4" />

@@ -49,7 +49,7 @@ interface FreakHQViewProps {
   onChallengeHost?: (opponentUsername: string, topic: string) => void;
   onSelectDebate: (id: string) => void;
   onClaimMission: (id: string) => void;
-  onOpenCreate: () => void;
+  onOpenCreate: (initialTab?: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE') => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
   setActiveTab: (tab: string) => void;
   onSelectUser?: (username: string) => void;
@@ -236,7 +236,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
             Freak HQ Feed
           </h1>
           <button
-            onClick={onOpenCreate}
+            onClick={() => onOpenCreate()}
             className="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-black font-black uppercase text-xs font-mono transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 stroke-[3]" />

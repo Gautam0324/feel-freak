@@ -131,12 +131,18 @@ export default function App() {
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createModalInitialTab, setCreateModalInitialTab] = useState<'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE'>('QUESTION');
   const [shareData, setShareData] = useState<{
     title: string;
     subtitle?: string;
     type: 'DEBATE' | 'VERDICT' | 'ACHIEVEMENT' | 'PROFILE';
     data: any;
   } | null>(null);
+
+  const handleOpenCreate = (tab: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE' = 'QUESTION') => {
+    setCreateModalInitialTab(tab);
+    setShowCreateModal(true);
+  };
 
   // Floating XP Toast State
   const [toast, setToast] = useState<{ message: string; sub?: string } | null>(null);
@@ -802,7 +808,7 @@ export default function App() {
               }}
               onSelectDebate={(id) => navigateToTab('debates', id)}
               onClaimMission={handleClaimMission}
-              onOpenCreate={() => setShowCreateModal(true)}
+              onOpenCreate={(initialTab) => handleOpenCreate(initialTab || 'QUESTION')}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
               setActiveTab={(tab) => navigateToTab(tab)}
               onSelectUser={(username) => setInspectedUsername(username)}
@@ -815,7 +821,7 @@ export default function App() {
               currentUser={currentUser}
               onSelectDebate={(id) => navigateToTab('debates', id)}
               onVoteDebate={handleVoteDebate}
-              onOpenCreate={() => setShowCreateModal(true)}
+              onOpenCreate={(initialTab) => handleOpenCreate(initialTab || 'DEBATE')}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
             />
           ) : activeTab === 'hot-takes' || activeTab === 'takes' ? (
@@ -859,7 +865,7 @@ export default function App() {
               predictions={predictions}
               currentUser={currentUser}
               onEnterPrediction={handleEnterPrediction}
-              onOpenCreate={() => setShowCreateModal(true)}
+              onOpenCreate={() => handleOpenCreate('POLL')}
             />
           ) : activeTab === 'communities' ? (
             <CommunitiesView
@@ -867,7 +873,7 @@ export default function App() {
               currentUser={currentUser}
               onSelectCommunity={(slug) => navigateToTab('communities', slug)}
               onToggleJoin={handleToggleJoinCommunity}
-              onOpenCreate={() => setShowCreateModal(true)}
+              onOpenCreate={() => handleOpenCreate('DEBATE')}
             />
           ) : activeTab === 'questions' ? (
             <QuestionsView
@@ -876,7 +882,7 @@ export default function App() {
               dailyQuestion={dailyQuestion}
               currentUser={currentUser}
               onVoteQuestion={handleVoteQuestion}
-              onOpenCreate={() => setShowCreateModal(true)}
+              onOpenCreate={(initialTab) => handleOpenCreate(initialTab || 'POLL')}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
             />
           ) : activeTab === 'leaderboards' ? (
@@ -926,6 +932,7 @@ export default function App() {
       {showCreateModal && (
         <CreateModal
           communities={communities}
+          initialTab={createModalInitialTab}
           onClose={() => setShowCreateModal(false)}
           onSubmitDebate={handleSubmitDebate}
           onSubmitQuestion={handleSubmitQuestion}
