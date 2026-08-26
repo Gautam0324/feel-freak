@@ -262,12 +262,16 @@ export default function App() {
       };
     }
 
-    // Real-Time Smooth Background Synchronization (4s Interval)
+    // Real-Time Smooth Background Synchronization (15s Interval, paused when hidden or typing)
     // Non-disruptive: polls live state without re-rendering active inputs or resetting user focus
     const interval = setInterval(async () => {
+      // Pause background sync when document is in background/tab not focused
+      if (typeof document !== 'undefined' && document.hidden) return;
+
       // If user is actively typing in a text field or modal is open, pause heavy re-renders
       const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
       const isUserTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+      if (isUserTyping) return;
 
       try {
         const [meData, questionsData, debatesData, hotTakesData, battlesData] = await Promise.all([
@@ -292,7 +296,6 @@ export default function App() {
 
         if (questionsData?.questions) {
           setQuestions(prev => {
-            // Only update state if count or first item changed to avoid unnecessary DOM repaints
             if (prev.length !== questionsData.questions.length || prev[0]?.id !== questionsData.questions[0]?.id || prev[0]?.commentsCount !== questionsData.questions[0]?.commentsCount) {
               return questionsData.questions;
             }
@@ -330,7 +333,7 @@ export default function App() {
       } catch (err) {
         // silent background sync
       }
-    }, 2000); // exactly every 2s seamless real-time pulse
+    }, 15000); // 15s gentle background sync to prevent scrolling lag and CPU thrash
 
     return () => clearInterval(interval);
   }, []);

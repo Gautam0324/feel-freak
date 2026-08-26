@@ -92,7 +92,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="theme-transition">{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

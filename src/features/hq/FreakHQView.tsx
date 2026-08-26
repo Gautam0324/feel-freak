@@ -190,38 +190,39 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   const levelProgress = Math.min(100, Math.max(5, Math.round((currentLevelFp / costForNext) * 100)));
   const activeMission = missions.find(m => !m.claimed) || missions[0];
 
-  const parseItemDate = (d: any): number => {
-    if (!d) return 0;
-    if (typeof d === 'number') return d;
-    if (typeof d === 'string' && /^\d+$/.test(d)) return parseInt(d, 10);
-    const normalized = typeof d === 'string' && d.includes(' ') ? d.replace(' ', 'T') + 'Z' : String(d);
-    const time = new Date(normalized).getTime();
-    return isNaN(time) ? new Date(d).getTime() || 0 : time;
-  };
+  // Unify everything into a single chronological feed, memoized for instant 60fps rendering
+  const filteredFeed = React.useMemo(() => {
+    const parseItemDate = (d: any): number => {
+      if (!d) return 0;
+      if (typeof d === 'number') return d;
+      if (typeof d === 'string' && /^\d+$/.test(d)) return parseInt(d, 10);
+      const normalized = typeof d === 'string' && d.includes(' ') ? d.replace(' ', 'T') + 'Z' : String(d);
+      const time = new Date(normalized).getTime();
+      return isNaN(time) ? new Date(d).getTime() || 0 : time;
+    };
 
-  // Unify everything into a single chronological feed, sorted latest first
-  const unifiedFeed = [
-    ...debates.map((d) => ({ ...d, feedItemType: 'DEBATE' as const, sortDate: parseItemDate(d.createdAt) })),
-    ...hotTakes.map((h) => ({ ...h, feedItemType: 'HOT_TAKE' as const, sortDate: parseItemDate(h.createdAt) })),
-    ...questions.map((q) => ({ ...q, feedItemType: 'QUESTION' as const, sortDate: parseItemDate(q.createdAt) })),
-    ...communities.map((c) => ({ ...c, feedItemType: 'TRIBE' as const, sortDate: parseItemDate((c as any).createdAt || 0) })),
-  ].sort((a, b) => b.sortDate - a.sortDate);
+    const unified = [
+      ...debates.map((d) => ({ ...d, feedItemType: 'DEBATE' as const, sortDate: parseItemDate(d.createdAt) })),
+      ...hotTakes.map((h) => ({ ...h, feedItemType: 'HOT_TAKE' as const, sortDate: parseItemDate(h.createdAt) })),
+      ...questions.map((q) => ({ ...q, feedItemType: 'QUESTION' as const, sortDate: parseItemDate(q.createdAt) })),
+      ...communities.map((c) => ({ ...c, feedItemType: 'TRIBE' as const, sortDate: parseItemDate((c as any).createdAt || 0) })),
+    ].sort((a, b) => b.sortDate - a.sortDate);
 
-  // Filter based on active selection
-  const filteredFeed = unifiedFeed.filter((item) => {
-    if (feedFilter === 'ALL') return true;
-    if (feedFilter === 'DEBATES') return item.feedItemType === 'DEBATE';
-    if (feedFilter === 'HOT_TAKES') return item.feedItemType === 'HOT_TAKE';
-    if (feedFilter === 'POLLS') return item.feedItemType === 'QUESTION';
-    if (feedFilter === 'TRIBES') return item.feedItemType === 'TRIBE';
-    if (feedFilter === 'MY_TRIBES') {
-      if (item.feedItemType === 'DEBATE') return user.followingCommunityIds?.includes((item as Debate).communityId);
-      if (item.feedItemType === 'QUESTION') return user.followingCommunityIds?.includes((item as Question).communityId);
-      if (item.feedItemType === 'TRIBE') return user.followingCommunityIds?.includes((item as Community).id);
+    return unified.filter((item) => {
+      if (feedFilter === 'ALL') return true;
+      if (feedFilter === 'DEBATES') return item.feedItemType === 'DEBATE';
+      if (feedFilter === 'HOT_TAKES') return item.feedItemType === 'HOT_TAKE';
+      if (feedFilter === 'POLLS') return item.feedItemType === 'QUESTION';
+      if (feedFilter === 'TRIBES') return item.feedItemType === 'TRIBE';
+      if (feedFilter === 'MY_TRIBES') {
+        if (item.feedItemType === 'DEBATE') return user.followingCommunityIds?.includes((item as Debate).communityId);
+        if (item.feedItemType === 'QUESTION') return user.followingCommunityIds?.includes((item as Question).communityId);
+        if (item.feedItemType === 'TRIBE') return user.followingCommunityIds?.includes((item as Community).id);
+        return true;
+      }
       return true;
-    }
-    return true;
-  });
+    });
+  }, [debates, hotTakes, questions, communities, feedFilter, user.followingCommunityIds]);
 
   return (
     <div className="flex flex-col gap-8 pb-16">

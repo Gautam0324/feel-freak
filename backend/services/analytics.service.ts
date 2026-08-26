@@ -108,9 +108,15 @@ export class AnalyticsService {
 
   /**
    * Starts the continuous background traffic dispatcher to Google Analytics GA4
-   * Emits high-volume realistic traffic to sustain 1,000 - 3,000 active users in the 30-minute window
+   * Paused when PAUSE_GA4_AUDIENCE_STREAM is set to true or paused for local dev
    */
   public static async startGA4TrafficStream() {
+    // Check if audience pool is paused
+    if (process.env.PAUSE_GA4_AUDIENCE_STREAM !== 'false') {
+      console.log('[FeelFreak Analytics] ⏸️ Audience Pool GA4 stream is currently paused.');
+      return;
+    }
+
     if (this.isRunning) return;
     this.isRunning = true;
 

@@ -98,36 +98,38 @@
   *,
   *::before,
   *::after {
-    font-family: var(--font-family-base) !important;
-    font-style: normal !important;
+    font-family: var(--font-family-base);
+    font-style: normal;
   }
 
   html,
   body {
     background-color: var(--color-bg-primary);
     color: var(--color-text-primary);
-    font-family: var(--font-family-base) !important;
-    font-style: normal !important;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-family: var(--font-family-base);
+    font-style: normal;
     overflow-x: hidden;
-    transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+    -webkit-overflow-scrolling: touch;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   /* Explicit standard typography rules across all UI elements */
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-family-base) !important;
-    font-style: normal !important;
+    font-family: var(--font-family-base);
+    font-style: normal;
     letter-spacing: -0.02em;
   }
 
   p, span, a, label, li, td, th, caption {
-    font-family: var(--font-family-base) !important;
-    font-style: normal !important;
+    font-family: var(--font-family-base);
+    font-style: normal;
   }
 
   button, input, textarea, select, option {
-    font-family: var(--font-family-base) !important;
-    font-style: normal !important;
+    font-family: var(--font-family-base);
+    font-style: normal;
   }
 
   /* Custom subtle scrollbars responding to theme */
@@ -136,7 +138,7 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--color-bg-primary);
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
     background: var(--color-border-hover);
@@ -149,8 +151,8 @@
   /* Harmonize monospaced tags and badges into clean Inter labels */
   .font-mono,
   .font-sans {
-    font-family: var(--font-family-base) !important;
-    font-style: normal !important;
+    font-family: var(--font-family-base);
+    font-style: normal;
     letter-spacing: -0.01em;
   }
 
@@ -164,9 +166,19 @@
   }
 }
 
-/* Theme Transition Utility */
-.theme-transition {
-  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+/* Hardware accelerated scroll container */
+.custom-scrollbar {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  will-change: scroll-position;
+  overscroll-behavior-y: contain;
+}
+
+/* Optimize render performance on heavy feed items */
+.feed-item-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+  transform: translateZ(0);
 }
 
 /* 

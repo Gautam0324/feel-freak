@@ -81,7 +81,10 @@
     color: var(--color-text-primary);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     overflow-x: hidden;
-    transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+    -webkit-overflow-scrolling: touch;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   /* Custom subtle scrollbars */
@@ -90,7 +93,7 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--color-bg-primary);
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
     background: var(--color-border-hover);
@@ -101,8 +104,19 @@
   }
 }
 
-.theme-transition {
-  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+/* Hardware accelerated scroll container */
+.custom-scrollbar {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  will-change: scroll-position;
+  overscroll-behavior-y: contain;
+}
+
+/* Optimize render performance on heavy feed items */
+.feed-item-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+  transform: translateZ(0);
 }
 
 /* 
