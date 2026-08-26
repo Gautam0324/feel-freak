@@ -737,5 +737,26 @@ export const api = {
     const json = await res.json();
     if (!json.success && json.error) throw new Error(json.error.message);
   },
+
+  async getTrafficStatus(): Promise<{ isRunning: boolean; activePoolSize: number; allowedCountries: string[] }> {
+    const res = await fetch('/api/admin/traffic/status', {
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
+    return json.data;
+  },
+
+  async toggleTrafficStream(start: boolean): Promise<{ isRunning: boolean; activePoolSize: number; allowedCountries: string[] }> {
+    const res = await fetch('/api/admin/traffic/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ start }),
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
+    return json.data;
+  },
 };
+
 

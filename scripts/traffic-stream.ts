@@ -2,13 +2,13 @@ import { pool } from '../backend/db/mysql';
 import dotenv from 'dotenv';
 dotenv.config();
 
-// Country Geolocation & IP mappings
+// Country Geolocation & IP mappings (Strictly US & UK)
 const COUNTRY_GEO_MAP: Record<string, { code: string; lang: string; cities: string[]; ipPool: string[]; uas: string[] }> = {
   'United States': {
     code: 'US',
     lang: 'en-US',
-    cities: ['New York', 'Los Angeles', 'San Francisco', 'Chicago', 'Austin', 'Seattle'],
-    ipPool: ['142.250.190.46', '66.249.66.1', '104.244.42.1', '198.41.214.162', '204.79.197.200', '13.107.42.14'],
+    cities: ['New York', 'Los Angeles', 'San Francisco', 'Chicago', 'Austin', 'Seattle', 'Boston', 'Miami', 'Atlanta', 'Denver'],
+    ipPool: ['142.250.190.46', '66.249.66.1', '104.244.42.1', '198.41.214.162', '204.79.197.200', '13.107.42.14', '74.125.136.1'],
     uas: [
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -18,40 +18,13 @@ const COUNTRY_GEO_MAP: Record<string, { code: string; lang: string; cities: stri
   'United Kingdom': {
     code: 'GB',
     lang: 'en-GB',
-    cities: ['London', 'Manchester', 'Edinburgh', 'Birmingham'],
-    ipPool: ['185.86.151.11', '82.165.197.1', '212.58.244.20', '151.101.0.81'],
+    cities: ['London', 'Manchester', 'Edinburgh', 'Birmingham', 'Glasgow', 'Liverpool', 'Bristol', 'Leeds'],
+    ipPool: ['185.86.151.11', '82.165.197.1', '212.58.244.20', '151.101.0.81', '81.100.0.1'],
     uas: [
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.3; rv:123.0) Gecko/20100101 Firefox/123.0',
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/119.0'
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
     ]
-  },
-  'Canada': {
-    code: 'CA',
-    lang: 'en-CA',
-    cities: ['Toronto', 'Vancouver', 'Montreal', 'Calgary'],
-    ipPool: ['142.180.0.1', '192.206.151.131', '24.114.0.1'],
-    uas: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36']
-  },
-  'Germany': {
-    code: 'DE',
-    lang: 'de-DE',
-    cities: ['Berlin', 'Munich', 'Frankfurt', 'Hamburg'],
-    ipPool: ['193.99.144.80', '217.160.0.1', '80.156.86.78'],
-    uas: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36']
-  },
-  'France': {
-    code: 'FR',
-    lang: 'fr-FR',
-    cities: ['Paris', 'Lyon', 'Marseille'],
-    ipPool: ['213.186.33.5', '194.2.0.20', '80.10.246.130'],
-    uas: ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15']
-  },
-  'Australia': {
-    code: 'AU',
-    lang: 'en-AU',
-    cities: ['Sydney', 'Melbourne', 'Brisbane'],
-    ipPool: ['139.130.4.5', '1.120.0.1', '203.2.75.1'],
-    uas: ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36']
   }
 };
 
