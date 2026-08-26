@@ -318,13 +318,18 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               borderColor: activeBattle.userVote === 'A' ? '#f59e0b' : 'var(--color-border)',
             }}
           >
-            <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-center gap-3.5">
-                <img
-                  src={activeBattle.userA?.avatar || `https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80`}
-                  alt={activeBattle.userA?.username || 'Side A'}
-                  className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-500 shadow-md shrink-0"
-                />
+                {activeBattle.userA?.avatar ? (
+                  <img
+                    src={activeBattle.userA.avatar}
+                    alt={activeBattle.userA?.username || 'Side A'}
+                    className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-500 shadow-md shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border-2 border-amber-500 shadow-md shrink-0 flex items-center justify-center text-amber-500 font-mono font-bold text-xl">
+                    {(activeBattle.userA?.username || 'A')[0].toUpperCase()}
+                  </div>
+                )}
                 <div>
                   <span className="text-[10px] uppercase font-mono text-amber-500 block font-bold tracking-wider">SIDE A • {activeBattle.userA?.stance || 'PRO'}</span>
                   <h3 className="text-base font-bold leading-tight" style={{ color: 'var(--color-text-primary)' }}>

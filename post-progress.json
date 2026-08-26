@@ -1,8 +1,17 @@
 {
   "date": "2026-08-26",
-  "todayCount": 20,
+  "todayCount": 21,
   "dailyTarget": 50,
-  "lastPostedAt": null,
-  "totalPostsAllTime": 0,
-  "history": []
+  "lastPostedAt": "2026-08-26T05:20:18.589Z",
+  "totalPostsAllTime": 1,
+  "history": [
+    {
+      "id": "q_auto_1787721612646",
+      "type": "QUESTION",
+      "title": "Have you ever had to choose between a stable job and pursuing your passion? How did it go?",
+      "author": "alexander_smith_6660",
+      "timestamp": "2026-08-26T05:20:18.589Z",
+      "countNumberToday": 21
+    }
+  ]
 }
