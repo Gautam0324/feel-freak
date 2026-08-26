@@ -292,7 +292,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 [perspective:1200px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 lg:gap-5 [perspective:1200px]">
           {filtered.map((comm: any) => {
             const isJoined = Boolean(
               currentUser?.followingCommunityIds?.includes(comm.id) || comm.isJoined
@@ -302,13 +302,13 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
             return (
               <div
                 key={comm.id}
-                className="group relative h-[255px] w-full [perspective:1200px] cursor-pointer"
+                className="group relative min-h-[260px] h-auto w-full [perspective:1200px] cursor-pointer"
               >
                 {/* 3D Rotator Wrapper */}
-                <div className="relative w-full h-full duration-700 [transform-style:preserve-3d] transition-transform ease-out group-hover:[transform:rotateY(180deg)]">
+                <div className="relative w-full min-h-[260px] h-full duration-700 [transform-style:preserve-3d] transition-transform ease-out group-hover:[transform:rotateY(180deg)]">
                   {/* FRONT FACE OF CARD */}
                   <div 
-                    className="absolute inset-0 w-full h-full rounded-3xl border group-hover:border-amber-500/40 transition-colors p-6 flex flex-col justify-between shadow-xl backdrop-blur-md [backface-visibility:hidden]"
+                    className="absolute inset-0 w-full h-full rounded-3xl border group-hover:border-amber-500/40 transition-colors p-4 sm:p-5 lg:p-6 flex flex-col justify-between shadow-xl backdrop-blur-md [backface-visibility:hidden]"
                     style={{
                       backgroundColor: 'var(--color-surface)',
                       borderColor: 'var(--color-border)',

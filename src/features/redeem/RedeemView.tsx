@@ -303,7 +303,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 lg:gap-5 items-start">
               {filteredCoupons.map((coupon) => {
                 const canAfford = currentUser.fp >= coupon.costFp;
                 const meetsLevel = currentUser.level >= coupon.minLevel;

@@ -116,13 +116,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-40 w-full backdrop-blur-md px-4 lg:px-6 py-2.5 border-b transition-all"
+      className="sticky top-0 z-40 w-full backdrop-blur-md px-3 sm:px-4 lg:px-6 py-2.5 border-b transition-all"
       style={{
         backgroundColor: 'var(--nav-bg)',
         borderColor: 'var(--nav-border)',
       }}
     >
-      <div className="w-full max-w-full lg:max-w-[90%] mx-auto flex items-center justify-between gap-4">
+      <div className="w-full max-w-full 2xl:max-w-[94%] mx-auto flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand */}
         <div className="flex items-center gap-3">
           <button
