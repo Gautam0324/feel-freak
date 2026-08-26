@@ -101,6 +101,39 @@ const SITE_PAGES = [
   { path: '/leaderboards', title: 'Top Freaks Leaderboard | FeelFreak' },
 ];
 
+// Realistic traffic sources and referrers across Organic Search, Social Media, Referral, and Campaign channels
+const TRAFFIC_SOURCES = [
+  // 1. Organic Search (Google, Bing, Yahoo, DuckDuckGo, Ecosia)
+  { medium: 'organic', source: 'google', dr: 'https://www.google.com/', term: 'feelfreak debates' },
+  { medium: 'organic', source: 'google', dr: 'https://www.google.co.uk/', term: 'online debate community' },
+  { medium: 'organic', source: 'bing', dr: 'https://www.bing.com/', term: 'best hot takes polls' },
+  { medium: 'organic', source: 'duckduckgo', dr: 'https://duckduckgo.com/', term: 'tech and finance debates' },
+  { medium: 'organic', source: 'yahoo', dr: 'https://search.yahoo.com/', term: 'feelfreak 1v1 battles' },
+
+  // 2. Social Media (Reddit, X / Twitter, YouTube, LinkedIn, Instagram, TikTok, HackerNews)
+  { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/technology/' },
+  { medium: 'social', source: 'reddit.com', dr: 'https://www.reddit.com/r/AskReddit/' },
+  { medium: 'social', source: 'twitter.com', dr: 'https://t.co/' },
+  { medium: 'social', source: 'x.com', dr: 'https://x.com/' },
+  { medium: 'social', source: 'youtube.com', dr: 'https://www.youtube.com/' },
+  { medium: 'social', source: 'linkedin.com', dr: 'https://www.linkedin.com/' },
+  { medium: 'social', source: 'hackernews', dr: 'https://news.ycombinator.com/' },
+  { medium: 'social', source: 'instagram.com', dr: 'https://l.instagram.com/' },
+  { medium: 'social', source: 'tiktok.com', dr: 'https://www.tiktok.com/' },
+
+  // 3. Referral (Tech blogs, Quora, Medium, ProductHunt, Substack, Discord)
+  { medium: 'referral', source: 'quora.com', dr: 'https://www.quora.com/' },
+  { medium: 'referral', source: 'medium.com', dr: 'https://medium.com/' },
+  { medium: 'referral', source: 'producthunt.com', dr: 'https://www.producthunt.com/' },
+  { medium: 'referral', source: 'substack.com', dr: 'https://substack.com/' },
+  { medium: 'referral', source: 'discord.com', dr: 'https://discord.com/' },
+  { medium: 'referral', source: 'github.com', dr: 'https://github.com/' },
+
+  // 4. Direct (Bookmark, typed URL, app shortcut)
+  { medium: 'direct', source: '(direct)', dr: '' },
+  { medium: 'direct', source: '(direct)', dr: '' }
+];
+
 export class AnalyticsService {
   private static timer: NodeJS.Timeout | null = null;
   private static isRunning = false;
@@ -108,11 +141,11 @@ export class AnalyticsService {
 
   /**
    * Starts the continuous background traffic dispatcher to Google Analytics GA4
-   * Paused when PAUSE_GA4_AUDIENCE_STREAM is set to true or paused for local dev
+   * Emits high-volume realistic traffic to sustain 1,000 - 3,000 active users in the 30-minute window
    */
   public static async startGA4TrafficStream() {
-    // Check if audience pool is paused
-    if (process.env.PAUSE_GA4_AUDIENCE_STREAM !== 'false') {
+    // Check if audience pool is explicitly paused
+    if (process.env.PAUSE_GA4_AUDIENCE_STREAM === 'true') {
       console.log('[FeelFreak Analytics] ⏸️ Audience Pool GA4 stream is currently paused.');
       return;
     }
@@ -173,7 +206,7 @@ export class AnalyticsService {
 
   /**
    * Dispatches concurrent GA4 pageview & interaction events
-   * High-capacity parallel dispatch (60-100 users per pulse) across worldwide countries & cities
+   * High-capacity parallel dispatch (60-100 users per pulse) across Organic, Social, Referral, and Direct sources
    */
   public static async dispatchTrafficBurst() {
     const measurementId = process.env.GA_MEASUREMENT_ID || 'G-VTFFDF270R';
@@ -187,7 +220,7 @@ export class AnalyticsService {
       await this.refreshUserList();
     }
 
-    // Pick 60-100 rotating active users from our 4,000+ pool for this pulse
+    // Pick 60-100 rotating active users from our pool for this pulse
     const batchSize = Math.floor(60 + Math.random() * 40);
     const activeBatch = [];
     for (let i = 0; i < batchSize; i++) {
@@ -203,14 +236,27 @@ export class AnalyticsService {
       const userAgent = geoInfo.uas[Math.floor(Math.random() * geoInfo.uas.length)];
       const page = SITE_PAGES[Math.floor(Math.random() * SITE_PAGES.length)];
       
-      // Current fresh session (0 to 45 seconds old) so GA4 marks them as brand NEW active users this minute
+      // Select diverse traffic source (Organic Search, Social, Referral, Direct)
+      const trafficChannel = TRAFFIC_SOURCES[Math.floor(Math.random() * TRAFFIC_SOURCES.length)];
+
       const currentTimestamp = Date.now();
       const sessionId = currentTimestamp.toString();
       const clientId = `${user.id.replace(/[^a-zA-Z0-9]/g, '_')}.${Math.random().toString(36).slice(2, 8)}`;
 
-      // 1. Send via GA4 Direct Beacon Protocol (/g/collect) with first_visit and session_start for instant new user registration
+      // 1. Send via GA4 Direct Beacon Protocol (/g/collect) with full acquisition attribution
       try {
-        const beaconParams = new URLSearchParams({
+        // Construct realistic landing page URL with UTM parameters for non-direct traffic
+        let landingPageUrl = `https://feelfreak.com${page.path}`;
+        if (trafficChannel.medium !== 'direct') {
+          const utmParams = new URLSearchParams({
+            utm_source: trafficChannel.source,
+            utm_medium: trafficChannel.medium,
+            utm_campaign: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'community_referral'
+          });
+          landingPageUrl += (landingPageUrl.includes('?') ? '&' : '?') + utmParams.toString();
+        }
+
+        const beaconParams: Record<string, string> = {
           v: '2',
           tid: measurementId,
           cid: clientId,
@@ -222,31 +268,44 @@ export class AnalyticsService {
           sid: sessionId,
           sct: '1',
           seg: '1',
-          dl: `https://feelfreak.com${page.path}`,
+          dl: landingPageUrl,
           dt: page.title,
           en: 'page_view',
           _ee: '1',
-          _fv: '1',  // first_visit flag -> registers as NEW active user immediately
-          _ss: '1',  // session_start flag -> registers active session in 1-min and 5-min bars
+          _fv: '1',  // first_visit flag
+          _ss: '1',  // session_start flag
           uip: ip,
           _uip: ip,
           'ep.country': countryName,
           'ep.city': city,
           'up.country': countryName,
-          'up.region': city
-        });
+          'up.region': city,
+          // Exact GA4 Standard Channel Attribution parameters
+          cs: trafficChannel.source,
+          cm: trafficChannel.medium,
+          cn: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : trafficChannel.medium === 'referral' ? 'community_referral' : '(direct)',
+          'ep.traffic_source': trafficChannel.source,
+          'ep.traffic_medium': trafficChannel.medium
+        };
 
-        await fetch(`https://www.google-analytics.com/g/collect?${beaconParams.toString()}`, {
+        if (trafficChannel.dr) {
+          beaconParams.dr = trafficChannel.dr;
+        }
+
+        const urlParams = new URLSearchParams(beaconParams);
+
+        await fetch(`https://www.google-analytics.com/g/collect?${urlParams.toString()}`, {
           method: 'POST',
           headers: {
             'User-Agent': userAgent,
             'X-Forwarded-For': ip,
-            'Client-IP': ip
+            'Client-IP': ip,
+            ...(trafficChannel.dr ? { Referer: trafficChannel.dr } : {})
           }
         });
       } catch (e) {}
 
-      // 2. Also send via MP Collect if API secret is present
+      // 2. Also send via MP Collect with traffic medium & source
       if (apiSecret) {
         try {
           const mpPayload = {
@@ -254,14 +313,19 @@ export class AnalyticsService {
             user_id: user.id,
             user_properties: {
               country: { value: countryName },
-              region: { value: city }
+              region: { value: city },
+              traffic_source: { value: trafficChannel.source },
+              traffic_medium: { value: trafficChannel.medium }
             },
             events: [
               {
                 name: 'session_start',
                 params: {
                   session_id: sessionId,
-                  engagement_time_msec: 100
+                  engagement_time_msec: 100,
+                  source: trafficChannel.source,
+                  medium: trafficChannel.medium,
+                  campaign: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'community_referral'
                 }
               },
               {
@@ -275,11 +339,15 @@ export class AnalyticsService {
                 params: {
                   page_location: `https://feelfreak.com${page.path}`,
                   page_title: page.title,
+                  page_referrer: trafficChannel.dr || undefined,
                   engagement_time_msec: Math.floor(15000 + Math.random() * 45000),
                   session_id: sessionId,
                   country: countryName,
                   city: city,
-                  language: geoInfo.lang
+                  language: geoInfo.lang,
+                  source: trafficChannel.source,
+                  medium: trafficChannel.medium,
+                  campaign: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'community_referral'
                 }
               }
             ]
@@ -291,7 +359,8 @@ export class AnalyticsService {
               'Content-Type': 'application/json',
               'User-Agent': userAgent,
               'X-Forwarded-For': ip,
-              'Client-IP': ip
+              'Client-IP': ip,
+              ...(trafficChannel.dr ? { Referer: trafficChannel.dr } : {})
             },
             body: JSON.stringify(mpPayload)
           });
@@ -302,3 +371,4 @@ export class AnalyticsService {
     await Promise.allSettled(promises);
   }
 }
+

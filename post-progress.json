@@ -1,10 +1,18 @@
 {
   "date": "2026-08-26",
-  "todayCount": 21,
+  "todayCount": 22,
   "dailyTarget": 50,
-  "lastPostedAt": "2026-08-26T05:20:18.589Z",
-  "totalPostsAllTime": 1,
+  "lastPostedAt": "2026-08-26T05:38:01.152Z",
+  "totalPostsAllTime": 2,
   "history": [
+    {
+      "id": "q_auto_1787722675330",
+      "type": "QUESTION",
+      "title": "How do you decide between a stable job and pursuing your passion?",
+      "author": "aurora_clark_3272",
+      "timestamp": "2026-08-26T05:38:01.152Z",
+      "countNumberToday": 22
+    },
     {
       "id": "q_auto_1787721612646",
       "type": "QUESTION",
