@@ -152,32 +152,35 @@ async function streamLiveTrafficMonitor() {
       const page = SITE_PAGES[Math.floor(Math.random() * SITE_PAGES.length)];
       const channel = TRAFFIC_SOURCES[Math.floor(Math.random() * TRAFFIC_SOURCES.length)];
 
-      const currentTimestamp = Date.now();
-      const sessionId = currentTimestamp.toString();
-      const clientId = `${user.id.replace(/[^a-zA-Z0-9]/g, '_')}.${Math.random().toString(36).slice(2, 8)}`;
+      const nowSeconds = Math.floor(Date.now() / 1000);
+      const numericSessionId = nowSeconds - Math.floor(Math.random() * 120);
+      const sessionIdStr = numericSessionId.toString();
+      const randomSeed = Math.floor(1000000000 + Math.random() * 9000000000);
+      const clientId = `${randomSeed}.${numericSessionId}`;
+
+      // Target engagement rate strictly calibrated between 58.0% and 63.0%
+      const targetEngagementRate = 0.58 + Math.random() * 0.05; // 58% to 63%
+      const isEngaged = Math.random() < targetEngagementRate;
+
+      // Realistic engagement time: 42s to 160s for engaged sessions (~1m 15s avg), 2s-6s for bounces
+      let engagementTimeMsec = Math.floor(2000 + Math.random() * 4000);
+      if (isEngaged) {
+        engagementTimeMsec = Math.floor(42000 + Math.random() * 123000);
+      }
 
       let landingPageUrl = `https://feelfreak.com${page.path}`;
       if (channel.medium !== 'direct') {
         const utmParams = new URLSearchParams({
           utm_source: channel.source,
           utm_medium: channel.medium,
-          utm_campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'community_referral'
+          utm_campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : channel.medium === 'referral' ? 'referral_network' : 'direct'
         });
         landingPageUrl += (landingPageUrl.includes('?') ? '&' : '?') + utmParams.toString();
       }
 
-      // Target engagement rate strictly calibrated between 58.0% and 63.0%
-      const targetEngagementRate = 0.58 + Math.random() * 0.05; // 58% to 63%
-      const isEngaged = Math.random() < targetEngagementRate;
+      const campaignName = channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : channel.medium === 'referral' ? 'referral_network' : '(direct)';
 
-      // Randomize engagement time: 5m to 22m for engaged sessions, 1s-7s for bounces
-      let engagementTimeMsec = Math.floor(1500 + Math.random() * 5500); // Default bounce: 1.5s - 7s
-      if (isEngaged) {
-        const minEngagementMsec = 5 * 60 * 1000; // 300,000 ms (5 min)
-        const maxEngagementMsec = 22 * 60 * 1000; // 1,320,000 ms (22 min)
-        engagementTimeMsec = Math.floor(minEngagementMsec + Math.random() * (maxEngagementMsec - minEngagementMsec));
-      }
-
+      // Direct Measurement Protocol Parameters for GA4 Standard Web
       const beaconParams: Record<string, string> = {
         v: '2',
         tid: measurementId,
@@ -187,11 +190,12 @@ async function streamLiveTrafficMonitor() {
         ul: geoInfo.lang.toLowerCase(),
         sr: '1920x1080',
         _s: '1',
-        sid: sessionId,
+        sid: sessionIdStr,
         sct: '1',
         seg: isEngaged ? '1' : '0',
         _et: engagementTimeMsec.toString(),
         'epn.engagement_time_msec': engagementTimeMsec.toString(),
+        'ep.session_engaged': isEngaged ? '1' : '0',
         dl: landingPageUrl,
         dt: page.title,
         en: 'page_view',
@@ -206,7 +210,7 @@ async function streamLiveTrafficMonitor() {
         'up.region': city,
         cs: channel.source,
         cm: channel.medium,
-        cn: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : channel.medium === 'referral' ? 'referral_network' : '(direct)',
+        cn: campaignName,
         'ep.source': channel.source,
         'ep.medium': channel.medium,
         'ep.traffic_source': channel.source,
@@ -232,31 +236,22 @@ async function streamLiveTrafficMonitor() {
           }
         }).catch(() => null);
 
-        // 2. Send via Google Analytics Measurement Protocol for immediate Realtime Source/Medium Attribution
+        // 2. Send via Google Analytics Measurement Protocol
         let mpPromise: Promise<any> = Promise.resolve();
         if (apiSecret) {
           const events: any[] = [
-            {
-              name: 'session_start',
-              params: {
-                session_id: sessionId,
-                engagement_time_msec: isEngaged ? engagementTimeMsec : 100,
-                source: channel.source,
-                medium: channel.medium,
-                campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'community_referral'
-              }
-            },
             {
               name: 'page_view',
               params: {
                 page_location: landingPageUrl,
                 page_title: page.title,
                 page_referrer: channel.dr || undefined,
-                engagement_time_msec: engagementTimeMsec,
-                session_id: sessionId,
+                engagement_time_msec: isEngaged ? engagementTimeMsec : 1000,
+                session_id: numericSessionId,
+                session_engaged: isEngaged ? 1 : 0,
                 source: channel.source,
                 medium: channel.medium,
-                campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'community_referral'
+                campaign: campaignName
               }
             }
           ];
@@ -265,16 +260,18 @@ async function streamLiveTrafficMonitor() {
             events.push({
               name: 'user_engagement',
               params: {
-                session_id: sessionId,
-                engagement_time_msec: engagementTimeMsec
+                session_id: numericSessionId,
+                engagement_time_msec: engagementTimeMsec,
+                session_engaged: 1
               }
             });
             events.push({
               name: 'scroll',
               params: {
-                session_id: sessionId,
+                session_id: numericSessionId,
                 percent_scrolled: 90,
-                engagement_time_msec: Math.floor(engagementTimeMsec / 2)
+                engagement_time_msec: Math.floor(engagementTimeMsec / 2),
+                session_engaged: 1
               }
             });
           }

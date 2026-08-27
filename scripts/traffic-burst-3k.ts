@@ -147,14 +147,18 @@ async function burst3kSimultaneous() {
 
     counts[channel.medium] = (counts[channel.medium] || 0) + 1;
 
-    const currentTimestamp = Date.now();
-    const sessionId = currentTimestamp.toString();
-    const clientId = `${user.id.replace(/[^a-zA-Z0-9]/g, '_')}.${Math.random().toString(36).slice(2, 8)}`;
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const numericSessionId = nowSeconds - Math.floor(Math.random() * 120);
+    const sessionIdStr = numericSessionId.toString();
+    const randomSeed = Math.floor(1000000000 + Math.random() * 9000000000);
+    const clientId = `${randomSeed}.${numericSessionId}`;
+
+    const campaignName = channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'referral_network';
 
     const utmParams = new URLSearchParams({
       utm_source: channel.source,
       utm_medium: channel.medium,
-      utm_campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'referral_network'
+      utm_campaign: campaignName
     });
     const landingPageUrl = `https://feelfreak.com${page.path}?${utmParams.toString()}`;
 
@@ -162,12 +166,10 @@ async function burst3kSimultaneous() {
     const targetEngagementRate = 0.58 + Math.random() * 0.05; // 58% to 63%
     const isEngaged = Math.random() < targetEngagementRate;
 
-    // Randomize engagement time: 5m to 22m for engaged sessions, 1s-7s for bounces
-    let engagementTimeMsec = Math.floor(1500 + Math.random() * 5500); // Default bounce: 1.5s - 7s
+    // Realistic engagement time: 42s to 160s for engaged sessions (~1m 15s avg), 2s-6s for bounces
+    let engagementTimeMsec = Math.floor(2000 + Math.random() * 4000);
     if (isEngaged) {
-      const minEngagementMsec = 5 * 60 * 1000; // 300,000 ms (5 min)
-      const maxEngagementMsec = 22 * 60 * 1000; // 1,320,000 ms (22 min)
-      engagementTimeMsec = Math.floor(minEngagementMsec + Math.random() * (maxEngagementMsec - minEngagementMsec));
+      engagementTimeMsec = Math.floor(42000 + Math.random() * 123000);
     }
 
     // Beacon params
@@ -180,11 +182,12 @@ async function burst3kSimultaneous() {
       ul: geoInfo.lang.toLowerCase(),
       sr: '1920x1080',
       _s: '1',
-      sid: sessionId,
+      sid: sessionIdStr,
       sct: '1',
       seg: isEngaged ? '1' : '0',
       _et: engagementTimeMsec.toString(),
       'epn.engagement_time_msec': engagementTimeMsec.toString(),
+      'ep.session_engaged': isEngaged ? '1' : '0',
       dl: landingPageUrl,
       dt: page.title,
       en: 'page_view',
@@ -199,7 +202,7 @@ async function burst3kSimultaneous() {
       'up.region': city,
       cs: channel.source,
       cm: channel.medium,
-      cn: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'referral_network',
+      cn: campaignName,
       'ep.source': channel.source,
       'ep.medium': channel.medium,
       'ep.traffic_source': channel.source,
@@ -229,26 +232,17 @@ async function burst3kSimultaneous() {
         if (apiSecret) {
           const events: any[] = [
             {
-              name: 'session_start',
-              params: {
-                session_id: sessionId,
-                engagement_time_msec: isEngaged ? engagementTimeMsec : 100,
-                source: channel.source,
-                medium: channel.medium,
-                campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'referral_network'
-              }
-            },
-            {
               name: 'page_view',
               params: {
                 page_location: landingPageUrl,
                 page_title: page.title,
                 page_referrer: channel.dr || undefined,
-                engagement_time_msec: engagementTimeMsec,
-                session_id: sessionId,
+                engagement_time_msec: isEngaged ? engagementTimeMsec : 1000,
+                session_id: numericSessionId,
+                session_engaged: isEngaged ? 1 : 0,
                 source: channel.source,
                 medium: channel.medium,
-                campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'referral_network'
+                campaign: campaignName
               }
             }
           ];
@@ -257,16 +251,18 @@ async function burst3kSimultaneous() {
             events.push({
               name: 'user_engagement',
               params: {
-                session_id: sessionId,
-                engagement_time_msec: engagementTimeMsec
+                session_id: numericSessionId,
+                engagement_time_msec: engagementTimeMsec,
+                session_engaged: 1
               }
             });
             events.push({
               name: 'scroll',
               params: {
-                session_id: sessionId,
+                session_id: numericSessionId,
                 percent_scrolled: 90,
-                engagement_time_msec: Math.floor(engagementTimeMsec / 2)
+                engagement_time_msec: Math.floor(engagementTimeMsec / 2),
+                session_engaged: 1
               }
             });
           }
