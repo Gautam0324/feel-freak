@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Copy, Check, Twitter, MessageCircle } from 'lucide-react';
+import { slugify } from '../../lib/slugify';
 
 interface ShareModalProps {
   title: string;
@@ -18,27 +19,27 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
 
-  // Generate an accurate deep link URL that opens the exact post or profile directly
+  // Generate an accurate deep link URL with SEO slug for posts
   const getShareUrl = () => {
     if (typeof window === 'undefined') return 'https://feelfreak.com';
     const origin = window.location.origin;
     
-    if (data?.debateId || data?.id && type === 'DEBATE') {
-      const dId = data?.debateId || data?.id;
-      return `${origin}/?tab=debates&debateId=${dId}`;
+    const postSlug = data?.slug || slugify(title, data?.debateId || data?.questionId || data?.id);
+
+    if (data?.debateId || (data?.id && type === 'DEBATE') || type === 'DEBATE') {
+      return `${origin}/debates/${postSlug}`;
     }
-    if (data?.questionId || data?.id && type === 'VERDICT') {
-      const qId = data?.questionId || data?.id;
-      return `${origin}/?tab=questions&questionId=${qId}`;
+    if (data?.questionId || (data?.id && type === 'VERDICT') || type === 'VERDICT') {
+      return `${origin}/polls#${postSlug}`;
     }
     if (data?.username || type === 'PROFILE') {
       const uName = data?.username || data?.user?.username;
-      return uName ? `${origin}/?user=${uName}` : `${origin}/?tab=profile`;
+      return uName ? `${origin}/?user=${encodeURIComponent(uName)}` : `${origin}/?tab=profile`;
     }
-    if (data?.takeId) {
-      return `${origin}/?tab=takes&takeId=${data.takeId}`;
+    if (data?.takeId || data?.id) {
+      return `${origin}/takes#${data.takeId || data.id}`;
     }
-    return window.location.href;
+    return `${origin}/debates/${postSlug}`;
   };
 
   const shareUrl = getShareUrl();

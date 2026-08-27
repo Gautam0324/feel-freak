@@ -1074,7 +1074,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         <span>{deb.commentsCount} Arena Args</span>
                       </button>
                       <button
-                        onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { id: deb.id, debateId: deb.id, votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
+                        onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { id: deb.id, slug: deb.slug, debateId: deb.id, votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
                         className="hover:text-amber-500 transition-colors cursor-pointer"
                         title="Share"
                       >
@@ -1551,7 +1551,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
                       <div className="flex items-center gap-2" style={{ color: 'var(--color-text-muted)' }}>
                         <button
-                          onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'VERDICT', { id: q.id, questionId: q.id, votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
+                          onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'VERDICT', { id: q.id, slug: q.slug, questionId: q.id, votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
                           className="hover:text-amber-500 transition-colors cursor-pointer p-1"
                           title="Share"
                         >

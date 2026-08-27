@@ -201,7 +201,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                   #{take.topic}
                 </span>
                 <button
-                  onClick={() => onOpenShare(take.content, `Hot Take by @${take.authorUsername}`, 'DEBATE', { votesA: take.reactions.agree, votesB: take.reactions.disagree, sideA: 'AGREE', sideB: 'DISAGREE' })}
+                  onClick={() => onOpenShare(take.content, `Hot Take by @${take.authorUsername}`, 'DEBATE', { id: take.id, takeId: take.id, votesA: take.reactions.agree, votesB: take.reactions.disagree, sideA: 'AGREE', sideB: 'DISAGREE' })}
                   className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />

@@ -333,7 +333,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                   </button>
 
                   <button
-                    onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { id: deb.id, debateId: deb.id, votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
+                    onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { id: deb.id, slug: deb.slug, debateId: deb.id, votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
                     className="hover:text-white transition-colors cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5" />

@@ -192,7 +192,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                     </span>
                   )}
                   <button
-                    onClick={() => onOpenShare(q.title, isQnA ? 'FeelFreak Q&A' : 'FeelFreak Quick Poll', 'DEBATE', { votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
+                    onClick={() => onOpenShare(q.title, isQnA ? 'FeelFreak Q&A' : 'FeelFreak Quick Poll', 'VERDICT', { id: q.id, slug: q.slug, questionId: q.id, votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
                     className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white"
                   >
                     <Share2 className="w-3.5 h-3.5" />
