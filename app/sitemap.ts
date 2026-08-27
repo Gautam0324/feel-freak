@@ -62,7 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     // 2. Fetch all Debates dynamically from MySQL (with SEO slugs)
     const [debateRows] = await pool.query<any[]>(`
-      SELECT id, slug, created_at, updated_at 
+      SELECT id, slug, created_at 
       FROM debates 
       ORDER BY created_timestamp DESC 
       LIMIT 5000
@@ -70,21 +70,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const debateRoutes: MetadataRoute.Sitemap = (debateRows || []).map((row) => ({
       url: `${baseUrl}/debates/${row.slug || row.id}`,
-      lastModified: row.updated_at ? new Date(row.updated_at) : (row.created_at ? new Date(row.created_at) : new Date()),
+      lastModified: row.created_at ? new Date(row.created_at) : new Date(),
       changeFrequency: 'daily',
       priority: 0.9,
     }));
 
     // 3. Fetch all Tribes / Communities dynamically from MySQL
     const [tribeRows] = await pool.query<any[]>(`
-      SELECT slug, updated_at, created_at 
+      SELECT slug, created_at 
       FROM communities 
       ORDER BY member_count DESC
     `);
 
     const tribeRoutes: MetadataRoute.Sitemap = (tribeRows || []).map((row) => ({
       url: `${baseUrl}/tribes/${row.slug}`,
-      lastModified: row.updated_at ? new Date(row.updated_at) : (row.created_at ? new Date(row.created_at) : new Date()),
+      lastModified: row.created_at ? new Date(row.created_at) : new Date(),
       changeFrequency: 'weekly',
       priority: 0.85,
     }));
@@ -108,7 +108,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const [takeRows] = await pool.query<any[]>(`
       SELECT id, created_at 
       FROM hot_takes 
-      ORDER BY created_at DESC 
+      ORDER BY created_timestamp DESC 
       LIMIT 5000
     `);
 

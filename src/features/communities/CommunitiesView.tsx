@@ -308,7 +308,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5 [perspective:1200px]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-5 [perspective:1200px]">
           {filtered.map((comm: any) => {
             const isJoined = Boolean(
               currentUser?.followingCommunityIds?.includes(comm.id) || comm.isJoined

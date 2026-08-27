@@ -550,8 +550,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </p>
             </div>
           ) : postViewMode === 'GRID' ? (
-            /* 2-COLUMN (MOBILE) / 3-COLUMN (DESKTOP) RESPONSIVE GRID */
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            /* 2-COLUMN RESPONSIVE GRID */
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
               {allMyPosts.map((post: any) => {
                 const totalVotes = post.postType === 'DEBATE'
                   ? (post.totalVotes || 0)
@@ -894,7 +894,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             const userAchIds: string[] = (user.achievements || []).map((a: any) => typeof a === 'string' ? a : (a.id || a.name));
 
             return (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {ALL_CATALOGUE.map((badge) => {
                   const isUnlocked = userAchIds.includes(badge.id) || userAchIds.includes(badge.name);
 
