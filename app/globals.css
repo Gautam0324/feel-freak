@@ -24,16 +24,16 @@
   --color-text-secondary: #b0b0b0;
   --color-text-muted: #757575;
 
-  --color-primary: #f97316;
-  --color-primary-hover: #ea580c;
-  --color-accent: #f97316;
+  --color-primary: #F4B94D;
+  --color-primary-hover: #e5aa3d;
+  --color-accent: #F4B94D;
 
   --color-input-bg: #1e1e1e;
   --color-input-border: #333333;
 
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-modal: 0 16px 32px rgba(0, 0, 0, 0.6);
-  --shadow-glow: 0 0 25px rgba(249, 115, 22, 0.15);
+  --shadow-glow: 0 0 25px rgba(244, 185, 77, 0.15);
 
   --nav-bg: #181818;
   --nav-border: #282828;
@@ -61,9 +61,9 @@
   --color-text-secondary: #636466;
   --color-text-muted: #8e9096;
 
-  --color-primary: #f97316;
-  --color-primary-hover: #ea580c;
-  --color-accent: #f97316;
+  --color-primary: #F4B94D;
+  --color-primary-hover: #e5aa3d;
+  --color-accent: #F4B94D;
 
   --color-input-bg: #ffffff;
   --color-input-border: #d0d3d9;
@@ -185,10 +185,10 @@
  */
 :root {
   --btn-radius: 12px;
-  --btn-primary-bg: #f97316;
-  --btn-primary-hover: #ea580c;
-  --btn-primary-active: #c2410c;
-  --btn-primary-text: #ffffff;
+  --btn-primary-bg: #F4B94D;
+  --btn-primary-hover: #e5aa3d;
+  --btn-primary-active: #d4982a;
+  --btn-primary-text: #000000;
   --btn-secondary-bg: var(--color-surface-secondary);
   --btn-secondary-border: var(--color-border);
   --btn-secondary-hover: var(--color-surface-hover);
@@ -242,7 +242,7 @@ button:not([class*="rounded-full"]):not([class*="rounded-none"]):not([class*="ro
   transform: scale(0.98);
 }
 
-/* Global Single-Color Brand Orange Action Buttons & Badges Override */
+/* Global Single-Color Brand Golden Yellow Action Buttons & Badges Override */
 .bg-amber-500,
 .bg-amber-400,
 .bg-orange-500,
@@ -263,14 +263,14 @@ button:not([class*="rounded-full"]):not([class*="rounded-none"]):not([class*="ro
 .bg-rose-600,
 [class*="bg-\[\#b92b27\]"],
 [class*="bg-\[\#e11d48\]"] {
-  background-color: #f97316 !important;
-  color: #ffffff !important;
+  background-color: #F4B94D !important;
+  color: #000000 !important;
 }
 
 .bg-amber-500.text-black,
 .bg-amber-400.text-black,
 .bg-orange-500.text-black {
-  color: #ffffff !important;
+  color: #000000 !important;
 }
 
 .hover\:bg-amber-400:hover,
@@ -279,28 +279,28 @@ button:not([class*="rounded-full"]):not([class*="rounded-none"]):not([class*="ro
 .hover\:brightness-110:hover,
 [class*="hover:bg-\[\#9c2420\]"]:hover,
 [class*="hover:bg-\[\#be123c\]"]:hover {
-  background-color: #ea580c !important;
-  color: #ffffff !important;
+  background-color: #e5aa3d !important;
+  color: #000000 !important;
 }
 
 .text-amber-500,
 .text-amber-400 {
-  color: #f97316 !important;
+  color: #F4B94D !important;
 }
 
 .border-amber-500,
 .border-amber-400 {
-  border-color: #f97316 !important;
+  border-color: #F4B94D !important;
 }
 
 .bg-amber-500\/10,
 .bg-amber-500\/20 {
-  background-color: rgba(249, 115, 22, 0.1) !important;
+  background-color: rgba(244, 185, 77, 0.1) !important;
 }
 
 .border-amber-500\/30,
 .border-amber-500\/20 {
-  border-color: rgba(249, 115, 22, 0.25) !important;
+  border-color: rgba(244, 185, 77, 0.25) !important;
 }
 
 /* 
