@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Question, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
-import { HelpCircle, Plus, Share2, MessageSquare } from 'lucide-react';
+import { HelpCircle, Plus, Share2, MessageSquare, Image as ImageIcon, X, Loader2 } from 'lucide-react';
 
 interface QuestionsViewProps {
   questions: Question[];
@@ -28,9 +28,30 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
   const [commentsMap, setCommentsMap] = useState<Record<string, any[]>>({});
   const [loadingComments, setLoadingComments] = useState(false);
   const [newCommentText, setNewCommentText] = useState('');
+  const [commentImageUrl, setCommentImageUrl] = useState('');
+  const [uploadingCommentImage, setUploadingCommentImage] = useState(false);
   const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
+  const commentFileRef = useRef<HTMLInputElement>(null);
+
+  const handleCommentImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCommentImage(true);
+    try {
+      const res = await api.uploadImage(file, 'post');
+      if (res && res.url) setCommentImageUrl(res.url);
+    } catch (err) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') setCommentImageUrl(reader.result);
+      };
+      reader.readAsDataURL(file);
+    } finally {
+      setUploadingCommentImage(false);
+    }
+  };
 
   const toggleComments = async (questionId: string) => {
     if (openCommentsId === questionId) {
@@ -53,15 +74,19 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
 
   const handlePostComment = async (e: React.FormEvent, questionId: string) => {
     e.preventDefault();
-    if (!newCommentText.trim() || submittingComment) return;
+    const textToSubmit = commentImageUrl 
+      ? `${newCommentText.trim()}\n\n[img]${commentImageUrl}[/img]`
+      : newCommentText.trim();
+    if (!textToSubmit || submittingComment) return;
     setSubmittingComment(true);
     try {
-      const res = await api.addQuestionComment(questionId, newCommentText.trim());
+      const res = await api.addQuestionComment(questionId, textToSubmit);
       setCommentsMap(prev => ({
         ...prev,
         [questionId]: [...(prev[questionId] || []), res.comment]
       }));
       setNewCommentText('');
+      setCommentImageUrl('');
     } catch (e) {
       console.error(e);
     } finally {
@@ -394,21 +419,59 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
               {openCommentsId === q.id && (
                 <div className="pt-4 border-t border-neutral-800/80 space-y-4">
                   {/* Post an Argument Form */}
-                  <form onSubmit={(e) => handlePostComment(e, q.id)} className="flex gap-2">
-                    <input
-                      type="text"
-                      value={newCommentText}
-                      onChange={(e) => setNewCommentText(e.target.value)}
-                      placeholder="Add your argument or perspective..."
-                      className="flex-1 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                    />
-                    <button
-                      type="submit"
-                      disabled={submittingComment || !newCommentText.trim()}
-                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold text-xs transition-colors cursor-pointer"
-                    >
-                      Argue
-                    </button>
+                  <form onSubmit={(e) => handlePostComment(e, q.id)} className="space-y-2">
+                    <div className="flex gap-2 items-center">
+                      <input
+                        type="text"
+                        value={newCommentText}
+                        onChange={(e) => setNewCommentText(e.target.value)}
+                        placeholder="Add your argument or perspective..."
+                        className="flex-1 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                      />
+                      
+                      <input
+                        ref={commentFileRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleCommentImageUpload}
+                        className="hidden"
+                      />
+                      
+                      <button
+                        type="button"
+                        onClick={() => commentFileRef.current?.click()}
+                        disabled={uploadingCommentImage}
+                        className="p-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-amber-500 transition-colors cursor-pointer"
+                        title="Attach image / screenshot"
+                      >
+                        {uploadingCommentImage ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
+                        ) : (
+                          <ImageIcon className="w-4 h-4" />
+                        )}
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={submittingComment || (!newCommentText.trim() && !commentImageUrl)}
+                        className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold text-xs transition-colors cursor-pointer shrink-0"
+                      >
+                        Argue
+                      </button>
+                    </div>
+
+                    {commentImageUrl && (
+                      <div className="relative inline-block border border-neutral-800 rounded-xl overflow-hidden max-h-28">
+                        <img src={commentImageUrl} alt="Attachment" className="max-h-28 rounded-xl object-contain bg-black/50" />
+                        <button
+                          type="button"
+                          onClick={() => setCommentImageUrl('')}
+                          className="absolute top-1 right-1 p-1 bg-black/80 hover:bg-rose-600 text-white rounded-full transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
                   </form>
 
                   {/* Arguments List */}
@@ -416,31 +479,44 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                     {loadingComments ? (
                       <div className="text-center py-4 text-xs font-mono text-neutral-500">Loading arguments...</div>
                     ) : (commentsMap[q.id] || []).length > 0 ? (
-                      (commentsMap[q.id] || []).map((comm: any) => (
-                        <div key={comm.id} className="p-3 rounded-xl bg-neutral-950/80 border border-neutral-800/80 space-y-2">
-                          <div className="flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-2">
-                              <img
-                                src={comm.author_avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${comm.author_username}`}
-                                alt={comm.author_username}
-                                className="w-5 h-5 rounded-full object-cover border border-amber-500/30"
-                              />
-                              <span className="font-bold text-neutral-200">@{comm.author_username}</span>
-                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-amber-400 font-mono">
-                                Lvl {comm.author_level || 1}
-                              </span>
-                            </div>
-                            <button
-                              onClick={() => setReplyTargetId(replyTargetId === comm.id ? null : comm.id)}
-                              className="text-[10px] font-mono text-amber-500 hover:text-amber-400 font-bold cursor-pointer"
-                            >
-                              Reply / Rebut
-                            </button>
-                          </div>
+                      (commentsMap[q.id] || []).map((comm: any) => {
+                        const hasImg = comm.content && comm.content.includes('[img]') && comm.content.includes('[/img]');
+                        const rawImg = hasImg ? comm.content.match(/\[img\](.*?)\[\/img\]/)?.[1] : null;
+                        const cleanContent = hasImg ? comm.content.replace(/\[img\].*?\[\/img\]/g, '').trim() : comm.content;
 
-                          <p className="text-xs text-neutral-300 leading-relaxed pl-7">
-                            {comm.content}
-                          </p>
+                        return (
+                          <div key={comm.id} className="p-3 rounded-xl bg-neutral-950/80 border border-neutral-800/80 space-y-2">
+                            <div className="flex items-center justify-between text-xs">
+                              <div className="flex items-center gap-2">
+                                <img
+                                  src={comm.author_avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${comm.author_username}`}
+                                  alt={comm.author_username}
+                                  className="w-5 h-5 rounded-full object-cover border border-amber-500/30"
+                                />
+                                <span className="font-bold text-neutral-200">@{comm.author_username}</span>
+                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-amber-400 font-mono">
+                                  Lvl {comm.author_level || 1}
+                                </span>
+                              </div>
+                              <button
+                                onClick={() => setReplyTargetId(replyTargetId === comm.id ? null : comm.id)}
+                                className="text-[10px] font-mono text-amber-500 hover:text-amber-400 font-bold cursor-pointer"
+                              >
+                                Reply / Rebut
+                              </button>
+                            </div>
+
+                            {cleanContent && (
+                              <p className="text-xs text-neutral-300 leading-relaxed pl-7">
+                                {cleanContent}
+                              </p>
+                            )}
+
+                            {rawImg && (
+                              <div className="pl-7 pt-1">
+                                <img src={rawImg} alt="Attachment" className="max-h-48 rounded-xl border border-neutral-800 object-contain" />
+                              </div>
+                            )}
 
                           {/* Reply Input Box */}
                           {replyTargetId === comm.id && (
@@ -462,7 +538,8 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                             </div>
                           )}
                         </div>
-                      ))
+                      );
+                    })
                     ) : (
                       <div className="text-center py-3 text-xs text-neutral-500 font-mono">
                         No arguments yet. Be the first to take a stand!

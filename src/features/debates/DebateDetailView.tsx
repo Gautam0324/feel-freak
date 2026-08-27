@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Debate, DebateArgument, User } from '../../types';
 import { api } from '../../lib/api';
 import {
@@ -7,6 +7,9 @@ import {
   Share2,
   Award,
   Send,
+  Image as ImageIcon,
+  X,
+  Loader2,
 } from 'lucide-react';
 
 interface DebateDetailViewProps {
@@ -28,10 +31,13 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [argSide, setArgSide] = useState<'PRO' | 'CON'>('PRO');
   const [argContent, setArgContent] = useState('');
+  const [argImageUrl, setArgImageUrl] = useState('');
+  const [uploadingArgImage, setUploadingArgImage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [openReplyArgId, setOpenReplyArgId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
   const [argReplies, setArgReplies] = useState<Record<string, Array<{ authorUsername: string; text: string; time: string }>>>({});
+  const argFileRef = useRef<HTMLInputElement>(null);
 
   const loadDetail = async () => {
     try {
@@ -59,15 +65,36 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
     }
   }, [data?.debate?.userVote]);
 
+  const handleArgImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingArgImage(true);
+    try {
+      const res = await api.uploadImage(file, 'post');
+      if (res && res.url) setArgImageUrl(res.url);
+    } catch (err) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') setArgImageUrl(reader.result);
+      };
+      reader.readAsDataURL(file);
+    } finally {
+      setUploadingArgImage(false);
+    }
+  };
+
   const handleAddArgument = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!argContent.trim()) return;
+    const finalContent = argImageUrl 
+      ? `${argContent.trim()}\n\n[img]${argImageUrl}[/img]`
+      : argContent.trim();
+    if (!finalContent) return;
     const isAuthor = data?.debate?.authorId === currentUser?.id || data?.debate?.authorUsername === currentUser?.username;
     if (!data?.debate?.userVote && !isAuthor) return;
     setSubmitting(true);
     try {
       const activeSide = isAuthor ? argSide : (data?.debate?.userVote === 'A' ? 'PRO' : 'CON');
-      const res = await api.addArgument(debateId, activeSide, argContent);
+      const res = await api.addArgument(debateId, activeSide, finalContent);
       setData(prev => {
         if (!prev) return prev;
         return {
@@ -76,6 +103,7 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
         };
       });
       setArgContent('');
+      setArgImageUrl('');
     } catch (e) {
       console.error(e);
     } finally {
@@ -433,13 +461,55 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
               }}
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
             />
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-mono text-neutral-500">
-                You are arguing for <span className="text-amber-400 font-bold">{isAuthor ? (argSide === 'PRO' ? debate.sideA : debate.sideB) : (debate.userVote === 'A' ? debate.sideA : debate.sideB)}</span>.
-              </p>
+
+            {/* Hidden Arg File Input */}
+            <input
+              ref={argFileRef}
+              type="file"
+              accept="image/*"
+              onChange={handleArgImageUpload}
+              className="hidden"
+            />
+
+            {/* Image Preview */}
+            {argImageUrl && (
+              <div className="relative inline-block border border-neutral-800 rounded-xl overflow-hidden max-h-32">
+                <img src={argImageUrl} alt="Attachment" className="max-h-32 rounded-xl object-contain bg-black/50" />
+                <button
+                  type="button"
+                  onClick={() => setArgImageUrl('')}
+                  className="absolute top-1 right-1 p-1 bg-black/80 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => argFileRef.current?.click()}
+                  disabled={uploadingArgImage}
+                  className="px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-950 hover:bg-neutral-800 text-xs font-mono text-neutral-300 hover:text-amber-400 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  title="Attach screenshot or evidence image"
+                >
+                  {uploadingArgImage ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-500" />
+                  ) : (
+                    <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+                  )}
+                  <span>{argImageUrl ? 'Change Attachment' : 'Attach Image'}</span>
+                </button>
+
+                <p className="text-[11px] font-mono text-neutral-500">
+                  Arguing for <span className="text-amber-400 font-bold">{isAuthor ? (argSide === 'PRO' ? debate.sideA : debate.sideB) : (debate.userVote === 'A' ? debate.sideA : debate.sideB)}</span>
+                </p>
+              </div>
+
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || (!argContent.trim() && !argImageUrl)}
                 className="px-5 py-2 rounded-full bg-white text-black hover:bg-amber-500 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
               >
                 {submitting ? 'Publishing...' : 'Post Argument'}
@@ -466,102 +536,117 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
           </div>
 
           <div className="space-y-3">
-            {proArgs.map((arg) => (
-              <div
-                key={arg.id}
-                className="p-4 rounded-xl bg-neutral-900/40 border border-neutral-800 space-y-3"
-              >
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-[10px] flex items-center justify-center font-mono">
-                      {((arg.authorUsername || 'F')[0]).toUpperCase()}
+            {proArgs.map((arg) => {
+              const hasImg = arg.content && arg.content.includes('[img]') && arg.content.includes('[/img]');
+              const rawImg = hasImg ? arg.content.match(/\[img\](.*?)\[\/img\]/)?.[1] : null;
+              const cleanText = hasImg ? arg.content.replace(/\[img\].*?\[\/img\]/g, '').trim() : arg.content;
+
+              return (
+                <div
+                  key={arg.id}
+                  className="p-4 rounded-xl bg-neutral-900/40 border border-neutral-800 space-y-3"
+                >
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-[10px] flex items-center justify-center font-mono">
+                        {((arg.authorUsername || 'F')[0]).toUpperCase()}
+                      </div>
+                      <span className="font-bold text-white">@{arg.authorUsername}</span>
                     </div>
-                    <span className="font-bold text-white">@{arg.authorUsername}</span>
+                    <span className="text-[10px] text-neutral-500">
+                      {new Date(arg.createdAt).toLocaleDateString()}
+                    </span>
                   </div>
-                  <span className="text-[10px] text-neutral-500">
-                    {new Date(arg.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <p className="text-xs text-neutral-300 leading-relaxed">
-                  {arg.content}
-                </p>
+                  
+                  {cleanText && (
+                    <p className="text-xs text-neutral-300 leading-relaxed">
+                      {cleanText}
+                    </p>
+                  )}
 
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    onClick={() => handleUpvoteArg(arg.id)}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
-                  >
-                    <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
-                    <span>{arg.upvotes}</span>
-                  </button>
-                  <button
-                    onClick={() => setOpenReplyArgId(openReplyArgId === arg.id ? null : arg.id)}
-                    className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-400 hover:text-white hover:border-neutral-700 cursor-pointer"
-                  >
-                    💬 Reply / Rebut
-                  </button>
-                </div>
+                  {rawImg && (
+                    <div className="pt-1">
+                      <img src={rawImg} alt="Argument evidence" className="max-h-48 rounded-xl border border-neutral-800 object-contain" />
+                    </div>
+                  )}
 
-                {/* Database & Local Argument Reply Thread */}
-                {((arg.replies && arg.replies.length > 0) || (argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
-                  <div className="mt-3 pt-3 border-t border-neutral-800/80 space-y-2">
-                    {arg.replies?.map((reply, idx) => (
-                      <div key={reply.id || idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
-                          <div className="flex items-center gap-1.5">
-                            <div className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold text-[8px] flex items-center justify-center font-mono">
-                              {((reply.authorUsername || 'F')[0]).toUpperCase()}
-                            </div>
-                            <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
-                          </div>
-                          <span>{reply.createdAt ? new Date(reply.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
-                        </div>
-                        <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
-                      </div>
-                    ))}
-
-                    {argReplies[arg.id]?.map((reply, idx) => (
-                      <div key={idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
-                          <div className="flex items-center gap-1.5">
-                            <div className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold text-[8px] flex items-center justify-center font-mono">
-                              {((reply.authorUsername || 'F')[0]).toUpperCase()}
-                            </div>
-                            <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
-                          </div>
-                          <span>{reply.time}</span>
-                        </div>
-                        <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
-                      </div>
-                    ))}
-
-                    {openReplyArgId === arg.id && (
-                      <div className="flex gap-1.5 pt-1">
-                        <input
-                          type="text"
-                          placeholder="Write a direct rebuttal / counter..."
-                          value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              handleSendReply(arg.id);
-                            }
-                          }}
-                          className="flex-1 bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleSendReply(arg.id)}
-                          className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase cursor-pointer"
-                        >
-                          Send
-                        </button>
-                      </div>
-                    )}
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      onClick={() => handleUpvoteArg(arg.id)}
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
+                    >
+                      <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
+                      <span>{arg.upvotes}</span>
+                    </button>
+                    <button
+                      onClick={() => setOpenReplyArgId(openReplyArgId === arg.id ? null : arg.id)}
+                      className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-400 hover:text-white hover:border-neutral-700 cursor-pointer"
+                    >
+                      💬 Reply / Rebut
+                    </button>
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {/* Database & Local Argument Reply Thread */}
+                  {((arg.replies && arg.replies.length > 0) || (argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
+                    <div className="mt-3 pt-3 border-t border-neutral-800/80 space-y-2">
+                      {arg.replies?.map((reply, idx) => (
+                        <div key={reply.id || idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
+                            <div className="flex items-center gap-1.5">
+                              <div className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold text-[8px] flex items-center justify-center font-mono">
+                                {((reply.authorUsername || 'F')[0]).toUpperCase()}
+                              </div>
+                              <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                            </div>
+                            <span>{reply.createdAt ? new Date(reply.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
+                          </div>
+                          <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
+                        </div>
+                      ))}
+
+                      {argReplies[arg.id]?.map((reply, idx) => (
+                        <div key={idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
+                            <div className="flex items-center gap-1.5">
+                              <div className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold text-[8px] flex items-center justify-center font-mono">
+                                {((reply.authorUsername || 'F')[0]).toUpperCase()}
+                              </div>
+                              <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                            </div>
+                            <span>{reply.time}</span>
+                          </div>
+                          <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
+                        </div>
+                      ))}
+
+                      {openReplyArgId === arg.id && (
+                        <div className="flex gap-1.5 pt-1">
+                          <input
+                            type="text"
+                            placeholder="Write a direct rebuttal / counter..."
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                handleSendReply(arg.id);
+                              }
+                            }}
+                            className="flex-1 bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSendReply(arg.id)}
+                            className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase cursor-pointer"
+                          >
+                            Send
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -574,87 +659,117 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
           </div>
 
           <div className="space-y-3">
-            {conArgs.map((arg) => (
-              <div
-                key={arg.id}
-                className="p-4 rounded-xl bg-neutral-900/40 border border-neutral-800 space-y-3"
-              >
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="font-bold text-white">@{arg.authorUsername}</span>
-                  <span className="text-[10px] text-neutral-500">
-                    {new Date(arg.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <p className="text-xs text-neutral-300 leading-relaxed">
-                  {arg.content}
-                </p>
+            {conArgs.map((arg) => {
+              const hasImg = arg.content && arg.content.includes('[img]') && arg.content.includes('[/img]');
+              const rawImg = hasImg ? arg.content.match(/\[img\](.*?)\[\/img\]/)?.[1] : null;
+              const cleanText = hasImg ? arg.content.replace(/\[img\].*?\[\/img\]/g, '').trim() : arg.content;
 
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    onClick={() => handleUpvoteArg(arg.id)}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
-                  >
-                    <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
-                    <span>{arg.upvotes}</span>
-                  </button>
-                  <button
-                    onClick={() => setOpenReplyArgId(openReplyArgId === arg.id ? null : arg.id)}
-                    className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-400 hover:text-white hover:border-neutral-700 cursor-pointer"
-                  >
-                    💬 Reply / Rebut
-                  </button>
-                </div>
-
-                {/* Database & Local Argument Reply Thread */}
-                {((arg.replies && arg.replies.length > 0) || (argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
-                  <div className="mt-3 pt-3 border-t border-neutral-800/80 space-y-2">
-                    {arg.replies?.map((reply, idx) => (
-                      <div key={reply.id || idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
-                          <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
-                          <span>{reply.createdAt ? new Date(reply.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
-                        </div>
-                        <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
+              return (
+                <div
+                  key={arg.id}
+                  className="p-4 rounded-xl bg-neutral-900/40 border border-neutral-800 space-y-3"
+                >
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-full bg-neutral-800 border border-neutral-700 text-neutral-300 font-bold text-[10px] flex items-center justify-center font-mono">
+                        {((arg.authorUsername || 'F')[0]).toUpperCase()}
                       </div>
-                    ))}
-
-                    {argReplies[arg.id]?.map((reply, idx) => (
-                      <div key={idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
-                          <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
-                          <span>{reply.time}</span>
-                        </div>
-                        <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
-                      </div>
-                    ))}
-
-                    {openReplyArgId === arg.id && (
-                      <div className="flex gap-1.5 pt-1">
-                        <input
-                          type="text"
-                          placeholder="Write a direct rebuttal / counter..."
-                          value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              handleSendReply(arg.id);
-                            }
-                          }}
-                          className="flex-1 bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleSendReply(arg.id)}
-                          className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase cursor-pointer"
-                        >
-                          Send
-                        </button>
-                      </div>
-                    )}
+                      <span className="font-bold text-white">@{arg.authorUsername}</span>
+                    </div>
+                    <span className="text-[10px] text-neutral-500">
+                      {new Date(arg.createdAt).toLocaleDateString()}
+                    </span>
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {cleanText && (
+                    <p className="text-xs text-neutral-300 leading-relaxed">
+                      {cleanText}
+                    </p>
+                  )}
+
+                  {rawImg && (
+                    <div className="pt-1">
+                      <img src={rawImg} alt="Argument evidence" className="max-h-48 rounded-xl border border-neutral-800 object-contain" />
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      onClick={() => handleUpvoteArg(arg.id)}
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 hover:border-amber-500 cursor-pointer"
+                    >
+                      <ThumbsUp className={`w-3 h-3 ${arg.upvotes > 0 ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} />
+                      <span>{arg.upvotes}</span>
+                    </button>
+                    <button
+                      onClick={() => setOpenReplyArgId(openReplyArgId === arg.id ? null : arg.id)}
+                      className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-400 hover:text-white hover:border-neutral-700 cursor-pointer"
+                    >
+                      💬 Reply / Rebut
+                    </button>
+                  </div>
+
+                  {/* Database & Local Argument Reply Thread */}
+                  {((arg.replies && arg.replies.length > 0) || (argReplies[arg.id] && argReplies[arg.id].length > 0) || openReplyArgId === arg.id) && (
+                    <div className="mt-3 pt-3 border-t border-neutral-800/80 space-y-2">
+                      {arg.replies?.map((reply, idx) => (
+                        <div key={reply.id || idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
+                            <div className="flex items-center gap-1.5">
+                              <div className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold text-[8px] flex items-center justify-center font-mono">
+                                {((reply.authorUsername || 'F')[0]).toUpperCase()}
+                              </div>
+                              <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                            </div>
+                            <span>{reply.createdAt ? new Date(reply.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}</span>
+                          </div>
+                          <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
+                        </div>
+                      ))}
+
+                      {argReplies[arg.id]?.map((reply, idx) => (
+                        <div key={idx} className="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-xs space-y-1">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400">
+                            <div className="flex items-center gap-1.5">
+                              <div className="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold text-[8px] flex items-center justify-center font-mono">
+                                {((reply.authorUsername || 'F')[0]).toUpperCase()}
+                              </div>
+                              <span className="font-bold text-amber-400">@{reply.authorUsername}</span>
+                            </div>
+                            <span>{reply.time}</span>
+                          </div>
+                          <p className="text-neutral-300 text-[11px] leading-relaxed">{reply.text}</p>
+                        </div>
+                      ))}
+
+                      {openReplyArgId === arg.id && (
+                        <div className="flex gap-1.5 pt-1">
+                          <input
+                            type="text"
+                            placeholder="Write a direct rebuttal / counter..."
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                handleSendReply(arg.id);
+                              }
+                            }}
+                            className="flex-1 bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSendReply(arg.id)}
+                            className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase cursor-pointer"
+                          >
+                            Send
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
