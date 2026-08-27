@@ -63,19 +63,19 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({ style, positio
       <div className="space-y-1 mb-3">
         <div className="flex items-center gap-2">
           <span className="text-xl shrink-0">{currentStep.badgeIcon}</span>
-          <h2 className="text-base sm:text-lg font-black text-white tracking-tight leading-tight">
+          <h2 className="text-base sm:text-lg font-black tracking-tight leading-tight" style={{ color: 'var(--color-text-primary, #ffffff)' }}>
             {currentStep.title}
           </h2>
         </div>
         {currentStep.subtitle && (
-          <p className="text-xs font-mono font-medium text-amber-400/90 pl-7">
+          <p className="text-xs font-mono font-bold text-[#ea580c] dark:text-amber-400 pl-7">
             {currentStep.subtitle}
           </p>
         )}
       </div>
 
       {/* Description */}
-      <p className="text-xs sm:text-sm leading-relaxed text-neutral-300 font-medium mb-3">
+      <p className="text-xs sm:text-sm leading-relaxed font-medium mb-3" style={{ color: 'var(--color-text-secondary, #d4d4d8)' }}>
         {currentStep.description}
       </p>
 
@@ -87,26 +87,26 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({ style, positio
           borderColor: 'var(--color-border, #2a2a35)',
         }}
       >
-        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
+        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-[#ea580c] dark:text-amber-400 flex items-center gap-1">
           <span>💡 Why This Matters</span>
         </span>
-        <p className="text-[11px] leading-relaxed text-neutral-300">
+        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--color-text-secondary, #d4d4d8)' }}>
           {currentStep.whyItMatters}
         </p>
       </div>
 
       {/* Action Instruction Box */}
       {currentStep.actionRequired && (
-        <div className="p-2.5 rounded-xl border border-dashed border-[#f97316]/60 bg-[#f97316]/10 mb-4 flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0" />
-          <p className="text-xs font-bold text-amber-200 font-mono">
+        <div className="p-2.5 rounded-xl border border-dashed border-[#f97316]/60 bg-[#f97316]/10 mb-4 flex items-center gap-2.5">
+          <div className="w-2.5 h-2.5 rounded-full bg-[#f97316] animate-ping shrink-0" />
+          <p className="text-xs font-black text-[#c2410c] dark:text-[#fb923c] font-mono leading-tight">
             {currentStep.actionPrompt}
           </p>
         </div>
       )}
 
       {/* Footer Navigation */}
-      <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10">
+      <div className="flex items-center justify-between gap-2 pt-3 border-t" style={{ borderColor: 'var(--color-border, rgba(255, 255, 255, 0.1))' }}>
         <div>
           {currentStepIndex > 0 ? (
             <Button
@@ -120,7 +120,8 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({ style, positio
           ) : (
             <button
               onClick={skipTutorial}
-              className="text-[11px] font-mono text-neutral-400 hover:text-white underline cursor-pointer"
+              className="text-[11px] font-mono hover:underline cursor-pointer"
+              style={{ color: 'var(--color-text-muted, #a1a1aa)' }}
             >
               Skip Tour
             </button>
@@ -129,8 +130,8 @@ export const TutorialTooltip: React.FC<TutorialTooltipProps> = ({ style, positio
 
         <div className="flex items-center gap-2">
           {currentStep.actionRequired && !isActionCompleted ? (
-            <span className="text-[10px] font-mono text-amber-400/90 flex items-center gap-1">
-              <span>🎯 Optional Quest Action</span>
+            <span className="text-[10px] font-mono text-[#ea580c] dark:text-amber-400 font-bold flex items-center gap-1">
+              <span>🎯 Optional Quest</span>
             </span>
           ) : null}
 
