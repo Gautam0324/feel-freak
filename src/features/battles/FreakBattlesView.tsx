@@ -401,112 +401,123 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
         </div>
 
         {/* 1v1 Combatants Stage */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 pt-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 pt-2">
           {/* Side A */}
           <div
-            className={`p-4 sm:p-6 rounded-2xl border transition-all space-y-4 ${
-              activeBattle.userVote === 'A' ? 'border-amber-500 shadow-amber-500/10 shadow-lg' : ''
+            className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col justify-between space-y-4 shadow-sm ${
+              activeBattle.userVote === 'A' ? 'border-amber-500 shadow-amber-500/10 shadow-lg ring-1 ring-amber-500/50' : ''
             }`}
             style={{
               backgroundColor: 'var(--color-bg-primary)',
               borderColor: activeBattle.userVote === 'A' ? '#f59e0b' : 'var(--color-border)',
             }}
           >
-            {/* Header: Avatar, Name & Follow */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                {activeBattle.userA?.avatar ? (
-                  <img
-                    src={activeBattle.userA.avatar}
-                    alt={activeBattle.userA?.username || 'Side A'}
-                    className="w-12 h-12 rounded-2xl object-cover border-2 border-amber-500 shadow-md shrink-0"
-                  />
-                ) : (
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border-2 border-amber-500 shadow-md shrink-0 flex items-center justify-center text-amber-500 font-mono font-bold text-lg">
-                    {(activeBattle.userA?.username || 'A')[0].toUpperCase()}
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-bold leading-tight truncate" style={{ color: 'var(--color-text-primary)' }}>
-                    {activeBattle.userA?.displayName || `@${activeBattle.userA?.username || 'Side A'}`}
-                  </h3>
-                  <div className="text-xs font-mono flex items-center gap-1.5 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                    <span className="text-amber-500 font-bold">LVL {activeBattle.userA?.level || 1}</span>
-                    <span>•</span>
-                    <span className="truncate">{activeBattle.userA?.title || 'Contender'}</span>
+            <div className="space-y-3.5">
+              {/* Header: Avatar, Name & Follow */}
+              <div className="flex items-center justify-between gap-2.5 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  {activeBattle.userA?.avatar ? (
+                    <img
+                      src={activeBattle.userA.avatar}
+                      alt={activeBattle.userA?.username || 'Side A'}
+                      className="w-11 h-11 rounded-xl object-cover border-2 border-amber-500 shadow-sm shrink-0"
+                    />
+                  ) : (
+                    <div className="w-11 h-11 rounded-xl bg-amber-500/10 border-2 border-amber-500 shadow-sm shrink-0 flex items-center justify-center text-amber-500 font-mono font-bold text-base">
+                      {(activeBattle.userA?.username || 'A')[0].toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h3 className="text-sm sm:text-base font-black truncate max-w-[140px] sm:max-w-none" style={{ color: 'var(--color-text-primary)' }}>
+                        @{activeBattle.userA?.username || 'Side A'}
+                      </h3>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-black bg-amber-500/15 text-amber-500 border border-amber-500/30 shrink-0">
+                        L{activeBattle.userA?.level || 1}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono truncate block mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                      {activeBattle.userA?.title || 'Contender'}
+                    </span>
                   </div>
                 </div>
+
+                {currentUser && activeBattle.userA?.userId && activeBattle.userA?.userId !== currentUser.id && (
+                  <button
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      try {
+                        const res = await api.toggleFollowUser(activeBattle.userA.userId);
+                        if (res.isFollowing) {
+                          currentUser.followingUserIds = [...(currentUser.followingUserIds || []), activeBattle.userA.userId];
+                        } else {
+                          currentUser.followingUserIds = (currentUser.followingUserIds || []).filter(id => id !== activeBattle.userA.userId);
+                        }
+                        setSelectedBattleId(activeBattle.id);
+                      } catch (err) {
+                        console.error('Failed to toggle follow', err);
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer shrink-0 ${
+                      currentUser.followingUserIds?.includes(activeBattle.userA?.userId)
+                        ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-400 border border-neutral-300 dark:border-neutral-700'
+                        : 'bg-amber-500/10 text-amber-500 border border-amber-500/30 hover:bg-amber-500 hover:text-black'
+                    }`}
+                  >
+                    {currentUser.followingUserIds?.includes(activeBattle.userA?.userId) ? '✓ Following' : '+ Follow'}
+                  </button>
+                )}
               </div>
 
-              {currentUser && activeBattle.userA?.userId && activeBattle.userA?.userId !== currentUser.id && (
-                <button
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    try {
-                      const res = await api.toggleFollowUser(activeBattle.userA.userId);
-                      if (res.isFollowing) {
-                        currentUser.followingUserIds = [...(currentUser.followingUserIds || []), activeBattle.userA.userId];
-                      } else {
-                        currentUser.followingUserIds = (currentUser.followingUserIds || []).filter(id => id !== activeBattle.userA.userId);
-                      }
-                      setSelectedBattleId(activeBattle.id);
-                    } catch (err) {
-                      console.error('Failed to toggle follow', err);
-                    }
-                  }}
-                  className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer shrink-0 ${
-                    currentUser.followingUserIds?.includes(activeBattle.userA?.userId)
-                      ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-400 border border-neutral-300 dark:border-neutral-700'
-                      : 'bg-amber-500/10 text-amber-500 border border-amber-500/30 hover:bg-amber-500 hover:text-black'
-                  }`}
-                >
-                  {currentUser.followingUserIds?.includes(activeBattle.userA?.userId) ? '✓ Following' : '+ Follow'}
-                </button>
-              )}
-            </div>
+              {/* Stance Pill Banner */}
+              <div className="px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-0.5">
+                <span className="text-[9px] uppercase font-mono font-black tracking-wider text-amber-500 block">
+                  SIDE A STANCE
+                </span>
+                <p className="text-xs font-bold text-amber-400 leading-snug">
+                  {activeBattle.userA?.stance || 'PRO'}
+                </p>
+              </div>
 
-            {/* Stance Pill Banner */}
-            <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
-              <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-amber-500 block mb-0.5">
-                SIDE A STANCE
-              </span>
-              <p className="text-xs font-bold text-amber-400 leading-snug">
-                {activeBattle.userA?.stance || 'PRO'}
+              {/* Opening Statement */}
+              <p
+                className="text-xs leading-relaxed p-3.5 rounded-xl border italic"
+                style={{
+                  backgroundColor: 'var(--color-surface)',
+                  borderColor: 'var(--color-border)',
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                "{activeBattle.userA?.openingStatement || 'Ready to defend this stance with facts and conviction.'}"
               </p>
             </div>
 
-            <p
-              className="text-xs leading-relaxed p-3 rounded-xl border"
-              style={{
-                backgroundColor: 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-                color: 'var(--color-text-secondary)',
-              }}
-            >
-              "{activeBattle.userA?.openingStatement || 'Ready to defend this stance with facts and conviction.'}"
-            </p>
-
-            <div className="flex items-center justify-between pt-2 border-t flex-wrap gap-2" style={{ borderColor: 'var(--color-border)' }}>
-              <span className="text-xs font-mono font-bold text-amber-500">{pctA}% ({votesA} Votes)</span>
+            {/* Footer Vote Action & Stats */}
+            <div className="pt-3 border-t space-y-2.5" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="flex items-center justify-between text-xs font-mono font-bold">
+                <span className="text-amber-500">{pctA}% Captured</span>
+                <span style={{ color: 'var(--color-text-muted)' }}>{votesA} Spectator Votes</span>
+              </div>
               
               {activeBattle.userA?.userId === currentUser?.id || activeBattle.userA?.username === currentUser?.username ? (
-                <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
+                <div className="w-full py-2 px-3 rounded-xl text-center text-xs font-mono font-bold text-neutral-400 bg-neutral-900 border border-neutral-800">
                   ⚔️ Your Corner
-                </span>
+                </div>
               ) : activeBattle.userB?.userId === currentUser?.id || activeBattle.userB?.username === currentUser?.username ? (
-                <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
+                <div className="w-full py-2 px-3 rounded-xl text-center text-xs font-mono font-bold text-neutral-400 bg-neutral-900 border border-neutral-800">
                   🛡️ Opponent Corner
-                </span>
+                </div>
               ) : (
                 <button
                   onClick={() => onVoteBattle(activeBattle.id, 'A')}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer transition-all ${
+                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-mono font-black uppercase cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm ${
                     activeBattle.userVote === 'A'
-                      ? 'bg-[#f97316] text-white shadow'
-                      : 'bg-neutral-900 text-neutral-300 hover:border-[#f97316] border border-neutral-800'
+                      ? 'bg-[#f97316] text-white shadow-orange-500/20'
+                      : 'bg-neutral-900 text-neutral-200 hover:bg-[#f97316] hover:text-white border border-neutral-800'
                   }`}
                 >
-                  Back @{activeBattle.userA?.username || 'Side A'} (+10 FP)
+                  <span className="truncate">Back @{activeBattle.userA?.username || 'Side A'}</span>
+                  <span className="text-[10px] opacity-80 shrink-0">(+10 FP)</span>
                 </button>
               )}
             </div>
@@ -514,109 +525,120 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
           {/* Side B */}
           <div
-            className={`p-4 sm:p-6 rounded-2xl border transition-all space-y-4 ${
-              activeBattle.userVote === 'B' ? 'border-indigo-500 shadow-indigo-500/10 shadow-lg' : ''
+            className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col justify-between space-y-4 shadow-sm ${
+              activeBattle.userVote === 'B' ? 'border-indigo-500 shadow-indigo-500/10 shadow-lg ring-1 ring-indigo-500/50' : ''
             }`}
             style={{
               backgroundColor: 'var(--color-bg-primary)',
               borderColor: activeBattle.userVote === 'B' ? '#6366f1' : 'var(--color-border)',
             }}
           >
-            {/* Header: Avatar, Name & Follow */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                {activeBattle.userB?.avatar ? (
-                  <img
-                    src={activeBattle.userB.avatar}
-                    alt={activeBattle.userB?.username || 'Side B'}
-                    className="w-12 h-12 rounded-2xl object-cover border-2 border-indigo-500 shadow-md shrink-0"
-                  />
-                ) : (
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border-2 border-indigo-500 shadow-md shrink-0 flex items-center justify-center text-indigo-500 font-mono font-bold text-lg">
-                    {(activeBattle.userB?.username || 'B')[0].toUpperCase()}
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-bold leading-tight truncate" style={{ color: 'var(--color-text-primary)' }}>
-                    {activeBattle.userB?.displayName || `@${activeBattle.userB?.username || 'Side B'}`}
-                  </h3>
-                  <div className="text-xs font-mono flex items-center gap-1.5 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                    <span className="text-indigo-400 font-bold">LVL {activeBattle.userB?.level || 1}</span>
-                    <span>•</span>
-                    <span className="truncate">{activeBattle.userB?.title || 'Contender'}</span>
+            <div className="space-y-3.5">
+              {/* Header: Avatar, Name & Follow */}
+              <div className="flex items-center justify-between gap-2.5 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  {activeBattle.userB?.avatar ? (
+                    <img
+                      src={activeBattle.userB.avatar}
+                      alt={activeBattle.userB?.username || 'Side B'}
+                      className="w-11 h-11 rounded-xl object-cover border-2 border-indigo-500 shadow-sm shrink-0"
+                    />
+                  ) : (
+                    <div className="w-11 h-11 rounded-xl bg-indigo-500/10 border-2 border-indigo-500 shadow-sm shrink-0 flex items-center justify-center text-indigo-500 font-mono font-bold text-base">
+                      {(activeBattle.userB?.username || 'B')[0].toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h3 className="text-sm sm:text-base font-black truncate max-w-[140px] sm:max-w-none" style={{ color: 'var(--color-text-primary)' }}>
+                        @{activeBattle.userB?.username || 'Side B'}
+                      </h3>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-black bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shrink-0">
+                        L{activeBattle.userB?.level || 1}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono truncate block mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                      {activeBattle.userB?.title || 'Contender'}
+                    </span>
                   </div>
                 </div>
+
+                {currentUser && activeBattle.userB?.userId && activeBattle.userB?.userId !== currentUser.id && (
+                  <button
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      try {
+                        const res = await api.toggleFollowUser(activeBattle.userB.userId);
+                        if (res.isFollowing) {
+                          currentUser.followingUserIds = [...(currentUser.followingUserIds || []), activeBattle.userB.userId];
+                        } else {
+                          currentUser.followingUserIds = (currentUser.followingUserIds || []).filter(id => id !== activeBattle.userB.userId);
+                        }
+                        setSelectedBattleId(activeBattle.id);
+                      } catch (err) {
+                        console.error('Failed to toggle follow', err);
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer shrink-0 ${
+                      currentUser.followingUserIds?.includes(activeBattle.userB?.userId)
+                        ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-400 border border-neutral-300 dark:border-neutral-700'
+                        : 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/30 hover:bg-indigo-500 hover:text-white'
+                    }`}
+                  >
+                    {currentUser.followingUserIds?.includes(activeBattle.userB?.userId) ? '✓ Following' : '+ Follow'}
+                  </button>
+                )}
               </div>
 
-              {currentUser && activeBattle.userB?.userId && activeBattle.userB?.userId !== currentUser.id && (
-                <button
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    try {
-                      const res = await api.toggleFollowUser(activeBattle.userB.userId);
-                      if (res.isFollowing) {
-                        currentUser.followingUserIds = [...(currentUser.followingUserIds || []), activeBattle.userB.userId];
-                      } else {
-                        currentUser.followingUserIds = (currentUser.followingUserIds || []).filter(id => id !== activeBattle.userB.userId);
-                      }
-                      setSelectedBattleId(activeBattle.id);
-                    } catch (err) {
-                      console.error('Failed to toggle follow', err);
-                    }
-                  }}
-                  className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer shrink-0 ${
-                    currentUser.followingUserIds?.includes(activeBattle.userB?.userId)
-                      ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-400 border border-neutral-300 dark:border-neutral-700'
-                      : 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/30 hover:bg-indigo-500 hover:text-white'
-                  }`}
-                >
-                  {currentUser.followingUserIds?.includes(activeBattle.userB?.userId) ? '✓ Following' : '+ Follow'}
-                </button>
-              )}
-            </div>
+              {/* Stance Pill Banner */}
+              <div className="px-3.5 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 space-y-0.5">
+                <span className="text-[9px] uppercase font-mono font-black tracking-wider text-indigo-400 block">
+                  SIDE B STANCE
+                </span>
+                <p className="text-xs font-bold text-indigo-300 leading-snug">
+                  {activeBattle.userB?.stance || 'CON'}
+                </p>
+              </div>
 
-            {/* Stance Pill Banner */}
-            <div className="px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-500/30">
-              <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-indigo-400 block mb-0.5">
-                SIDE B STANCE
-              </span>
-              <p className="text-xs font-bold text-indigo-300 leading-snug">
-                {activeBattle.userB?.stance || 'CON'}
+              {/* Opening Statement */}
+              <p
+                className="text-xs leading-relaxed p-3.5 rounded-xl border italic"
+                style={{
+                  backgroundColor: 'var(--color-surface)',
+                  borderColor: 'var(--color-border)',
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                "{activeBattle.userB?.openingStatement || 'Ready to debate the opposing side with facts and counter-evidence.'}"
               </p>
             </div>
 
-            <p
-              className="text-xs leading-relaxed p-3 rounded-xl border"
-              style={{
-                backgroundColor: 'var(--color-surface)',
-                borderColor: 'var(--color-border)',
-                color: 'var(--color-text-secondary)',
-              }}
-            >
-              "{activeBattle.userB?.openingStatement || 'Ready to debate the opposing side with facts and counter-evidence.'}"
-            </p>
-
-            <div className="flex items-center justify-between pt-2 border-t flex-wrap gap-2" style={{ borderColor: 'var(--color-border)' }}>
-              <span className="text-xs font-mono font-bold text-indigo-400">{pctB}% ({votesB} Votes)</span>
+            {/* Footer Vote Action & Stats */}
+            <div className="pt-3 border-t space-y-2.5" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="flex items-center justify-between text-xs font-mono font-bold">
+                <span className="text-indigo-400">{pctB}% Captured</span>
+                <span style={{ color: 'var(--color-text-muted)' }}>{votesB} Spectator Votes</span>
+              </div>
               
               {activeBattle.userB?.userId === currentUser?.id || activeBattle.userB?.username === currentUser?.username ? (
-                <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
+                <div className="w-full py-2 px-3 rounded-xl text-center text-xs font-mono font-bold text-neutral-400 bg-neutral-900 border border-neutral-800">
                   ⚔️ Your Corner
-                </span>
+                </div>
               ) : activeBattle.userA?.userId === currentUser?.id || activeBattle.userA?.username === currentUser?.username ? (
-                <span className="text-[11px] font-mono text-neutral-500 px-3 py-1 bg-neutral-900 rounded-lg border border-neutral-800">
+                <div className="w-full py-2 px-3 rounded-xl text-center text-xs font-mono font-bold text-neutral-400 bg-neutral-900 border border-neutral-800">
                   🛡️ Opponent Corner
-                </span>
+                </div>
               ) : (
                 <button
                   onClick={() => onVoteBattle(activeBattle.id, 'B')}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer transition-all ${
+                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-mono font-black uppercase cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm ${
                     activeBattle.userVote === 'B'
-                      ? 'bg-indigo-500 text-white shadow'
-                      : 'bg-neutral-900 text-neutral-300 hover:border-indigo-500 border border-neutral-800'
+                      ? 'bg-indigo-600 text-white shadow-indigo-500/20'
+                      : 'bg-neutral-900 text-neutral-200 hover:bg-indigo-600 hover:text-white border border-neutral-800'
                   }`}
                 >
-                  Back @{activeBattle.userB?.username || 'Side B'} (+10 FP)
+                  <span className="truncate">Back @{activeBattle.userB?.username || 'Side B'}</span>
+                  <span className="text-[10px] opacity-80 shrink-0">(+10 FP)</span>
                 </button>
               )}
             </div>

@@ -767,8 +767,8 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
           setActiveTab={(tab) => navigateToTab(tab)}
         />
 
-        {/* Main Center Content Area (Centered Feed with 50% max-width for all laptop display zoom levels) */}
-        <main ref={mainScrollRef} className="flex-1 min-w-0 w-full lg:max-w-[50%] h-full overflow-y-auto custom-scrollbar p-3 sm:p-4 lg:p-6 pb-20 lg:pb-8 mx-auto">
+        {/* Main Center Content Area (Centered Feed with 60% max-width for laptop displays) */}
+        <main ref={mainScrollRef} className="flex-1 min-w-0 w-full lg:max-w-[60%] h-full overflow-y-auto custom-scrollbar p-3 sm:p-4 lg:p-6 pb-20 lg:pb-8 mx-auto">
           {/* Sub-view: Debate Detail */}
           {selectedDebateId ? (
             <DebateDetailView
