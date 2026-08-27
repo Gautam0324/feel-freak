@@ -146,22 +146,22 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                   >
                     {((entry.user.username || 'F')[0]).toUpperCase()}
                   </div>
-                  <span className="absolute -bottom-1 -right-1 text-[8px] font-mono font-black px-1 rounded bg-black text-amber-400 border border-neutral-800">
+                  <span className="absolute -bottom-1 -right-1 text-[8px] font-mono font-black px-1 rounded bg-neutral-900 text-amber-400 border border-amber-500/40">
                     #{entry.rank}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate flex items-center gap-1.5" style={{ color: 'var(--color-text-primary)' }}>
-                    <span>@{entry.user.username}</span>
+                    <span className="truncate">@{entry.user.username}</span>
                     {user && entry.user.username === user.username && (
-                      <span className="text-[9px] font-mono bg-amber-500 text-black px-1 rounded font-black">YOU</span>
+                      <span className="text-[9px] font-mono bg-amber-500 text-black px-1 rounded font-black shrink-0">YOU</span>
                     )}
                   </div>
-                  <div className="text-[10px] font-mono" style={{ color: 'var(--color-text-secondary)' }}>
+                  <div className="text-[10px] font-mono truncate" style={{ color: 'var(--color-text-secondary)' }}>
                     +{entry.user.fp || 0} FP • {entry.user.streakDays || 1}d streak
                   </div>
                 </div>
-                <div className="text-[10px] font-bold text-amber-500 font-mono">
+                <div className="text-[10px] font-bold text-amber-500 font-mono shrink-0 pl-1">
                   Lvl {entry.user.level || 1}
                 </div>
               </div>
