@@ -468,6 +468,69 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
     }
   };
 
+  const handleReactDebate = async (debateId: string, reaction: any) => {
+    setDebates(prev => prev.map(d => {
+      if (d.id !== debateId) return d;
+      const current = d.userReaction;
+      const rx = { ...(d.reactions || { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 }) };
+      if (current === reaction) {
+        rx[reaction] = Math.max(0, (rx[reaction] || 1) - 1);
+        return { ...d, userReaction: undefined, reactions: rx };
+      } else {
+        if (current && rx[current]) rx[current] = Math.max(0, rx[current] - 1);
+        rx[reaction] = (rx[reaction] || 0) + 1;
+        return { ...d, userReaction: reaction, reactions: rx };
+      }
+    }));
+    try {
+      await api.reactDebate(debateId, reaction);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleReactQuestion = async (questionId: string, reaction: any) => {
+    setQuestions(prev => prev.map(q => {
+      if (q.id !== questionId) return q;
+      const current = q.userReaction;
+      const rx = { ...(q.reactions || { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 }) };
+      if (current === reaction) {
+        rx[reaction] = Math.max(0, (rx[reaction] || 1) - 1);
+        return { ...q, userReaction: undefined, reactions: rx };
+      } else {
+        if (current && rx[current]) rx[current] = Math.max(0, rx[current] - 1);
+        rx[reaction] = (rx[reaction] || 0) + 1;
+        return { ...q, userReaction: reaction, reactions: rx };
+      }
+    }));
+    try {
+      await api.reactQuestion(questionId, reaction);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleSocialReactHotTake = async (takeId: string, reaction: any) => {
+    setHotTakes(prev => prev.map(t => {
+      if (t.id !== takeId) return t;
+      const current = t.userSocialReaction;
+      const rx = { ...(t.socialReactions || { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 }) };
+      if (current === reaction) {
+        rx[reaction] = Math.max(0, (rx[reaction] || 1) - 1);
+        return { ...t, userSocialReaction: undefined, socialReactions: rx };
+      } else {
+        if (current && rx[current]) rx[current] = Math.max(0, rx[current] - 1);
+        rx[reaction] = (rx[reaction] || 0) + 1;
+        return { ...t, userSocialReaction: reaction, socialReactions: rx };
+      }
+    }));
+    try {
+      await api.socialReactHotTake(takeId, reaction);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const handleVoteBattle = async (battleId: string, side: 'A' | 'B') => {
     try {
       const res = await api.voteBattle(battleId, side);
@@ -801,6 +864,8 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               onVoteDebate={handleVoteDebate}
               onVoteQuestion={handleVoteQuestion}
               onReactHotTake={handleReactHotTake}
+              onReactDebate={handleReactDebate}
+              onReactQuestion={handleReactQuestion}
               onToggleJoinCommunity={handleToggleJoinCommunity}
               onChallengeHost={async (opponentUsername, topic) => {
                 try {
@@ -832,6 +897,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               currentUser={currentUser}
               onSelectDebate={(id) => navigateToTab('debates', id)}
               onVoteDebate={handleVoteDebate}
+              onReactDebate={handleReactDebate}
               onOpenCreate={(initialTab) => handleOpenCreate(initialTab || 'DEBATE')}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
             />
@@ -841,6 +907,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               communities={communities}
               currentUser={currentUser}
               onReact={handleReactHotTake}
+              onSocialReact={handleSocialReactHotTake}
               onCreateTake={handleSubmitHotTake}
               onChallengeHost={async (opponentUsername, topic) => {
                 try {
@@ -893,6 +960,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               dailyQuestion={dailyQuestion}
               currentUser={currentUser}
               onVoteQuestion={handleVoteQuestion}
+              onReactQuestion={handleReactQuestion}
               onOpenCreate={(initialTab) => handleOpenCreate(initialTab || 'POLL')}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
             />

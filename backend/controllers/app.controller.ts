@@ -8,6 +8,7 @@ import { CommunityService } from '../services/community.service';
 import { LeaderboardService } from '../services/leaderboard.service';
 import { UserService } from '../services/user.service';
 import { AuthService } from '../services/auth.service';
+import { OnboardingService } from '../services/onboarding.service';
 import { ChatService } from '../services/chat.service';
 import { ModerationService } from '../services/moderation.service';
 import { store } from '../db/store';
@@ -142,7 +143,49 @@ export class AppController {
 
       const missions = UserService.getMissions(user.id);
       const notifications = UserService.getNotifications(user.id);
-      return res.json({ success: true, data: { user, missions, notifications, streakAwarded } });
+
+      // Fetch user tutorial status from database
+      const tutorialStatus = await OnboardingService.getTutorialStatus(user.id);
+      (user as any).tutorial_required = tutorialStatus.tutorial_required;
+
+      return res.json({ 
+        success: true, 
+        data: { 
+          user, 
+          missions, 
+          notifications, 
+          streakAwarded, 
+          tutorial_required: tutorialStatus.tutorial_required 
+        } 
+      });
+    } catch (e: unknown) {
+      return res.status(500).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  // Onboarding / Tutorial Status
+  public static async getOnboardingStatus(req: Request, res: Response) {
+    try {
+      const user = await AppController.getAuthUser(req);
+      if (!user) {
+        return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      }
+      const status = await OnboardingService.getTutorialStatus(user.id);
+      return res.json({ success: true, data: status });
+    } catch (e: unknown) {
+      return res.status(500).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async updateOnboardingStatus(req: Request, res: Response) {
+    try {
+      const user = await AppController.getAuthUser(req);
+      if (!user) {
+        return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      }
+      const tutorialRequired = req.body?.tutorial_required !== undefined ? Number(req.body.tutorial_required) : 0;
+      const status = await OnboardingService.updateTutorialStatus(user.id, tutorialRequired);
+      return res.json({ success: true, data: status });
     } catch (e: unknown) {
       return res.status(500).json({ success: false, error: { message: (e as Error).message } });
     }
@@ -272,17 +315,60 @@ export class AppController {
       const user = await AppController.getAuthUser(req);
       if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
 
-      const debate = store.debates.get(id);
+      let debate = store.debates.get(id);
+      if (!debate) {
+        debate = Array.from(store.debates.values()).find(d => d.slug === id || d.id === id);
+      }
       if (!debate) return res.status(404).json({ success: false, error: { message: 'Debate not found' } });
 
-      if (!debate.reactions) debate.reactions = { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 };
-      debate.reactions[reaction as keyof typeof debate.reactions] = ((debate.reactions[reaction as keyof typeof debate.reactions] || 0) + 1);
-      debate.userReaction = reaction;
+      if (!debate.reactions) {
+        debate.reactions = { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 };
+      }
 
-      // Persist to MySQL
+      // Check user previous reaction from DB or memory
+      let prevReaction = debate.userReaction;
+      try {
+        const [existing] = await pool.query<any[]>(
+          'SELECT action_value FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ? LIMIT 1',
+          [user.id, 'DEBATE_REACTION', debate.id]
+        );
+        if (existing && existing.length > 0) {
+          prevReaction = existing[0].action_value as any;
+        }
+      } catch (err) {}
+
+      let newReaction: string | null = reaction;
+
+      if (prevReaction === reaction) {
+        // Toggle OFF
+        debate.reactions[reaction as keyof typeof debate.reactions] = Math.max(0, (debate.reactions[reaction as keyof typeof debate.reactions] || 1) - 1);
+        debate.userReaction = undefined;
+        newReaction = null;
+
+        pool.query(
+          'DELETE FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ?',
+          [user.id, 'DEBATE_REACTION', debate.id]
+        ).catch(console.warn);
+      } else {
+        // Switch or new reaction
+        if (prevReaction && debate.reactions[prevReaction as keyof typeof debate.reactions]) {
+          debate.reactions[prevReaction as keyof typeof debate.reactions] = Math.max(0, debate.reactions[prevReaction as keyof typeof debate.reactions] - 1);
+        }
+        debate.reactions[reaction as keyof typeof debate.reactions] = ((debate.reactions[reaction as keyof typeof debate.reactions] || 0) + 1);
+        debate.userReaction = reaction;
+
+        pool.query(
+          `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
+           VALUES (?, ?, 'DEBATE_REACTION', ?, ?)
+           ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
+          [`d_react_${debate.id}_${user.id}`, user.id, debate.id, reaction]
+        ).catch(console.warn);
+      }
+
+      // Persist reactions JSON to MySQL
       pool.query('UPDATE debates SET reactions = ? WHERE id = ?', [JSON.stringify(debate.reactions), debate.id]).catch(console.warn);
 
-      return res.json({ success: true, data: { debate, reaction } });
+      return res.json({ success: true, data: { debate, reaction: newReaction } });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
     }
@@ -373,16 +459,60 @@ export class AppController {
       const user = await AppController.getAuthUser(req);
       if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
 
-      const question = store.questions.get(id);
+      let question = store.questions.get(id);
+      if (!question) {
+        question = Array.from(store.questions.values()).find(q => q.slug === id || q.id === id);
+      }
       if (!question) return res.status(404).json({ success: false, error: { message: 'Question not found' } });
 
-      if (!question.reactions) question.reactions = { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 };
-      question.reactions[reaction as keyof typeof question.reactions] = ((question.reactions[reaction as keyof typeof question.reactions] || 0) + 1);
-      question.userReaction = reaction;
+      if (!question.reactions) {
+        question.reactions = { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 };
+      }
 
+      // Check user previous reaction
+      let prevReaction = question.userReaction;
+      try {
+        const [existing] = await pool.query<any[]>(
+          'SELECT action_value FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ? LIMIT 1',
+          [user.id, 'QUESTION_REACTION', question.id]
+        );
+        if (existing && existing.length > 0) {
+          prevReaction = existing[0].action_value as any;
+        }
+      } catch (err) {}
+
+      let newReaction: string | null = reaction;
+
+      if (prevReaction === reaction) {
+        // Toggle OFF
+        question.reactions[reaction as keyof typeof question.reactions] = Math.max(0, (question.reactions[reaction as keyof typeof question.reactions] || 1) - 1);
+        question.userReaction = undefined;
+        newReaction = null;
+
+        pool.query(
+          'DELETE FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ?',
+          [user.id, 'QUESTION_REACTION', question.id]
+        ).catch(console.warn);
+      } else {
+        // Switch or new reaction
+        if (prevReaction && question.reactions[prevReaction as keyof typeof question.reactions]) {
+          question.reactions[prevReaction as keyof typeof question.reactions] = Math.max(0, question.reactions[prevReaction as keyof typeof question.reactions] - 1);
+        }
+        question.reactions[reaction as keyof typeof question.reactions] = ((question.reactions[reaction as keyof typeof question.reactions] || 0) + 1);
+        question.userReaction = reaction;
+
+        pool.query(
+          `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
+           VALUES (?, ?, 'QUESTION_REACTION', ?, ?)
+           ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
+          [`q_react_${question.id}_${user.id}`, user.id, question.id, reaction]
+        ).catch(console.warn);
+      }
+
+      // Persist reactions JSON to MySQL
       pool.query('UPDATE questions SET reactions = ? WHERE id = ?', [JSON.stringify(question.reactions), question.id]).catch(console.warn);
 
-      return res.json({ success: true, data: { question, reaction } });
+      return res.json({ success: true, data: { question, reaction: newReaction } });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
     }
@@ -467,13 +597,50 @@ export class AppController {
       const take = store.hotTakes.get(id);
       if (!take) return res.status(404).json({ success: false, error: { message: 'Hot Take not found' } });
 
-      if (!take.socialReactions) take.socialReactions = { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 };
-      take.socialReactions[reaction as keyof typeof take.socialReactions] = ((take.socialReactions[reaction as keyof typeof take.socialReactions] || 0) + 1);
-      take.userSocialReaction = reaction;
+      if (!take.socialReactions) {
+        take.socialReactions = { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 };
+      }
 
-      pool.query('UPDATE hot_takes SET rich_reactions = ? WHERE id = ?', [JSON.stringify(take.socialReactions), take.id]).catch(console.warn);
+      let prevReaction = take.userSocialReaction;
+      try {
+        const [existing] = await pool.query<any[]>(
+          'SELECT action_value FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ? LIMIT 1',
+          [user.id, 'HOT_TAKE_SOCIAL_REACTION', take.id]
+        );
+        if (existing && existing.length > 0) {
+          prevReaction = existing[0].action_value as any;
+        }
+      } catch (err) {}
 
-      return res.json({ success: true, data: { hotTake: take, reaction } });
+      let newReaction: string | null = reaction;
+
+      if (prevReaction === reaction) {
+        take.socialReactions[reaction as keyof typeof take.socialReactions] = Math.max(0, (take.socialReactions[reaction as keyof typeof take.socialReactions] || 1) - 1);
+        take.userSocialReaction = undefined;
+        newReaction = null;
+
+        pool.query(
+          'DELETE FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ?',
+          [user.id, 'HOT_TAKE_SOCIAL_REACTION', take.id]
+        ).catch(console.warn);
+      } else {
+        if (prevReaction && take.socialReactions[prevReaction as keyof typeof take.socialReactions]) {
+          take.socialReactions[prevReaction as keyof typeof take.socialReactions] = Math.max(0, take.socialReactions[prevReaction as keyof typeof take.socialReactions] - 1);
+        }
+        take.socialReactions[reaction as keyof typeof take.socialReactions] = ((take.socialReactions[reaction as keyof typeof take.socialReactions] || 0) + 1);
+        take.userSocialReaction = reaction;
+
+        pool.query(
+          `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
+           VALUES (?, ?, 'HOT_TAKE_SOCIAL_REACTION', ?, ?)
+           ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
+          [`ht_sreact_${take.id}_${user.id}`, user.id, take.id, reaction]
+        ).catch(console.warn);
+      }
+
+      pool.query('UPDATE hot_takes SET reactions = ? WHERE id = ?', [JSON.stringify(take.socialReactions), take.id]).catch(console.warn);
+
+      return res.json({ success: true, data: { hotTake: take, reaction: newReaction } });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
     }

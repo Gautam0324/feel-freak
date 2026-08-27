@@ -37,6 +37,7 @@ export class QuestionService {
         isDailyCommunity: Boolean(q.is_daily_community),
         tags: typeof q.tags === 'string' ? JSON.parse(q.tags || '[]') : (q.tags || []),
         options: typeof q.options === 'string' ? JSON.parse(q.options || '[]') : (q.options || undefined),
+        reactions: typeof q.reactions === 'string' ? JSON.parse(q.reactions || '{}') : (q.reactions || { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 }),
         imageUrl: q.image_url || undefined,
         createdAt: q.created_at || new Date().toISOString(),
       }));
@@ -60,17 +61,22 @@ export class QuestionService {
   public static async getAllQuestionsForUser(userId?: string, category?: string): Promise<Question[]> {
     const list = await this.getAllQuestions(category);
     if (!userId) {
-      return list.map(q => ({ ...q, userVote: undefined, userOptionId: undefined }));
+      return list.map(q => ({ ...q, userVote: undefined, userOptionId: undefined, userReaction: undefined }));
     }
 
     try {
       const [rows] = await pool.query<any[]>(
-        'SELECT target_id, action_value FROM user_interactions WHERE user_id = ? AND target_type = ?',
-        [userId, 'QUESTION_VOTE']
+        'SELECT target_id, target_type, action_value FROM user_interactions WHERE user_id = ? AND target_type IN (?, ?)',
+        [userId, 'QUESTION_VOTE', 'QUESTION_REACTION']
       );
       const voteMap = new Map<string, string>();
+      const reactionMap = new Map<string, any>();
       for (const r of rows) {
-        voteMap.set(r.target_id, r.action_value);
+        if (r.target_type === 'QUESTION_VOTE') {
+          voteMap.set(r.target_id, r.action_value);
+        } else if (r.target_type === 'QUESTION_REACTION') {
+          reactionMap.set(r.target_id, r.action_value);
+        }
       }
 
       return list.map(q => {
@@ -79,6 +85,7 @@ export class QuestionService {
           ...q,
           userVote: userVote as any,
           userOptionId: userVote,
+          userReaction: reactionMap.get(q.id),
         };
       });
     } catch (e) {

@@ -150,11 +150,41 @@ export const api = {
   },
 
 
-  async getMe(): Promise<{ user: User; missions: DailyMission[]; notifications: Notification[]; streakAwarded?: { fpAwarded: number; newStreakDays: number; message: string } }> {
+  async getMe(): Promise<{ 
+    user: User; 
+    missions: DailyMission[]; 
+    notifications: Notification[]; 
+    streakAwarded?: { fpAwarded: number; newStreakDays: number; message: string };
+    tutorial_required?: number;
+  }> {
     const res = await fetch('/api/auth/me', {
       headers: { ...getAuthHeaders() },
     });
     const json = await res.json();
+    return json.data;
+  },
+
+  async getOnboardingStatus(): Promise<{ tutorial_required: number }> {
+    const res = await fetch('/api/onboarding/status', {
+      headers: { ...getAuthHeaders() },
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      return { tutorial_required: 0 };
+    }
+    return json.data;
+  },
+
+  async updateOnboardingStatus(tutorialRequired: number): Promise<{ tutorial_required: number }> {
+    const res = await fetch('/api/onboarding/status', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ tutorial_required: tutorialRequired }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error?.message || 'Failed to update tutorial status');
+    }
     return json.data;
   },
 

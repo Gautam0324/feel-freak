@@ -10,6 +10,7 @@ interface DebatesViewProps {
   currentUser?: User;
   onSelectDebate: (id: string) => void;
   onVoteDebate: (id: string, side: 'A' | 'B') => void;
+  onReactDebate?: (id: string, reaction: any) => void;
   onOpenCreate: (initialTab?: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE') => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
 }
@@ -20,6 +21,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
   currentUser,
   onSelectDebate,
   onVoteDebate,
+  onReactDebate,
   onOpenCreate,
   onOpenShare,
 }) => {
@@ -316,10 +318,11 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                   reactions={deb.reactions}
                   userReaction={deb.userReaction}
                   onReact={(r) => {
-                    deb.userReaction = r;
-                    if (!deb.reactions) deb.reactions = {};
-                    deb.reactions[r] = (deb.reactions[r] || 0) + 1;
-                    api.reactDebate(deb.id, r).catch(console.error);
+                    if (onReactDebate) {
+                      onReactDebate(deb.id, r);
+                    } else {
+                      api.reactDebate(deb.id, r).catch(console.error);
+                    }
                   }}
                 />
 

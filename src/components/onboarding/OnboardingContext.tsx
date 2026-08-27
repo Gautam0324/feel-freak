@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { OnboardingContextValue, ActionType } from './types';
 import { TUTORIAL_STEPS } from './tutorialSteps';
+import { api } from '../../lib/api';
 
 const STORAGE_COMPLETED_KEY = 'feelfreak_onboarding_completed';
 const STORAGE_STEP_KEY = 'feelfreak_tutorial_step';
@@ -19,19 +20,45 @@ export const OnboardingProvider: React.FC<{
   const [isActionCompleted, setIsActionCompleted] = useState<boolean>(false);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(true);
 
-  // Initialize onboarding state from localStorage
+  // Sync and initialize onboarding state from Database (Source of Truth)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const completed = localStorage.getItem(STORAGE_COMPLETED_KEY) === 'true';
-    setHasCompletedOnboarding(completed);
-
-    // Auto-launch for new users if not completed
-    if (!completed && currentUser) {
-      const savedStep = parseInt(localStorage.getItem(STORAGE_STEP_KEY) || '0', 10);
-      const validStep = Math.min(Math.max(0, savedStep), TUTORIAL_STEPS.length - 1);
-      setCurrentStepIndex(validStep);
-      setIsActive(true);
+    if (!currentUser) {
+      setIsActive(false);
+      return;
     }
+
+    const checkTutorialStatus = async () => {
+      let tutorialRequired = currentUser.tutorial_required;
+
+      // If not already in currentUser object, fetch from API endpoint
+      if (tutorialRequired === undefined) {
+        try {
+          const statusRes = await api.getOnboardingStatus();
+          tutorialRequired = statusRes?.tutorial_required;
+          currentUser.tutorial_required = tutorialRequired;
+        } catch {
+          tutorialRequired = 0;
+        }
+      }
+
+      if (tutorialRequired === 1) {
+        // User is NEW and tutorial is required
+        setHasCompletedOnboarding(false);
+        const savedStep = typeof window !== 'undefined' ? parseInt(localStorage.getItem(STORAGE_STEP_KEY) || '0', 10) : 0;
+        const validStep = Math.min(Math.max(0, savedStep), TUTORIAL_STEPS.length - 1);
+        setCurrentStepIndex(validStep);
+        setIsActive(true);
+      } else {
+        // User is existing or has already completed tutorial (0)
+        setHasCompletedOnboarding(true);
+        setIsActive(false);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(STORAGE_COMPLETED_KEY, 'true');
+        }
+      }
+    };
+
+    checkTutorialStatus();
   }, [currentUser]);
 
   const currentStep = isActive && TUTORIAL_STEPS[currentStepIndex] ? TUTORIAL_STEPS[currentStepIndex] : null;
@@ -57,12 +84,13 @@ export const OnboardingProvider: React.FC<{
     setCurrentStepIndex(0);
     setIsActionCompleted(false);
     setIsActive(true);
+    setHasCompletedOnboarding(false);
     if (typeof window !== 'undefined') {
       localStorage.setItem(STORAGE_STEP_KEY, '0');
     }
   }, []);
 
-  const nextStep = useCallback(() => {
+  const nextStep = useCallback(async () => {
     if (currentStepIndex >= TUTORIAL_STEPS.length - 1) {
       // Completed all steps!
       setIsActive(false);
@@ -71,6 +99,17 @@ export const OnboardingProvider: React.FC<{
         localStorage.setItem(STORAGE_COMPLETED_KEY, 'true');
         localStorage.removeItem(STORAGE_STEP_KEY);
       }
+      
+      // Update Database: tutorial_required = 0
+      try {
+        await api.updateOnboardingStatus(0);
+        if (currentUser) {
+          currentUser.tutorial_required = 0;
+        }
+      } catch (err) {
+        console.warn('Failed to update tutorial status in DB:', err);
+      }
+
       if (onAwardBonus) {
         onAwardBonus(100);
       }
@@ -84,7 +123,7 @@ export const OnboardingProvider: React.FC<{
     if (typeof window !== 'undefined') {
       localStorage.setItem(STORAGE_STEP_KEY, nextIdx.toString());
     }
-  }, [currentStepIndex, onAwardBonus, showToast]);
+  }, [currentStepIndex, currentUser, onAwardBonus, showToast]);
 
   const prevStep = useCallback(() => {
     if (currentStepIndex > 0) {
@@ -115,17 +154,28 @@ export const OnboardingProvider: React.FC<{
     [isActive, currentStep, nextStep, onAwardBonus, showToast]
   );
 
-  const skipTutorial = useCallback(() => {
+  const skipTutorial = useCallback(async () => {
     setIsActive(false);
     setHasCompletedOnboarding(true);
     if (typeof window !== 'undefined') {
       localStorage.setItem(STORAGE_COMPLETED_KEY, 'true');
       localStorage.removeItem(STORAGE_STEP_KEY);
     }
-    showToast?.('Tutorial Skipped', 'You can restart the tour anytime from the sidebar or help menu.');
-  }, [showToast]);
 
-  const restartTutorial = useCallback(() => {
+    // Update Database: tutorial_required = 0
+    try {
+      await api.updateOnboardingStatus(0);
+      if (currentUser) {
+        currentUser.tutorial_required = 0;
+      }
+    } catch (err) {
+      console.warn('Failed to update tutorial status in DB:', err);
+    }
+
+    showToast?.('Tutorial Dismissed', 'You can restart the tour anytime from your profile or settings.');
+  }, [currentUser, showToast]);
+
+  const restartTutorial = useCallback(async () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem(STORAGE_COMPLETED_KEY);
     }
@@ -133,8 +183,17 @@ export const OnboardingProvider: React.FC<{
     if (setActiveTab) {
       setActiveTab('hq');
     }
+
+    // Update Database: tutorial_required = 1
+    try {
+      await api.updateOnboardingStatus(1);
+      if (currentUser) {
+        currentUser.tutorial_required = 1;
+      }
+    } catch {}
+
     startTutorial();
-  }, [startTutorial, setActiveTab]);
+  }, [currentUser, startTutorial, setActiveTab]);
 
   return (
     <OnboardingContext.Provider

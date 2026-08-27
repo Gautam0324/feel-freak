@@ -47,6 +47,8 @@ interface FreakHQViewProps {
   onVoteDebate: (debateId: string, side: 'A' | 'B') => void;
   onVoteQuestion: (questionId: string, vote: 'YES' | 'NO') => void;
   onReactHotTake: (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => void;
+  onReactDebate?: (debateId: string, reaction: any) => void;
+  onReactQuestion?: (questionId: string, reaction: any) => void;
   onToggleJoinCommunity?: (communityId: string) => void;
   onChallengeHost?: (opponentUsername: string, topic: string) => void;
   onSelectDebate: (id: string) => void;
@@ -72,6 +74,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   onVoteDebate,
   onVoteQuestion,
   onReactHotTake,
+  onReactDebate,
+  onReactQuestion,
   onToggleJoinCommunity,
   onChallengeHost,
   onSelectDebate,
@@ -1065,34 +1069,42 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 font-mono text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                      <button
-                        onClick={() => onSelectDebate(deb.slug || deb.id)}
-                        className="flex items-center gap-1 hover:text-amber-500 transition-colors cursor-pointer"
-                      >
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        <span>{deb.commentsCount} Arena Args</span>
-                      </button>
-                      <button
-                        onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { id: deb.id, slug: deb.slug, debateId: deb.id, votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
-                        className="hover:text-amber-500 transition-colors cursor-pointer"
-                        title="Share"
-                      >
-                        <Share2 className="w-3.5 h-3.5" />
-                      </button>
-                      {isAuthor && onDeletePost && (
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                      <ReactionBar
+                        reactions={deb.reactions}
+                        userReaction={deb.userReaction}
+                        onReact={(r) => onReactDebate?.(deb.id, r)}
+                      />
+
+                      <div className="flex items-center gap-3 font-mono text-xs" style={{ color: 'var(--color-text-muted)' }}>
                         <button
-                          onClick={async () => {
-                            if (window.confirm('Are you sure you want to delete your debate?')) {
-                              await onDeletePost(deb.id, 'DEBATE');
-                            }
-                          }}
-                          className="hover:text-rose-500 transition-colors cursor-pointer p-0.5"
-                          title="Delete your debate"
+                          onClick={() => onSelectDebate(deb.slug || deb.id)}
+                          className="flex items-center gap-1 hover:text-amber-500 transition-colors cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>{deb.commentsCount} Arena Args</span>
                         </button>
-                      )}
+                        <button
+                          onClick={() => onOpenShare(deb.title, deb.description, 'DEBATE', { id: deb.id, slug: deb.slug, debateId: deb.id, votesA: deb.votesA, votesB: deb.votesB, sideA: deb.sideA, sideB: deb.sideB })}
+                          className="hover:text-amber-500 transition-colors cursor-pointer"
+                          title="Share"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                        </button>
+                        {isAuthor && onDeletePost && (
+                          <button
+                            onClick={async () => {
+                              if (window.confirm('Are you sure you want to delete your debate?')) {
+                                await onDeletePost(deb.id, 'DEBATE');
+                              }
+                            }}
+                            className="hover:text-rose-500 transition-colors cursor-pointer p-0.5"
+                            title="Delete your debate"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -1525,8 +1537,14 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       </div>
                     ) : null}
 
-                    <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pt-2 border-t flex-wrap gap-2" style={{ borderColor: 'var(--color-border)' }}>
+                      <ReactionBar
+                        reactions={q.reactions}
+                        userReaction={q.userReaction}
+                        onReact={(r) => onReactQuestion?.(q.id, r)}
+                      />
+
+                      <div className="flex items-center gap-2 flex-wrap" style={{ color: 'var(--color-text-muted)' }}>
                         {isAuthor && (
                           <div className="text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
                             ✍️ You created this {isQnA ? 'discussion' : 'poll'}
@@ -1545,11 +1563,9 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           }}
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
-                          <span>{q.commentsCount || 0} {isQnA ? 'Answers & Perspectives' : 'Arguments'}</span>
+                          <span>{q.commentsCount || 0} {isQnA ? 'Answers' : 'Arguments'}</span>
                         </button>
-                      </div>
 
-                      <div className="flex items-center gap-2" style={{ color: 'var(--color-text-muted)' }}>
                         <button
                           onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'VERDICT', { id: q.id, slug: q.slug, questionId: q.id, votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
                           className="hover:text-amber-500 transition-colors cursor-pointer p-1"

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { pool } from '../db/mysql';
 import { User, Role } from '../types/index';
 import { store } from '../db/store';
+import { OnboardingService } from './onboarding.service';
 
 if (!process.env.JWT_SECRET) {
   throw new Error('Missing required environment variable: JWT_SECRET');
@@ -200,6 +201,10 @@ export class AuthService {
     } catch (dbErr: any) {
       console.error('MySQL insert error:', dbErr.message);
     }
+
+    // Initialize tutorial status = 1 for new user in database
+    await OnboardingService.initNewUserTutorial(newUser.id);
+    (newUser as any).tutorial_required = 1;
 
     // Keep in sync in memory store
     store.users.set(newUser.id, newUser);

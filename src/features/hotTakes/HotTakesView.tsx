@@ -9,6 +9,7 @@ interface HotTakesViewProps {
   communities?: Community[];
   currentUser: User;
   onReact: (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => void;
+  onSocialReact?: (takeId: string, reaction: any) => void;
   onCreateTake: (content: string, topic: string) => Promise<void>;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
   onChallengeHost?: (opponentUsername: string, topic: string) => void;
@@ -19,6 +20,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
   communities = [],
   currentUser,
   onReact,
+  onSocialReact,
   onCreateTake,
   onOpenShare,
   onChallengeHost,
@@ -321,10 +323,11 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                   reactions={take.socialReactions}
                   userReaction={take.userSocialReaction}
                   onReact={(r) => {
-                    take.userSocialReaction = r;
-                    if (!take.socialReactions) take.socialReactions = {};
-                    take.socialReactions[r] = (take.socialReactions[r] || 0) + 1;
-                    api.socialReactHotTake(take.id, r).catch(console.error);
+                    if (onSocialReact) {
+                      onSocialReact(take.id, r);
+                    } else {
+                      api.socialReactHotTake(take.id, r).catch(console.error);
+                    }
                   }}
                 />
               </div>

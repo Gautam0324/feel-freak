@@ -52,6 +52,7 @@ export class DebateService {
         endsAt: d.ends_at,
         isFeatured: Boolean(d.is_featured),
         tags: typeof d.tags === 'string' ? JSON.parse(d.tags || '[]') : (d.tags || []),
+        reactions: typeof d.reactions === 'string' ? JSON.parse(d.reactions || '{}') : (d.reactions || { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 }),
         createdAt: d.created_at || new Date().toISOString(),
       }));
 
@@ -77,22 +78,28 @@ export class DebateService {
   public static async getAllDebatesForUser(userId?: string, category?: string, status?: string): Promise<Debate[]> {
     const list = await this.getAllDebates(category, status);
     if (!userId) {
-      return list.map(d => ({ ...d, userVote: undefined }));
+      return list.map(d => ({ ...d, userVote: undefined, userReaction: undefined }));
     }
 
     try {
       const [rows] = await pool.query<any[]>(
-        'SELECT target_id, action_value FROM user_interactions WHERE user_id = ? AND target_type = ?',
-        [userId, 'DEBATE_VOTE']
+        'SELECT target_id, target_type, action_value FROM user_interactions WHERE user_id = ? AND target_type IN (?, ?)',
+        [userId, 'DEBATE_VOTE', 'DEBATE_REACTION']
       );
       const voteMap = new Map<string, 'A' | 'B'>();
+      const reactionMap = new Map<string, any>();
       for (const r of rows) {
-        voteMap.set(r.target_id, r.action_value as 'A' | 'B');
+        if (r.target_type === 'DEBATE_VOTE') {
+          voteMap.set(r.target_id, r.action_value as 'A' | 'B');
+        } else if (r.target_type === 'DEBATE_REACTION') {
+          reactionMap.set(r.target_id, r.action_value);
+        }
       }
 
       return list.map(d => ({
         ...d,
         userVote: voteMap.get(d.id),
+        userReaction: reactionMap.get(d.id),
       }));
     } catch (e) {
       return list;

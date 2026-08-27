@@ -163,6 +163,7 @@ const schemaQueries = [
     reactions_agree INT DEFAULT 0,
     reactions_maybe INT DEFAULT 0,
     reactions_disagree INT DEFAULT 0,
+    reactions JSON,
     comments_count INT DEFAULT 0,
     fp_earned INT DEFAULT 0,
     created_at VARCHAR(50),
@@ -321,6 +322,16 @@ const schemaQueries = [
     UNIQUE KEY uq_user_target (user_id, target_type, target_id),
     INDEX idx_user (user_id),
     INDEX idx_target (target_type, target_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 17. User Tutorial Status table (1 = tutorial required for new user, 0 = completed/existing user)
+  `CREATE TABLE IF NOT EXISTS user_tutorial_status (
+    id VARCHAR(64) PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL UNIQUE,
+    tutorial_required TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_uts_user_id (user_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`
 ];
 

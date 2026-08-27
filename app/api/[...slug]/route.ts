@@ -51,6 +51,9 @@ const ROUTES: RouteEntry[] = [
   { method: 'POST',  segments: ['auth', 'forgot-password'],                       handler: AppController.forgotPassword },
   { method: 'POST',  segments: ['auth', 'reset-password'],                        handler: AppController.resetPassword },
   { method: 'GET',   segments: ['auth', 'me'],                                    handler: AppController.getMe },
+  { method: 'GET',   segments: ['onboarding', 'status'],                          handler: AppController.getOnboardingStatus },
+  { method: ['PATCH', 'POST', 'PUT'], segments: ['onboarding', 'status'],         handler: AppController.updateOnboardingStatus },
+  { method: 'POST',  segments: ['onboarding', 'complete'],                        handler: AppController.updateOnboardingStatus },
   { method: 'PATCH', segments: ['users', 'me'],                                   handler: AppController.updateProfile },
   { method: 'POST',  segments: ['users', ':targetUserId', 'follow'],              handler: AppController.toggleFollowUser },
   { method: 'POST',  segments: ['streaks', 'checkin'],                            handler: AppController.streakCheckIn },
@@ -131,8 +134,8 @@ const ROUTES: RouteEntry[] = [
   { method: ['GET', 'POST'], segments: ['admin', 'automater', 'trigger'], handler: AppController.triggerAutomater },
 ];
 
-// Start the automated post daemon & GA4 80% Audience Traffic Streamer
-if (typeof global !== 'undefined') {
+// Start the automated post daemon & GA4 80% Audience Traffic Streamer (only in runtime, not during next build)
+if (typeof global !== 'undefined' && process.env.NEXT_PHASE !== 'phase-production-build') {
   const globalWithAutomater = global as unknown as { __automaterStarted?: boolean; __ga4Started?: boolean };
   if (!globalWithAutomater.__automaterStarted) {
     globalWithAutomater.__automaterStarted = true;

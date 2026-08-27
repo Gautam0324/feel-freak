@@ -55,8 +55,8 @@ class DataStore {
 
   public async initFromDb(): Promise<void> {
     try {
-      // 1. Load users from MySQL
-      const [userRows] = await pool.query<any[]>('SELECT * FROM users');
+      // 1. Load active users from MySQL
+      const [userRows] = await pool.query<any[]>('SELECT * FROM users ORDER BY total_fp_earned DESC LIMIT 500');
       this.users.clear();
       for (const u of userRows) {
         const parsed: User = {

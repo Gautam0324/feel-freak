@@ -10,6 +10,7 @@ interface QuestionsViewProps {
   dailyQuestion?: Question;
   currentUser: User;
   onVoteQuestion: (questionId: string, vote: 'YES' | 'NO' | string) => void;
+  onReactQuestion?: (questionId: string, reaction: any) => void;
   onOpenCreate: (initialTab?: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE') => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
 }
@@ -20,6 +21,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
   dailyQuestion,
   currentUser,
   onVoteQuestion,
+  onReactQuestion,
   onOpenCreate,
   onOpenShare,
 }) => {
@@ -395,10 +397,11 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                   reactions={q.reactions}
                   userReaction={q.userReaction}
                   onReact={(r) => {
-                    q.userReaction = r;
-                    if (!q.reactions) q.reactions = {};
-                    q.reactions[r] = (q.reactions[r] || 0) + 1;
-                    api.reactQuestion(q.id, r).catch(console.error);
+                    if (onReactQuestion) {
+                      onReactQuestion(q.id, r);
+                    } else {
+                      api.reactQuestion(q.id, r).catch(console.error);
+                    }
                   }}
                 />
 

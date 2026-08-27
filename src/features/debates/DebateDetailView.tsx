@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Debate, DebateArgument, User } from '../../types';
 import { api } from '../../lib/api';
+import { ReactionBar } from '../../components/common/ReactionBar';
 import {
   ArrowLeft,
   ThumbsUp,
@@ -369,6 +370,43 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
               <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctA}%` }} />
               <div className="h-full bg-neutral-600 transition-all duration-500" style={{ width: `${pctB}%` }} />
             </div>
+          </div>
+
+          {/* Social Reactions Bar */}
+          <div className="pt-2 border-t flex items-center justify-between gap-3 flex-wrap" style={{ borderColor: 'var(--color-border)' }}>
+            <ReactionBar
+              reactions={debate.reactions}
+              userReaction={debate.userReaction}
+              onReact={async (r) => {
+                setData((prev) => {
+                  if (!prev) return prev;
+                  const current = prev.debate.userReaction;
+                  const rx = { ...(prev.debate.reactions || { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 }) };
+                  if (current === r) {
+                    rx[r] = Math.max(0, (rx[r] || 1) - 1);
+                    return { ...prev, debate: { ...prev.debate, userReaction: undefined, reactions: rx } };
+                  } else {
+                    if (current && rx[current]) rx[current] = Math.max(0, rx[current] - 1);
+                    rx[r] = (rx[r] || 0) + 1;
+                    return { ...prev, debate: { ...prev.debate, userReaction: r, reactions: rx } };
+                  }
+                });
+                try {
+                  await api.reactDebate(debate.id, r);
+                } catch (e) {
+                  console.error('React debate error:', e);
+                }
+              }}
+            />
+
+            <button
+              onClick={() => onOpenShare(debate.title, debate.description, 'DEBATE', { id: debate.id, slug: debate.slug, debateId: debate.id, votesA: debate.votesA, votesB: debate.votesB, sideA: debate.sideA, sideB: debate.sideB })}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-mono text-neutral-400 hover:text-white transition-colors cursor-pointer"
+              style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Share Debate</span>
+            </button>
           </div>
 
           {isAuthor && (

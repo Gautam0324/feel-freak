@@ -32,6 +32,21 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
   className = '',
 }) => {
   const [showPicker, setShowPicker] = useState(false);
+  const hideTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  const handleMouseEnter = () => {
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    setShowPicker(true);
+  };
+
+  const handleMouseLeave = () => {
+    hideTimerRef.current = setTimeout(() => {
+      setShowPicker(false);
+    }, 280);
+  };
 
   const activeReaction = REACTION_CONFIG.find(r => r.id === userReaction);
   const totalReactionsCount = Object.values(reactions).reduce((acc: number, cur) => acc + (cur || 0), 0);
@@ -41,34 +56,51 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
       {/* Primary Reaction Trigger with hover popup */}
       <div
         className="relative"
-        onMouseEnter={() => setShowPicker(true)}
-        onMouseLeave={() => setShowPicker(false)}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
       >
         <button
           type="button"
           onClick={() => onReact(userReaction ? userReaction : 'LIKE')}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold font-mono border transition-all cursor-pointer ${
             activeReaction
-              ? 'bg-neutral-900 border-neutral-700 text-white shadow-md'
-              : 'bg-neutral-950/60 border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700'
+              ? 'bg-amber-500/10 border-amber-500/50 text-amber-500 shadow-sm'
+              : 'border hover:border-amber-500/50 hover:text-amber-500'
           }`}
+          style={{
+            backgroundColor: activeReaction ? 'rgba(245, 158, 11, 0.12)' : 'var(--color-surface)',
+            borderColor: activeReaction ? '#f59e0b' : 'var(--color-border)',
+            color: activeReaction ? '#f59e0b' : 'var(--color-text-secondary)',
+          }}
         >
           {activeReaction ? (
             <>
-              <span className="text-sm leading-none">{activeReaction.emoji}</span>
-              <span className={activeReaction.color}>{activeReaction.label}</span>
+              <span className="text-sm leading-none scale-110">{activeReaction.emoji}</span>
+              <span className="font-bold">{activeReaction.label}</span>
             </>
           ) : (
             <>
-              <ThumbsUp className="w-3.5 h-3.5 text-neutral-400" />
+              <ThumbsUp className="w-3.5 h-3.5 opacity-70" />
               <span>React</span>
             </>
           )}
         </button>
 
-        {/* Hover Emoji Flyout Picker (Facebook / LinkedIn style) */}
+        {/* Hover Emoji Flyout Picker (LinkedIn / Facebook style) */}
         {showPicker && (
-          <div className="absolute bottom-full left-0 mb-2 p-1.5 rounded-2xl bg-neutral-900/95 border border-neutral-700 backdrop-blur-md shadow-2xl flex items-center gap-1 z-30 animate-in fade-in zoom-in-95 duration-150">
+          <div 
+            className="absolute bottom-full left-0 mb-1.5 p-1.5 rounded-2xl border backdrop-blur-xl shadow-2xl flex items-center gap-1 z-30 animate-in fade-in zoom-in-95 duration-150"
+            style={{
+              backgroundColor: 'var(--color-surface-secondary)',
+              borderColor: 'var(--color-border)',
+              boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.4)',
+            }}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+          >
+            {/* Invisible hover bridge */}
+            <div className="absolute -bottom-3 left-0 right-0 h-4 bg-transparent" />
+
             {REACTION_CONFIG.map((r) => (
               <button
                 key={r.id}
@@ -77,15 +109,18 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
                   onReact(r.id);
                   setShowPicker(false);
                 }}
-                className={`p-2 rounded-xl transition-transform hover:scale-130 active:scale-95 cursor-pointer flex flex-col items-center gap-0.5 group ${
-                  userReaction === r.id ? 'bg-neutral-800' : 'hover:bg-neutral-800/80'
+                className={`p-2 rounded-xl transition-all hover:scale-135 active:scale-95 cursor-pointer flex flex-col items-center gap-0.5 group ${
+                  userReaction === r.id ? 'bg-amber-500/20 ring-1 ring-amber-500/40' : 'hover:bg-black/10 dark:hover:bg-white/10'
                 }`}
                 title={r.label}
               >
-                <span className="text-xl transform group-hover:scale-125 transition-transform duration-150">
+                <span className="text-xl transform group-hover:scale-125 transition-transform duration-150 drop-shadow-sm">
                   {r.emoji}
                 </span>
-                <span className="text-[8px] font-mono text-neutral-400 group-hover:text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                <span 
+                  className="text-[8px] font-mono opacity-0 group-hover:opacity-100 transition-opacity font-bold"
+                  style={{ color: 'var(--color-text-secondary)' }}
+                >
                   {r.label}
                 </span>
               </button>
