@@ -261,6 +261,8 @@ button:not([class*="rounded-full"]):not([class*="rounded-none"]):not([class*="ro
 .bg-orange-600,
 .bg-red-600,
 .bg-rose-600,
+[class*="bg-[#f97316]"],
+[class*="bg-\[\#f97316\]"],
 [class*="bg-\[\#b92b27\]"],
 [class*="bg-\[\#e11d48\]"] {
   background-color: #F4B94D !important;
@@ -269,7 +271,9 @@ button:not([class*="rounded-full"]):not([class*="rounded-none"]):not([class*="ro
 
 .bg-amber-500.text-black,
 .bg-amber-400.text-black,
-.bg-orange-500.text-black {
+.bg-orange-500.text-black,
+[class*="bg-[#f97316]"].text-white,
+[class*="bg-\[\#f97316\]"].text-white {
   color: #000000 !important;
 }
 
@@ -277,6 +281,10 @@ button:not([class*="rounded-full"]):not([class*="rounded-none"]):not([class*="ro
 .hover\:bg-amber-500:hover,
 .hover\:bg-orange-500:hover,
 .hover\:brightness-110:hover,
+[class*="hover:bg-[#ea580c]"]:hover,
+[class*="hover:bg-\[\#ea580c\]"]:hover,
+[class*="hover:bg-[#f97316]"]:hover,
+[class*="hover:bg-\[\#f97316\]"]:hover,
 [class*="hover:bg-\[\#9c2420\]"]:hover,
 [class*="hover:bg-\[\#be123c\]"]:hover {
   background-color: #e5aa3d !important;
@@ -284,22 +292,36 @@ button:not([class*="rounded-full"]):not([class*="rounded-none"]):not([class*="ro
 }
 
 .text-amber-500,
-.text-amber-400 {
+.text-amber-400,
+[class*="text-[#f97316]"],
+[class*="text-\[\#f97316\]"] {
   color: #F4B94D !important;
 }
 
 .border-amber-500,
-.border-amber-400 {
+.border-amber-400,
+[class*="border-[#f97316]"],
+[class*="border-\[\#f97316\]"] {
   border-color: #F4B94D !important;
 }
 
 .bg-amber-500\/10,
-.bg-amber-500\/20 {
+.bg-amber-500\/20,
+[class*="bg-[#f97316]/10"],
+[class*="bg-[#f97316]/20"],
+[class*="bg-\[\#f97316\]\/10"],
+[class*="bg-\[\#f97316\]\/20"] {
   background-color: rgba(244, 185, 77, 0.1) !important;
 }
 
 .border-amber-500\/30,
-.border-amber-500\/20 {
+.border-amber-500\/20,
+[class*="border-[#f97316]/30"],
+[class*="border-[#f97316]/40"],
+[class*="border-[#f97316]/20"],
+[class*="border-\[\#f97316\]\/30"],
+[class*="border-\[\#f97316\]\/40"],
+[class*="border-\[\#f97316\]\/20"] {
   border-color: rgba(244, 185, 77, 0.25) !important;
 }
 

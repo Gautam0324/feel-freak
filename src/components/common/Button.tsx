@@ -45,7 +45,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Color & Style variants
     const variantClasses = {
       primary:
-        'bg-[#f97316] hover:bg-[#ea580c] text-white shadow-sm hover:shadow border border-[#f97316] focus:ring-[#f97316]/40',
+        'bg-[#F4B94D] hover:bg-[#e5aa3d] text-black shadow-sm hover:shadow border border-[#F4B94D] focus:ring-[#F4B94D]/40 font-bold',
       secondary:
         'border border-[var(--color-border)] text-[var(--color-text-primary)] bg-[var(--color-surface-secondary)] hover:bg-[var(--color-surface-hover)] focus:ring-neutral-500/20 shadow-sm',
       outline:
@@ -57,7 +57,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       success:
         'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm border border-emerald-600 focus:ring-emerald-500/40',
       accent:
-        'bg-amber-500 hover:bg-amber-600 text-black shadow-sm border border-amber-500 font-black focus:ring-amber-500/40',
+        'bg-[#F4B94D] hover:bg-[#e5aa3d] text-black shadow-sm border border-[#F4B94D] font-black focus:ring-[#F4B94D]/40',
     }[variant];
 
     const widthClass = fullWidth ? 'w-full' : '';
