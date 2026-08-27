@@ -228,7 +228,7 @@ export const api = {
   },
 
   async getDebateById(id: string): Promise<{ debate: Debate; arguments: DebateArgument[] }> {
-    const res = await fetch(`/api/debates/${id}`, {
+    const res = await fetch(`/api/debates/${encodeURIComponent(id)}`, {
       headers: { ...getAuthHeaders() },
     });
     const json = await res.json();

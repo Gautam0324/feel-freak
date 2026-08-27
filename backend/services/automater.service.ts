@@ -6,6 +6,7 @@ import { QuestionService } from './question.service';
 import { DebateService } from './debate.service';
 import { HotTakeService } from './hotTake.service';
 import { OpenAIService } from './openai.service';
+import { slugify } from '../utils/slugify';
 
 // Relatable, Simple, and Viral Quora-Style Content Pool across all 6 Tribes
 const AUTO_CONTENT_POOL = [
@@ -830,6 +831,7 @@ export class AutomaterService {
 
         const newQuestion = {
           id: pollId,
+          slug: slugify(template.title!, pollId),
           title: template.title!,
           description: template.description || '',
           communityId: comm.id,
@@ -853,10 +855,11 @@ export class AutomaterService {
 
         store.questions.set(pollId, newQuestion);
         await pool.query(
-          `INSERT INTO questions (id, title, description, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, category, tags, options, total_votes, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+          `INSERT INTO questions (id, slug, title, description, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, category, tags, options, total_votes, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
           [
             newQuestion.id,
+            newQuestion.slug,
             newQuestion.title,
             newQuestion.description,
             newQuestion.communityId,
@@ -933,8 +936,10 @@ export class AutomaterService {
 
         const newDebate = {
           id: debateId,
+          slug: slugify(template.title!, debateId),
           title: template.title!,
           description: template.description || '',
+          imageUrl: template.imageUrl || undefined,
           communityId: comm.id,
           communityName: comm.name,
           communityIcon: comm.icon,
@@ -957,10 +962,11 @@ export class AutomaterService {
 
         store.debates.set(debateId, newDebate);
         await pool.query(
-          `INSERT INTO debates (id, title, description, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, side_a, side_b, votes_a, votes_b, total_votes, category, ends_at, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+          `INSERT INTO debates (id, slug, title, description, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, side_a, side_b, votes_a, votes_b, total_votes, category, ends_at, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
           [
             newDebate.id,
+            newDebate.slug,
             newDebate.title,
             newDebate.description,
             newDebate.communityId,

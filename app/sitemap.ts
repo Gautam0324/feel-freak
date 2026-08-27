@@ -60,19 +60,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    // 2. Fetch all Debates dynamically from MySQL
+    // 2. Fetch all Debates dynamically from MySQL (with SEO slugs)
     const [debateRows] = await pool.query<any[]>(`
-      SELECT id, created_at, updated_at 
+      SELECT id, slug, created_at, updated_at 
       FROM debates 
-      ORDER BY created_at DESC 
+      ORDER BY created_timestamp DESC 
       LIMIT 5000
     `);
 
     const debateRoutes: MetadataRoute.Sitemap = (debateRows || []).map((row) => ({
-      url: `${baseUrl}/debates/${row.id}`,
+      url: `${baseUrl}/debates/${row.slug || row.id}`,
       lastModified: row.updated_at ? new Date(row.updated_at) : (row.created_at ? new Date(row.created_at) : new Date()),
       changeFrequency: 'daily',
-      priority: 0.8,
+      priority: 0.9,
     }));
 
     // 3. Fetch all Tribes / Communities dynamically from MySQL
@@ -86,22 +86,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/tribes/${row.slug}`,
       lastModified: row.updated_at ? new Date(row.updated_at) : (row.created_at ? new Date(row.created_at) : new Date()),
       changeFrequency: 'weekly',
-      priority: 0.75,
+      priority: 0.85,
     }));
 
-    // 4. Fetch all Questions / Polls dynamically from MySQL
+    // 4. Fetch all Questions / Polls dynamically from MySQL (with SEO slugs)
     const [questionRows] = await pool.query<any[]>(`
-      SELECT id, created_at 
+      SELECT id, slug, created_at 
       FROM questions 
-      ORDER BY created_at DESC 
+      ORDER BY created_timestamp DESC 
       LIMIT 5000
     `);
 
     const questionRoutes: MetadataRoute.Sitemap = (questionRows || []).map((row) => ({
-      url: `${baseUrl}/polls#${row.id}`,
+      url: `${baseUrl}/polls#${row.slug || row.id}`,
       lastModified: row.created_at ? new Date(row.created_at) : new Date(),
       changeFrequency: 'daily',
-      priority: 0.7,
+      priority: 0.8,
     }));
 
     // 5. Fetch all Hot Takes dynamically from MySQL

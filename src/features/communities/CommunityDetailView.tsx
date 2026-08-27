@@ -199,7 +199,7 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
                 return (
                   <div
                     key={deb.id}
-                    onClick={() => onSelectDebate(deb.id)}
+                    onClick={() => onSelectDebate(deb.slug || deb.id)}
                     className="p-5 rounded-2xl bg-[#10131d]/90 border border-white/10 hover:border-amber-500/40 transition-all cursor-pointer space-y-3 group shadow-md"
                   >
                     <div className="flex items-center justify-between text-xs font-mono">

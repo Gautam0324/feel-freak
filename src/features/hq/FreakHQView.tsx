@@ -916,7 +916,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                     </div>
 
                     <div
-                      onClick={() => onSelectDebate(deb.id)}
+                      onClick={() => onSelectDebate(deb.slug || deb.id)}
                       className="cursor-pointer group"
                     >
                       <h4 className="text-base sm:text-lg font-bold group-hover:text-amber-500 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
@@ -1067,7 +1067,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
                     <div className="flex items-center gap-3 font-mono text-xs" style={{ color: 'var(--color-text-muted)' }}>
                       <button
-                        onClick={() => onSelectDebate(deb.id)}
+                        onClick={() => onSelectDebate(deb.slug || deb.id)}
                         className="flex items-center gap-1 hover:text-amber-500 transition-colors cursor-pointer"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />

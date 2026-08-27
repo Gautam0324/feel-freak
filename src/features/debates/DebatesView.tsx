@@ -151,7 +151,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
 
               {/* Title & Description */}
               <div
-                onClick={() => onSelectDebate(deb.id)}
+                onClick={() => onSelectDebate(deb.slug || deb.id)}
                 className="cursor-pointer group"
               >
                 <h3 className="text-lg font-bold text-neutral-100 group-hover:text-amber-400 transition-colors">
@@ -325,7 +325,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
 
                 <div className="flex items-center gap-4 text-xs text-neutral-500 font-mono">
                   <button
-                    onClick={() => onSelectDebate(deb.id)}
+                    onClick={() => onSelectDebate(deb.slug || deb.id)}
                     className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />

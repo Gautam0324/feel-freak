@@ -3,6 +3,7 @@ import { pool } from '../db/mysql';
 import { Question } from '../types/index';
 import { XpEngine } from './game/xp.engine';
 import { ReputationEngine } from './game/reputation.engine';
+import { slugify } from '../utils/slugify';
 
 export class QuestionService {
   public static async getAllQuestions(category?: string): Promise<Question[]> {
@@ -17,6 +18,7 @@ export class QuestionService {
       
       const list: Question[] = rows.map(q => ({
         id: q.id,
+        slug: q.slug || slugify(q.title, q.id),
         title: q.title,
         description: q.description,
         communityId: q.community_id,
@@ -215,6 +217,7 @@ export class QuestionService {
     const newQ: Question = {
       id: `q_${Date.now()}`,
       title: data.title,
+      slug: slugify(data.title, `q_${Date.now()}`),
       description: data.description,
       imageUrl: data.imageUrl,
       communityId: comm.id,
@@ -240,10 +243,11 @@ export class QuestionService {
     // Persist to MySQL
     import('../db/mysql').then(({ pool }) => {
       pool.query(
-        `INSERT INTO questions (id, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, category, tags, options, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO questions (id, slug, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, category, tags, options, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           newQ.id,
+          newQ.slug,
           newQ.title,
           newQ.description || null,
           newQ.imageUrl || null,

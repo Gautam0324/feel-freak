@@ -241,10 +241,10 @@ export class AppController {
     }
   }
 
-  public static getDebateById(req: Request, res: Response) {
+  public static async getDebateById(req: Request, res: Response) {
     try {
       const { id } = req.params as any;
-      const result = DebateService.getDebateById(id);
+      const result = await DebateService.getDebateById(id);
       if (!result) return res.status(404).json({ success: false, error: { message: 'Debate not found' } });
       return res.json({ success: true, data: result });
     } catch (e: unknown) {

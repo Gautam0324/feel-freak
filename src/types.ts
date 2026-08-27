@@ -112,6 +112,7 @@ export interface Question {
   isDailyCommunity?: boolean;
   createdAt: string;
   tags: string[];
+  slug?: string;
 }
 
 export interface ArgumentReply {
@@ -142,6 +143,7 @@ export interface DebateArgument {
 
 export interface Debate {
   id: string;
+  slug?: string;
   title: string;
   description: string;
   imageUrl?: string;

@@ -563,7 +563,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     key={post.id}
                     onClick={() => {
                       if (post.postType === 'DEBATE' && onSelectDebate) {
-                        onSelectDebate(post.id);
+                        onSelectDebate(post.slug || post.id);
                       } else {
                         setSelectedPostModal(post);
                       }
@@ -713,7 +713,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <div className="flex items-center gap-3">
                       {post.postType === 'DEBATE' && onSelectDebate && (
                         <button
-                          onClick={() => onSelectDebate(post.id)}
+                          onClick={() => onSelectDebate(post.slug || post.id)}
                           className="text-amber-500 hover:underline font-bold"
                         >
                           View Arena →
@@ -763,7 +763,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {mySavedPosts.map((post: any) => (
                 <div
                   key={post.id}
-                  onClick={() => post.postType === 'DEBATE' && onSelectDebate ? onSelectDebate(post.id) : setSelectedPostModal(post)}
+                  onClick={() => post.postType === 'DEBATE' && onSelectDebate ? onSelectDebate(post.slug || post.id) : setSelectedPostModal(post)}
                   className="p-5 rounded-2xl border hover:border-amber-500/50 transition-all cursor-pointer space-y-3 shadow-sm"
                   style={{
                     backgroundColor: 'var(--color-surface)',

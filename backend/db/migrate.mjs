@@ -92,15 +92,18 @@ const schemaQueries = [
     is_daily_community BOOLEAN DEFAULT FALSE,
     tags JSON,
     options JSON,
+    slug VARCHAR(255),
     created_at VARCHAR(50),
     created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_community (community_id),
-    INDEX idx_author (author_id)
+    INDEX idx_author (author_id),
+    INDEX idx_questions_slug (slug)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
   // 4. Debates table
   `CREATE TABLE IF NOT EXISTS debates (
     id VARCHAR(64) PRIMARY KEY,
+    slug VARCHAR(255),
     title TEXT NOT NULL,
     description TEXT,
     community_id VARCHAR(64) NOT NULL,
@@ -124,7 +127,8 @@ const schemaQueries = [
     created_at VARCHAR(50),
     created_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_community (community_id),
-    INDEX idx_status (status)
+    INDEX idx_status (status),
+    INDEX idx_debates_slug (slug)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
   // 5. Debate Arguments table
@@ -351,6 +355,68 @@ async function migrate() {
     }
   } catch (err) {
     console.warn('Schema check warning for questions.options:', err.message);
+  }
+
+  // Safe slug column check & backfill for debates table
+  try {
+    const [cols] = await connection.query("SHOW COLUMNS FROM debates LIKE 'slug'");
+    if (!cols || (Array.isArray(cols) && cols.length === 0)) {
+      console.log('Adding slug column to debates table...');
+      await connection.query('ALTER TABLE debates ADD COLUMN slug VARCHAR(255) AFTER id');
+      await connection.query('ALTER TABLE debates ADD INDEX idx_debates_slug (slug)');
+      console.log('✅ slug column and index added to debates table.');
+    }
+
+    // Backfill empty debate slugs
+    const [emptyDebates] = await connection.query("SELECT id, title FROM debates WHERE slug IS NULL OR slug = ''");
+    if (emptyDebates && emptyDebates.length > 0) {
+      console.log(`Backfilling slugs for ${emptyDebates.length} debates...`);
+      for (const deb of emptyDebates) {
+        const slug = (deb.title || '')
+          .toLowerCase()
+          .trim()
+          .replace(/[^\w\s-]/g, '')
+          .replace(/[\s_]+/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 90) || deb.id;
+        await connection.query('UPDATE debates SET slug = ? WHERE id = ?', [slug, deb.id]);
+      }
+      console.log('✅ Debates slugs backfilled successfully.');
+    }
+  } catch (err) {
+    console.warn('Schema check warning for debates.slug:', err.message);
+  }
+
+  // Safe slug column check & backfill for questions table
+  try {
+    const [cols] = await connection.query("SHOW COLUMNS FROM questions LIKE 'slug'");
+    if (!cols || (Array.isArray(cols) && cols.length === 0)) {
+      console.log('Adding slug column to questions table...');
+      await connection.query('ALTER TABLE questions ADD COLUMN slug VARCHAR(255) AFTER id');
+      await connection.query('ALTER TABLE questions ADD INDEX idx_questions_slug (slug)');
+      console.log('✅ slug column and index added to questions table.');
+    }
+
+    // Backfill empty question slugs
+    const [emptyQuestions] = await connection.query("SELECT id, title FROM questions WHERE slug IS NULL OR slug = ''");
+    if (emptyQuestions && emptyQuestions.length > 0) {
+      console.log(`Backfilling slugs for ${emptyQuestions.length} questions...`);
+      for (const q of emptyQuestions) {
+        const slug = (q.title || '')
+          .toLowerCase()
+          .trim()
+          .replace(/[^\w\s-]/g, '')
+          .replace(/[\s_]+/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 90) || q.id;
+        await connection.query('UPDATE questions SET slug = ? WHERE id = ?', [slug, q.id]);
+      }
+      console.log('✅ Questions slugs backfilled successfully.');
+    }
+  } catch (err) {
+    console.warn('Schema check warning for questions.slug:', err.message);
   }
 
   const [tables] = await connection.query('SHOW TABLES;');

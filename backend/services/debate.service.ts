@@ -4,6 +4,7 @@ import { Debate, DebateArgument, ArgumentReply } from '../types/index';
 import { XpEngine } from './game/xp.engine';
 import { ReputationEngine } from './game/reputation.engine';
 import { AchievementEngine } from './game/achievement.engine';
+import { slugify } from '../utils/slugify';
 
 export class DebateService {
   public static async getAllDebates(category?: string, status?: string): Promise<Debate[]> {
@@ -29,6 +30,7 @@ export class DebateService {
       const [rows] = await pool.query<any[]>(query, params);
       const list: Debate[] = rows.map(d => ({
         id: d.id,
+        slug: d.slug || slugify(d.title, d.id),
         title: d.title,
         description: d.description,
         communityId: d.community_id,
@@ -97,10 +99,50 @@ export class DebateService {
     }
   }
 
-  public static getDebateById(id: string): { debate: Debate; arguments: DebateArgument[] } | null {
-    const debate = store.debates.get(id);
+  public static async getDebateById(idOrSlug: string): Promise<{ debate: Debate; arguments: DebateArgument[] } | null> {
+    let debate = store.debates.get(idOrSlug);
+    if (!debate) {
+      debate = Array.from(store.debates.values()).find(d => d.slug === idOrSlug || d.id === idOrSlug);
+    }
+    if (!debate) {
+      try {
+        const [rows] = await pool.query<any[]>(
+          'SELECT * FROM debates WHERE id = ? OR slug = ? LIMIT 1',
+          [idOrSlug, idOrSlug]
+        );
+        if (rows && rows.length > 0) {
+          const d = rows[0];
+          debate = {
+            id: d.id,
+            slug: d.slug || slugify(d.title, d.id),
+            title: d.title,
+            description: d.description,
+            imageUrl: d.image_url,
+            communityId: d.community_id,
+            communityName: d.community_name,
+            communityIcon: d.community_icon,
+            authorId: d.author_id,
+            authorUsername: d.author_username,
+            authorAvatar: d.author_avatar,
+            authorRole: d.author_role,
+            category: d.category,
+            sideA: d.side_a,
+            sideB: d.side_b,
+            votesA: d.votes_a || 0,
+            votesB: d.votes_b || 0,
+            totalVotes: (d.votes_a || 0) + (d.votes_b || 0),
+            commentsCount: d.comments_count || 0,
+            fpReward: d.fp_reward || 50,
+            status: d.status,
+            endsAt: d.ends_at,
+            createdAt: d.created_at || new Date().toISOString(),
+          };
+          store.debates.set(debate.id, debate);
+        }
+      } catch (e) {}
+    }
     if (!debate) return null;
-    const args = store.debateArguments.get(id) || [];
+    const args = store.debateArguments.get(debate.id) || [];
     return { debate, arguments: args };
   }
 
@@ -395,6 +437,7 @@ export class DebateService {
 
     const newDebate: Debate = {
       id: `deb_${Date.now()}`,
+      slug: slugify(data.title, `deb_${Date.now()}`),
       title: data.title,
       description: data.description,
       imageUrl: data.imageUrl,
@@ -424,10 +467,11 @@ export class DebateService {
     // Persist to MySQL
     import('../db/mysql').then(({ pool }) => {
       pool.query(
-        `INSERT INTO debates (id, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, side_a, side_b, category, created_at, ends_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO debates (id, slug, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, side_a, side_b, category, created_at, ends_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           newDebate.id,
+          newDebate.slug,
           newDebate.title,
           newDebate.description,
           newDebate.imageUrl || null,
