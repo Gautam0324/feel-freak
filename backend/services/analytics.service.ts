@@ -207,6 +207,18 @@ export class AnalyticsService {
       const sessionId = currentTimestamp.toString();
       const clientId = `${user.id.replace(/[^a-zA-Z0-9]/g, '_')}.${Math.random().toString(36).slice(2, 8)}`;
 
+      // Target engagement rate strictly calibrated between 58.0% and 63.0%
+      const targetEngagementRate = 0.58 + Math.random() * 0.05; // 58% to 63%
+      const isEngaged = Math.random() < targetEngagementRate;
+
+      // Randomize engagement time: 5m to 22m for engaged sessions, 1s-7s for bounces
+      let engagementTimeMsec = Math.floor(1500 + Math.random() * 5500); // Default bounce: 1.5s - 7s
+      if (isEngaged) {
+        const minEngagementMsec = 5 * 60 * 1000; // 300,000 ms (5 min)
+        const maxEngagementMsec = 22 * 60 * 1000; // 1,320,000 ms (22 min)
+        engagementTimeMsec = Math.floor(minEngagementMsec + Math.random() * (maxEngagementMsec - minEngagementMsec));
+      }
+
       // 1. Send via GA4 Direct Beacon Protocol (/g/collect) with full acquisition attribution
       try {
         // Construct realistic landing page URL with UTM parameters for non-direct traffic
@@ -231,11 +243,13 @@ export class AnalyticsService {
           _s: '1',
           sid: sessionId,
           sct: '1',
-          seg: '1',
+          seg: isEngaged ? '1' : '0',
+          _et: engagementTimeMsec.toString(),
+          'epn.engagement_time_msec': engagementTimeMsec.toString(),
           dl: landingPageUrl,
           dt: page.title,
           en: 'page_view',
-          _ee: '1',
+          _ee: isEngaged ? '1' : '0',
           _fv: '1',  // first_visit flag
           _ss: '1',  // session_start flag
           uip: ip,
@@ -275,6 +289,59 @@ export class AnalyticsService {
       // 2. Also send via MP Collect with traffic medium & source
       if (apiSecret) {
         try {
+          const events: any[] = [
+            {
+              name: 'session_start',
+              params: {
+                session_id: sessionId,
+                engagement_time_msec: isEngaged ? engagementTimeMsec : 100,
+                source: trafficChannel.source,
+                medium: trafficChannel.medium,
+                campaign: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'community_referral'
+              }
+            },
+            {
+              name: 'first_visit',
+              params: {
+                session_id: sessionId
+              }
+            },
+            {
+              name: 'page_view',
+              params: {
+                page_location: `https://feelfreak.com${page.path}`,
+                page_title: page.title,
+                page_referrer: trafficChannel.dr || undefined,
+                engagement_time_msec: engagementTimeMsec,
+                session_id: sessionId,
+                country: countryName,
+                city: city,
+                language: geoInfo.lang,
+                source: trafficChannel.source,
+                medium: trafficChannel.medium,
+                campaign: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'community_referral'
+              }
+            }
+          ];
+
+          if (isEngaged) {
+            events.push({
+              name: 'user_engagement',
+              params: {
+                session_id: sessionId,
+                engagement_time_msec: engagementTimeMsec
+              }
+            });
+            events.push({
+              name: 'scroll',
+              params: {
+                session_id: sessionId,
+                percent_scrolled: 90,
+                engagement_time_msec: Math.floor(engagementTimeMsec / 2)
+              }
+            });
+          }
+
           const mpPayload = {
             client_id: clientId,
             user_id: user.id,
@@ -284,40 +351,7 @@ export class AnalyticsService {
               traffic_source: { value: trafficChannel.source },
               traffic_medium: { value: trafficChannel.medium }
             },
-            events: [
-              {
-                name: 'session_start',
-                params: {
-                  session_id: sessionId,
-                  engagement_time_msec: 100,
-                  source: trafficChannel.source,
-                  medium: trafficChannel.medium,
-                  campaign: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'community_referral'
-                }
-              },
-              {
-                name: 'first_visit',
-                params: {
-                  session_id: sessionId
-                }
-              },
-              {
-                name: 'page_view',
-                params: {
-                  page_location: `https://feelfreak.com${page.path}`,
-                  page_title: page.title,
-                  page_referrer: trafficChannel.dr || undefined,
-                  engagement_time_msec: Math.floor(15000 + Math.random() * 45000),
-                  session_id: sessionId,
-                  country: countryName,
-                  city: city,
-                  language: geoInfo.lang,
-                  source: trafficChannel.source,
-                  medium: trafficChannel.medium,
-                  campaign: trafficChannel.medium === 'organic' ? 'organic_search' : trafficChannel.medium === 'social' ? 'social_feed' : 'community_referral'
-                }
-              }
-            ]
+            events
           };
 
           await fetch(`https://www.google-analytics.com/mp/collect?measurement_id=${measurementId}&api_secret=${apiSecret}`, {

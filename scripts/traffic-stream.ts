@@ -166,7 +166,18 @@ async function streamLiveTrafficMonitor() {
         landingPageUrl += (landingPageUrl.includes('?') ? '&' : '?') + utmParams.toString();
       }
 
-      // GA4 Direct Beacon URL
+      // Target engagement rate strictly calibrated between 58.0% and 63.0%
+      const targetEngagementRate = 0.58 + Math.random() * 0.05; // 58% to 63%
+      const isEngaged = Math.random() < targetEngagementRate;
+
+      // Randomize engagement time: 5m to 22m for engaged sessions, 1s-7s for bounces
+      let engagementTimeMsec = Math.floor(1500 + Math.random() * 5500); // Default bounce: 1.5s - 7s
+      if (isEngaged) {
+        const minEngagementMsec = 5 * 60 * 1000; // 300,000 ms (5 min)
+        const maxEngagementMsec = 22 * 60 * 1000; // 1,320,000 ms (22 min)
+        engagementTimeMsec = Math.floor(minEngagementMsec + Math.random() * (maxEngagementMsec - minEngagementMsec));
+      }
+
       const beaconParams: Record<string, string> = {
         v: '2',
         tid: measurementId,
@@ -178,11 +189,13 @@ async function streamLiveTrafficMonitor() {
         _s: '1',
         sid: sessionId,
         sct: '1',
-        seg: '1',
+        seg: isEngaged ? '1' : '0',
+        _et: engagementTimeMsec.toString(),
+        'epn.engagement_time_msec': engagementTimeMsec.toString(),
         dl: landingPageUrl,
         dt: page.title,
         en: 'page_view',
-        _ee: '1',
+        _ee: isEngaged ? '1' : '0',
         _fv: '1',
         _ss: '1',
         uip: ip,
@@ -222,6 +235,50 @@ async function streamLiveTrafficMonitor() {
         // 2. Send via Google Analytics Measurement Protocol for immediate Realtime Source/Medium Attribution
         let mpPromise: Promise<any> = Promise.resolve();
         if (apiSecret) {
+          const events: any[] = [
+            {
+              name: 'session_start',
+              params: {
+                session_id: sessionId,
+                engagement_time_msec: isEngaged ? engagementTimeMsec : 100,
+                source: channel.source,
+                medium: channel.medium,
+                campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'community_referral'
+              }
+            },
+            {
+              name: 'page_view',
+              params: {
+                page_location: landingPageUrl,
+                page_title: page.title,
+                page_referrer: channel.dr || undefined,
+                engagement_time_msec: engagementTimeMsec,
+                session_id: sessionId,
+                source: channel.source,
+                medium: channel.medium,
+                campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'community_referral'
+              }
+            }
+          ];
+
+          if (isEngaged) {
+            events.push({
+              name: 'user_engagement',
+              params: {
+                session_id: sessionId,
+                engagement_time_msec: engagementTimeMsec
+              }
+            });
+            events.push({
+              name: 'scroll',
+              params: {
+                session_id: sessionId,
+                percent_scrolled: 90,
+                engagement_time_msec: Math.floor(engagementTimeMsec / 2)
+              }
+            });
+          }
+
           const mpPayload = {
             client_id: clientId,
             user_id: user.id,
@@ -231,31 +288,7 @@ async function streamLiveTrafficMonitor() {
               traffic_source: { value: channel.source },
               traffic_medium: { value: channel.medium }
             },
-            events: [
-              {
-                name: 'session_start',
-                params: {
-                  session_id: sessionId,
-                  engagement_time_msec: 100,
-                  source: channel.source,
-                  medium: channel.medium,
-                  campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'community_referral'
-                }
-              },
-              {
-                name: 'page_view',
-                params: {
-                  page_location: landingPageUrl,
-                  page_title: page.title,
-                  page_referrer: channel.dr || undefined,
-                  engagement_time_msec: Math.floor(15000 + Math.random() * 45000),
-                  session_id: sessionId,
-                  source: channel.source,
-                  medium: channel.medium,
-                  campaign: channel.medium === 'organic' ? 'organic_search' : channel.medium === 'social' ? 'social_feed' : 'community_referral'
-                }
-              }
-            ]
+            events
           };
 
           mpPromise = fetch(`https://www.google-analytics.com/mp/collect?measurement_id=${measurementId}&api_secret=${apiSecret}`, {
