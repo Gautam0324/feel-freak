@@ -560,7 +560,7 @@ export const api = {
     return json.data;
   },
 
-  async getCommunityBySlug(slug: string): Promise<{ community: Community; debates: Debate[]; questions: Question[]; captain?: User }> {
+  async getCommunityBySlug(slug: string): Promise<{ community: Community; debates: Debate[]; questions: Question[]; captain?: User; topUsers?: User[] }> {
     const res = await fetch(`/api/communities/${slug}`, {
       headers: { ...getAuthHeaders() },
     });

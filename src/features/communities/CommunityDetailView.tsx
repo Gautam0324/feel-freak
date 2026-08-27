@@ -7,14 +7,20 @@ import {
   Crown, 
   Swords, 
   Check, 
-  Plus
+  Plus,
+  Flame,
+  Trophy,
+  Medal,
+  Sparkles,
+  ShieldCheck,
+  TrendingUp
 } from 'lucide-react';
 
 interface CommunityDetailViewProps {
   slug: string;
   currentUser: User;
   onBack: () => void;
-  onSelectDebate: (id: string) => void;
+  onSelectDebate?: (id: string) => void;
   onToggleJoin: (communityId: string) => void;
 }
 
@@ -22,10 +28,14 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
   slug,
   currentUser,
   onBack,
-  onSelectDebate,
   onToggleJoin,
 }) => {
-  const [data, setData] = useState<{ community: Community; debates: Debate[] } | null>(null);
+  const [data, setData] = useState<{ 
+    community: Community; 
+    debates: Debate[]; 
+    topUsers?: User[]; 
+    captain?: User 
+  } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -47,13 +57,13 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
     return (
       <div className="text-center py-24 text-neutral-500 font-mono text-xs animate-pulse space-y-2">
         <div className="w-8 h-8 rounded-full border-2 border-amber-500 border-t-transparent animate-spin mx-auto" />
-        <p>Calibrating Tribe Citadel Telemetry...</p>
+        <p>Calibrating Tribe Citadel & Leaderboard Telemetry...</p>
       </div>
     );
   }
 
   const community: any = data.community;
-  const debates = data.debates;
+  const topUsers: User[] = data.topUsers && data.topUsers.length > 0 ? data.topUsers : [];
   const isJoined = Boolean(
     currentUser?.followingCommunityIds?.includes(community.id) || community.isJoined
   );
@@ -174,29 +184,41 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
             <span style={{ color: 'var(--color-text-muted)' }}>Citizens</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Swords className="w-4 h-4 text-amber-500" />
-            <span className="font-bold text-amber-500">{community.activeDebateCount ?? (community as any).activeDebatesCount ?? 0}</span>
-            <span style={{ color: 'var(--color-text-muted)' }}>Live Clashes</span>
+            <Trophy className="w-4 h-4 text-amber-500" />
+            <span className="font-bold text-amber-500">Top 10 Leaders</span>
+            <span style={{ color: 'var(--color-text-muted)' }}>Leaderboard Active</span>
           </div>
         </div>
       </div>
 
-      {/* Live Tribe Debates Arena (Full Width) */}
-      <div className="space-y-4 w-full">
-        <div className="flex items-center justify-between">
-          <h3 
-            className="text-xs uppercase font-bold tracking-wider font-mono flex items-center gap-2"
-            style={{ color: 'var(--color-text-primary)' }}
+      {/* TOP 10 USERS OF THIS TRIBE SECTION */}
+      <div className="space-y-5 w-full">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="space-y-0.5">
+            <h3 
+              className="text-sm sm:text-base uppercase font-black tracking-wider font-mono flex items-center gap-2"
+              style={{ color: 'var(--color-text-primary)' }}
+            >
+              <Trophy className="w-4 h-4 text-amber-500" />
+              <span>Top 10 Citizens of this Tribe</span>
+            </h3>
+            <p className="text-xs font-sans" style={{ color: 'var(--color-text-muted)' }}>
+              Ranked by total FP earned, ideological conviction, and community contribution.
+            </p>
+          </div>
+          <span 
+            className="text-[10px] font-mono uppercase px-2.5 py-1 rounded-full border"
+            style={{
+              backgroundColor: 'var(--color-surface-secondary)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-text-secondary)',
+            }}
           >
-            <Swords className="w-4 h-4 text-amber-500" />
-            <span>Tribe Arena Debates ({debates.length})</span>
-          </h3>
-          <span className="text-[10px] font-mono uppercase" style={{ color: 'var(--color-text-muted)' }}>
-            Ranked by community impact
+            Live Rankings
           </span>
         </div>
 
-        {debates.length === 0 ? (
+        {topUsers.length === 0 ? (
           <div 
             className="py-16 rounded-3xl border text-center space-y-2"
             style={{
@@ -205,89 +227,228 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
               boxShadow: 'var(--shadow-card)',
             }}
           >
+            <Users className="w-8 h-8 text-amber-500/60 mx-auto" />
             <p className="text-xs font-mono font-bold" style={{ color: 'var(--color-text-secondary)' }}>
-              No active debates under this tribe yet.
+              No citizens found in this tribe yet.
             </p>
             <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              Be the first citizen to launch a thesis clash!
+              Join now to become the #1 founding citizen!
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {debates.map((deb) => {
-              const total = deb.votesA + deb.votesB || 1;
-              const pctA = Math.round((deb.votesA / total) * 100);
-              const pctB = Math.round((deb.votesB / total) * 100);
-
-              return (
-                <div
-                  key={deb.id}
-                  onClick={() => onSelectDebate(deb.slug || deb.id)}
-                  className="p-5 rounded-2xl border hover:border-amber-500/60 transition-all cursor-pointer space-y-3 group shadow-sm flex flex-col justify-between"
-                  style={{
-                    backgroundColor: 'var(--color-surface)',
-                    borderColor: 'var(--color-border)',
-                    boxShadow: 'var(--shadow-card)',
-                  }}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                          Arena Clash
-                        </span>
-                        <span style={{ color: 'var(--color-text-muted)' }}>@{deb.authorUsername}</span>
-                      </div>
-                      <span className="text-amber-500 font-bold">{(deb.totalVotes || 0).toLocaleString()} Votes</span>
+          <div className="space-y-4">
+            {/* Top 3 Podium Highlights (if 3 or more users) */}
+            {topUsers.length >= 3 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                {/* Rank 2 (Silver) */}
+                {topUsers[1] && (
+                  <div 
+                    className="p-4 rounded-2xl border transition-all hover:border-neutral-400/60 flex flex-col items-center text-center relative overflow-hidden order-2 sm:order-1"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
+                  >
+                    <div className="absolute top-3 left-3 text-[10px] font-mono font-black px-2 py-0.5 rounded-full bg-slate-300/20 text-slate-400 border border-slate-300/30">
+                      🥈 #2
                     </div>
-
-                    <h4 
-                      className="text-base font-bold group-hover:text-amber-500 transition-colors leading-snug"
-                      style={{ color: 'var(--color-text-primary)' }}
-                    >
-                      {deb.title}
-                    </h4>
-
-                    {deb.imageUrl && (
-                      <div 
-                        className="rounded-xl overflow-hidden border max-h-64 flex items-center justify-center"
-                        style={{
-                          backgroundColor: 'var(--color-surface-secondary)',
-                          borderColor: 'var(--color-border)',
-                        }}
-                      >
-                        <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-64 object-cover" />
-                      </div>
-                    )}
-
-                    <p 
-                      className="text-xs line-clamp-2 leading-relaxed font-medium"
-                      style={{ color: 'var(--color-text-secondary)' }}
-                    >
-                      {deb.description}
-                    </p>
-                  </div>
-
-                  {/* Clash Meter */}
-                  <div className="space-y-1 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
-                    <div className="flex justify-between text-[10px] font-mono font-bold" style={{ color: 'var(--color-text-secondary)' }}>
-                      <span className="text-emerald-500">{deb.sideA}: {pctA}%</span>
-                      <span className="text-rose-500">{deb.sideB}: {pctB}%</span>
+                    <div className="relative mt-2 mb-2.5">
+                      <img 
+                        src={topUsers[1].avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${topUsers[1].username}`} 
+                        alt={topUsers[1].username}
+                        className="w-14 h-14 rounded-full border-2 border-slate-300/60 object-cover shadow-sm"
+                      />
+                      <span className="absolute -bottom-1.5 -right-1.5 text-[9px] font-mono font-black px-1.5 py-0.2 rounded bg-neutral-900 text-slate-300 border border-slate-400/40">
+                        Lvl {topUsers[1].level || 1}
+                      </span>
                     </div>
-                    <div 
-                      className="h-1.5 w-full rounded-full flex overflow-hidden border"
-                      style={{
-                        backgroundColor: 'var(--color-surface-secondary)',
-                        borderColor: 'var(--color-border)',
-                      }}
-                    >
-                      <div className="h-full bg-emerald-500" style={{ width: `${pctA}%` }} />
-                      <div className="h-full bg-rose-500" style={{ width: `${pctB}%` }} />
+                    <div className="font-bold text-xs truncate max-w-full flex items-center gap-1" style={{ color: 'var(--color-text-primary)' }}>
+                      <span>@{topUsers[1].username}</span>
+                      {currentUser?.username === topUsers[1].username && (
+                        <span className="text-[8px] font-mono bg-amber-500 text-black px-1 rounded font-black">YOU</span>
+                      )}
+                    </div>
+                    <div className="text-[10px] font-mono font-bold text-amber-500 mt-1">
+                      +{(topUsers[1].totalFpEarned || topUsers[1].fp || 0).toLocaleString()} FP
+                    </div>
+                    <div className="text-[10px] font-mono mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                      🔥 {topUsers[1].streakDays || 1}d streak
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                )}
+
+                {/* Rank 1 (Gold / Champion) */}
+                {topUsers[0] && (
+                  <div 
+                    className="p-5 rounded-2xl border-2 border-amber-500/60 shadow-lg flex flex-col items-center text-center relative overflow-hidden order-1 sm:order-2"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      boxShadow: '0 8px 24px rgba(245, 158, 11, 0.12)',
+                    }}
+                  >
+                    <div className="absolute top-3 left-3 text-[10px] font-mono font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500 border border-amber-500/40">
+                      👑 #1
+                    </div>
+                    <div className="relative mt-1 mb-2.5">
+                      <img 
+                        src={topUsers[0].avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${topUsers[0].username}`} 
+                        alt={topUsers[0].username}
+                        className="w-16 h-16 rounded-full border-2 border-amber-500 object-cover shadow-md"
+                      />
+                      <span className="absolute -bottom-1.5 -right-1.5 text-[9px] font-mono font-black px-1.5 py-0.2 rounded bg-amber-500 text-black border border-amber-600 font-bold">
+                        Lvl {topUsers[0].level || 1}
+                      </span>
+                    </div>
+                    <div className="font-black text-sm truncate max-w-full flex items-center gap-1" style={{ color: 'var(--color-text-primary)' }}>
+                      <span>@{topUsers[0].username}</span>
+                      {currentUser?.username === topUsers[0].username && (
+                        <span className="text-[8px] font-mono bg-amber-500 text-black px-1 rounded font-black">YOU</span>
+                      )}
+                    </div>
+                    <div className="text-xs font-mono font-black text-amber-500 mt-1">
+                      +{(topUsers[0].totalFpEarned || topUsers[0].fp || 0).toLocaleString()} FP
+                    </div>
+                    <div className="text-[10px] font-mono mt-0.5 flex items-center gap-1 font-bold text-emerald-500">
+                      <span>🔥 {topUsers[0].streakDays || 1}d streak</span>
+                      <span>•</span>
+                      <span>Tribe Vanguard</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Rank 3 (Bronze) */}
+                {topUsers[2] && (
+                  <div 
+                    className="p-4 rounded-2xl border transition-all hover:border-amber-700/60 flex flex-col items-center text-center relative overflow-hidden order-3"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
+                  >
+                    <div className="absolute top-3 left-3 text-[10px] font-mono font-black px-2 py-0.5 rounded-full bg-amber-800/20 text-amber-600 border border-amber-700/30">
+                      🥉 #3
+                    </div>
+                    <div className="relative mt-2 mb-2.5">
+                      <img 
+                        src={topUsers[2].avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${topUsers[2].username}`} 
+                        alt={topUsers[2].username}
+                        className="w-14 h-14 rounded-full border-2 border-amber-700/50 object-cover shadow-sm"
+                      />
+                      <span className="absolute -bottom-1.5 -right-1.5 text-[9px] font-mono font-black px-1.5 py-0.2 rounded bg-neutral-900 text-amber-600 border border-amber-700/40">
+                        Lvl {topUsers[2].level || 1}
+                      </span>
+                    </div>
+                    <div className="font-bold text-xs truncate max-w-full flex items-center gap-1" style={{ color: 'var(--color-text-primary)' }}>
+                      <span>@{topUsers[2].username}</span>
+                      {currentUser?.username === topUsers[2].username && (
+                        <span className="text-[8px] font-mono bg-amber-500 text-black px-1 rounded font-black">YOU</span>
+                      )}
+                    </div>
+                    <div className="text-[10px] font-mono font-bold text-amber-500 mt-1">
+                      +{(topUsers[2].totalFpEarned || topUsers[2].fp || 0).toLocaleString()} FP
+                    </div>
+                    <div className="text-[10px] font-mono mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                      🔥 {topUsers[2].streakDays || 1}d streak
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Detailed Top 10 Citizen Rows List */}
+            <div 
+              className="rounded-2xl border divide-y overflow-hidden shadow-sm"
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+              }}
+            >
+              {topUsers.map((member, index) => {
+                const rank = index + 1;
+                const isMe = currentUser?.username === member.username;
+
+                return (
+                  <div
+                    key={member.id}
+                    className={`flex items-center justify-between p-3.5 sm:p-4 transition-colors ${
+                      isMe ? 'bg-amber-500/[0.06]' : 'hover:bg-[var(--color-surface-hover)]'
+                    }`}
+                  >
+                    {/* Rank & User Info */}
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                      <div className="w-7 text-center font-mono font-black text-xs shrink-0">
+                        {rank === 1 ? (
+                          <span className="text-amber-500 text-sm">🥇</span>
+                        ) : rank === 2 ? (
+                          <span className="text-slate-400 text-sm">🥈</span>
+                        ) : rank === 3 ? (
+                          <span className="text-amber-700 text-sm">🥉</span>
+                        ) : (
+                          <span style={{ color: 'var(--color-text-muted)' }}>#{rank}</span>
+                        )}
+                      </div>
+
+                      <div className="relative shrink-0">
+                        <img
+                          src={member.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${member.username}`}
+                          alt={member.username}
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border object-cover shadow-sm"
+                          style={{
+                            borderColor: rank === 1 ? '#f59e0b' : 'var(--color-border)',
+                          }}
+                        />
+                        {member.role === 'CAPTAIN' && (
+                          <Crown className="w-3.5 h-3.5 text-purple-500 absolute -top-1.5 -right-1.5 bg-neutral-950 rounded-full p-0.5 border border-purple-500" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span 
+                            className="font-bold text-xs sm:text-sm truncate"
+                            style={{ color: 'var(--color-text-primary)' }}
+                          >
+                            @{member.username}
+                          </span>
+                          {isMe && (
+                            <span className="text-[9px] font-mono bg-amber-500 text-black px-1.5 py-0.2 rounded font-black">
+                              YOU
+                            </span>
+                          )}
+                          {member.role === 'CAPTAIN' && (
+                            <span className="text-[8px] font-mono uppercase px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-500 border border-purple-500/20 font-bold">
+                              Captain
+                            </span>
+                          )}
+                        </div>
+                        <div 
+                          className="text-[11px] font-mono flex items-center gap-2 truncate"
+                          style={{ color: 'var(--color-text-muted)' }}
+                        >
+                          <span>{member.title || 'Tribe Citizen'}</span>
+                          <span>•</span>
+                          <span className="text-amber-500 font-semibold">Lvl {member.level || 1}</span>
+                          <span>•</span>
+                          <span>🔥 {member.streakDays || 1}d</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* FP Score & Reputation */}
+                    <div className="text-right shrink-0 pl-2">
+                      <div className="font-mono font-black text-xs sm:text-sm text-amber-500">
+                        +{(member.totalFpEarned || member.fp || 0).toLocaleString()} FP
+                      </div>
+                      <div className="text-[10px] font-mono font-medium" style={{ color: 'var(--color-text-muted)' }}>
+                        {member.reputation || 100}% Rep
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

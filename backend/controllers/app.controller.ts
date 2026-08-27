@@ -795,7 +795,7 @@ export class AppController {
     }
   }
 
-  public static getCommunityBySlug(req: Request, res: Response) {
+  public static async getCommunityBySlug(req: Request, res: Response) {
     try {
       const { slug } = req.params as any;
       const comm = CommunityService.getBySlug(slug);
@@ -804,8 +804,88 @@ export class AppController {
       const debates = Array.from(store.debates.values()).filter(d => d.communityId === comm.id);
       const questions = Array.from(store.questions.values()).filter(q => q.communityId === comm.id);
       const captain = store.users.get(comm.captainId);
-      
-      return res.json({ success: true, data: { community: comm, debates, questions, captain } });
+
+      // Fetch top 10 members of this tribe from MySQL / Memory
+      let topUsers: User[] = [];
+      try {
+        const [rows] = await pool.query<any[]>(
+          `SELECT id, username, display_name, freak_id, email, avatar, country, bio, role, title, frame, level, fp, total_fp_earned, reputation, global_rank, rank_delta, streak_days
+           FROM users 
+           WHERE favorite_community_id = ? 
+              OR JSON_CONTAINS(following_community_ids, ?) 
+              OR id = ?
+           ORDER BY total_fp_earned DESC, fp DESC 
+           LIMIT 10`,
+          [comm.id, JSON.stringify(comm.id), comm.captainId || '']
+        );
+        if (rows && rows.length > 0) {
+          topUsers = rows.map((u: any, idx: number) => ({
+            id: u.id,
+            username: u.username,
+            displayName: u.display_name,
+            freakId: u.freak_id,
+            email: u.email,
+            avatar: u.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${u.username}`,
+            country: u.country || 'Global',
+            bio: u.bio || '',
+            role: u.id === comm.captainId ? 'CAPTAIN' : u.role || 'MEMBER',
+            title: u.title || (idx === 0 ? 'Tribe Legend' : idx < 3 ? 'Elite Champion' : 'Veteran Freak'),
+            frame: u.frame || (idx === 0 ? 'gold' : idx < 3 ? 'silver' : 'bronze'),
+            level: u.level || 1,
+            fp: u.fp || 0,
+            totalFpEarned: u.total_fp_earned || u.fp || 0,
+            reputation: u.reputation || 100,
+            globalRank: u.global_rank || (idx + 1),
+            rankDelta: u.rank_delta || 0,
+            streakDays: u.streak_days || 1,
+            followingCommunityIds: [comm.id],
+            followingUserIds: [],
+            bookmarkedIds: [],
+            interests: {},
+            stats: {
+              debatesWon: 0,
+              debatesParticipated: 0,
+              questionsCreated: 0,
+              hotTakesCreated: 0,
+              predictionsCorrect: 0,
+              predictionsTotal: 0,
+              upvotesReceived: 0,
+              commentsCount: 0,
+            },
+            achievements: [],
+            joinedAt: new Date().toISOString(),
+            lastActiveDate: new Date().toISOString(),
+          }));
+        }
+      } catch (err) {
+        console.warn('Failed to query top community members from MySQL:', err);
+      }
+
+      // Fallback to top store users if fewer than 10
+      if (topUsers.length < 10) {
+        const existingIds = new Set(topUsers.map(u => u.id));
+        const allStoreUsers = Array.from(store.users.values())
+          .sort((a, b) => (b.totalFpEarned || b.fp || 0) - (a.totalFpEarned || a.fp || 0));
+        
+        for (const u of allStoreUsers) {
+          if (!existingIds.has(u.id)) {
+            topUsers.push(u);
+            existingIds.add(u.id);
+            if (topUsers.length >= 10) break;
+          }
+        }
+      }
+
+      return res.json({ 
+        success: true, 
+        data: { 
+          community: comm, 
+          debates, 
+          questions, 
+          captain, 
+          topUsers: topUsers.slice(0, 10) 
+        } 
+      });
     } catch (e: unknown) {
       return res.status(500).json({ success: false, error: { message: (e as Error).message } });
     }
