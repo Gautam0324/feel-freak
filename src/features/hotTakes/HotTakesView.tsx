@@ -96,17 +96,25 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
               >
                 <option value="Technology">Technology (AI Freaks)</option>
                 <option value="Business">Business (Startup Freaks)</option>
-                <option value="Finance">Finance (Money Freaks)</option>
+                <option value="Finance">Finance (Finance Freaks)</option>
+                <option value="Reading">Reading (Reading Freaks)</option>
+                <option value="Food & Drinks">Food & Drinks (Food & Drinks Freaks)</option>
+                <option value="Real Estate">Real Estate (Real Estate Freaks)</option>
+                <option value="Automobile">Automobile (Automobile Freaks)</option>
+                <option value="Pet">Pet (Pet Freaks)</option>
+                <option value="Shoes">Shoes (Shoes Freaks)</option>
+                <option value="Art">Art (Art Freaks)</option>
+                <option value="Health & Wellness">Health & Wellness (Health & Wellness Freaks)</option>
                 <option value="Entertainment">Entertainment (Gaming Freaks)</option>
+                <option value="Sports">Sports (Sports Freaks)</option>
                 <option value="Lifestyle">Lifestyle (Travel Freaks)</option>
-                <option value="Life">Life (Relationship Freaks)</option>
               </select>
             </div>
 
             <button
               type="submit"
               disabled={posting}
-              className="bg-white text-black hover:bg-amber-500 px-5 py-2 rounded-full font-black uppercase text-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="bg-[#f97316] hover:bg-[#ea580c] text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer disabled:opacity-50"
             >
               {posting ? 'Firing...' : 'Drop Take (+15 FP)'}
             </button>
@@ -120,7 +128,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
           onClick={() => setSelectedTribeId('ALL')}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
             selectedTribeId === 'ALL'
-              ? 'bg-amber-500 text-black font-bold shadow-sm'
+              ? 'bg-[#f97316] text-white font-bold shadow-sm'
               : 'text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800'
           }`}
         >
@@ -132,7 +140,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
             onClick={() => setSelectedTribeId(comm.id)}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
               selectedTribeId === comm.id
-                ? 'bg-amber-500 text-black border-amber-500 font-bold shadow-sm'
+                ? 'bg-[#f97316] text-white border-[#f97316] font-bold shadow-sm'
                 : 'text-neutral-300 hover:text-white bg-neutral-900/80 border-neutral-800 hover:border-neutral-700'
             }`}
           >
@@ -398,7 +406,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                     setChallenging(false);
                   }
                 }}
-                className="px-5 py-2 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs font-black uppercase font-mono transition-colors shadow-lg cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                className="px-5 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-black uppercase font-mono transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center gap-2"
               >
                 <Swords className="w-3.5 h-3.5" />
                 <span>{challenging ? 'ISSUING...' : 'ISSUE CHALLENGE'}</span>

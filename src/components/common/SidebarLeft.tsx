@@ -10,8 +10,10 @@ import {
   HelpCircle,
   Shield,
   Gift,
+  Compass,
 } from 'lucide-react';
 import { Role, User as UserType } from '../../types';
+import { useOnboarding } from '../onboarding/OnboardingContext';
 
 interface SidebarLeftProps {
   activeTab: string;
@@ -25,6 +27,8 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
   setActiveTab,
   currentUser,
 }) => {
+  const { restartTutorial } = useOnboarding();
+
   const navItems = [
     { id: 'hq', label: 'Freak HQ', icon: Flame, badge: 'LOBBY' },
     { id: 'debates', label: 'Debates', icon: Scale, badge: 'LIVE' },
@@ -39,7 +43,7 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
 
   return (
     <aside
-      className="w-64 shrink-0 hidden lg:block h-full overflow-y-auto p-4 border-r transition-all custom-scrollbar select-none"
+      className="w-64 shrink-0 hidden lg:flex flex-col justify-between h-full overflow-y-auto p-4 border-r transition-all custom-scrollbar select-none"
       style={{
         backgroundColor: 'var(--sidebar-bg)',
         borderColor: 'var(--color-border)',
@@ -58,33 +62,30 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
               key={item.id}
               id={`nav-item-${item.id}`}
               onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-sm transition-all cursor-pointer ${
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-medium text-sm transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30 font-semibold shadow-inner'
-                  : 'hover:bg-neutral-500/10 border border-transparent'
+                  ? 'bg-red-500/10 text-red-500 font-semibold'
+                  : 'hover:bg-neutral-500/10'
               }`}
               style={{
-                color: isActive ? '#f59e0b' : 'var(--color-text-secondary)',
+                color: isActive ? '#f97316' : 'var(--color-text-secondary)',
               }}
             >
               <div className="flex items-center gap-3">
                 <Icon
-                  className={`w-4 h-4 ${
-                    isActive ? 'text-amber-500 fill-amber-500/20' : ''
-                  }`}
-                  style={{ color: isActive ? '#f59e0b' : 'var(--color-text-muted)' }}
+                  className="w-4 h-4"
+                  style={{ color: isActive ? '#f97316' : 'var(--color-text-muted)' }}
                 />
                 <span>{item.label}</span>
               </div>
               {item.badge && (
                 <span
-                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md font-mono ${
-                    item.badge === 'ARENA'
-                      ? 'bg-pink-500/20 text-pink-400 border border-pink-500/30 animate-pulse'
-                      : item.badge === 'LIVE'
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-zinc-800 text-zinc-400'
-                  }`}
+                  className="text-[9px] font-bold px-1.5 py-0.2 rounded-md font-mono border"
+                  style={{
+                    backgroundColor: 'var(--color-surface-secondary)',
+                    borderColor: 'var(--color-border)',
+                    color: 'var(--color-text-muted)',
+                  }}
                 >
                   {item.badge}
                 </span>
@@ -92,6 +93,23 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
             </button>
           );
         })}
+      </div>
+
+      {/* Tour & Quick Help Strip at Bottom of Sidebar */}
+      <div className="pt-4 mt-auto border-t border-[var(--color-border)]">
+        <button
+          id="sidebar-restart-tour-btn"
+          onClick={restartTutorial}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-xs font-mono font-bold transition-all hover:bg-[var(--color-surface-hover)] cursor-pointer"
+          style={{
+            borderColor: 'var(--color-border)',
+            color: 'var(--color-text-secondary)',
+            backgroundColor: 'var(--color-surface-secondary)',
+          }}
+        >
+          <Compass className="w-3.5 h-3.5 text-[#f97316]" />
+          <span>Interactive Tour</span>
+        </button>
       </div>
     </aside>
   );

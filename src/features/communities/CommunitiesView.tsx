@@ -26,7 +26,23 @@ interface CommunitiesViewProps {
   onOpenCreate: () => void;
 }
 
-const CATEGORY_FILTERS = ['ALL', 'Technology', 'AI & Agents', 'Crypto', 'Philosophy', 'Science', 'Culture'];
+const CATEGORY_FILTERS = [
+  'ALL',
+  'Technology',
+  'Business',
+  'Finance',
+  'Reading',
+  'Food & Drinks',
+  'Real Estate',
+  'Automobile',
+  'Pet',
+  'Shoes',
+  'Art',
+  'Health & Wellness',
+  'Entertainment',
+  'Sports',
+  'Lifestyle'
+];
 
 export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
   communities,
@@ -292,7 +308,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 lg:gap-5 [perspective:1200px]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5 [perspective:1200px]">
           {filtered.map((comm: any) => {
             const isJoined = Boolean(
               currentUser?.followingCommunityIds?.includes(comm.id) || comm.isJoined
@@ -302,13 +318,13 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
             return (
               <div
                 key={comm.id}
-                className="group relative min-h-[260px] h-auto w-full [perspective:1200px] cursor-pointer"
+                className="group relative min-h-[250px] h-[250px] w-full [perspective:1200px] cursor-pointer"
               >
                 {/* 3D Rotator Wrapper */}
-                <div className="relative w-full min-h-[260px] h-full duration-700 [transform-style:preserve-3d] transition-transform ease-out group-hover:[transform:rotateY(180deg)]">
+                <div className="relative w-full h-full duration-700 [transform-style:preserve-3d] transition-transform ease-out group-hover:[transform:rotateY(180deg)]">
                   {/* FRONT FACE OF CARD */}
                   <div 
-                    className="absolute inset-0 w-full h-full rounded-3xl border group-hover:border-amber-500/40 transition-colors p-4 sm:p-5 lg:p-6 flex flex-col justify-between shadow-xl backdrop-blur-md [backface-visibility:hidden]"
+                    className="absolute inset-0 w-full h-full rounded-2xl border group-hover:border-amber-500/40 transition-colors p-4 sm:p-5 flex flex-col justify-between shadow-lg backdrop-blur-md [backface-visibility:hidden] overflow-hidden"
                     style={{
                       backgroundColor: 'var(--color-surface)',
                       borderColor: 'var(--color-border)',
@@ -317,12 +333,12 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                     {/* Top Glow Accent */}
                     <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-amber-500/30 to-transparent" />
 
-                    <div className="space-y-3.5">
+                    <div className="space-y-3 min-w-0">
                       {/* Top Row: Icon + Category Badge + Join Button */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <div 
-                            className="w-12 h-12 rounded-2xl border flex items-center justify-center text-2xl shadow-inner"
+                            className="w-10 h-10 rounded-xl border flex items-center justify-center text-xl shadow-inner shrink-0"
                             style={{
                               backgroundColor: 'var(--color-surface-secondary)',
                               borderColor: 'var(--color-border)',
@@ -330,18 +346,17 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                           >
                             {comm.icon || '⚔️'}
                           </div>
-                          <div>
+                          <div className="min-w-0 flex-1">
                             <span 
-                              className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider block w-fit border"
+                              className="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider block truncate max-w-full border border-amber-500/20"
                               style={{
                                 backgroundColor: 'var(--color-surface-hover)',
                                 color: '#d97706',
-                                borderColor: 'var(--color-border)',
                               }}
                             >
                               {comm.category || 'General'}
                             </span>
-                            <span className="text-[10px] font-mono mt-0.5 block truncate max-w-[120px]" style={{ color: 'var(--color-text-muted)' }}>
+                            <span className="text-[10px] font-mono mt-0.5 block truncate" style={{ color: 'var(--color-text-muted)' }}>
                               @{comm.captainUsername || 'sovereign'}
                             </span>
                           </div>
@@ -352,20 +367,20 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                             e.stopPropagation();
                             onToggleJoin(comm.id);
                           }}
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold uppercase transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-sm ${
+                          className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold uppercase transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap ${
                             isJoined
-                              ? 'bg-white/10 text-neutral-300 hover:bg-rose-500/20 hover:text-rose-400 hover:border-rose-500/30 border border-white/10'
-                              : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-black'
+                              ? 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] border border-[var(--color-border)] hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/30'
+                              : 'bg-[#f97316] hover:bg-[#ea580c] text-white font-bold'
                           }`}
                         >
                           {isJoined ? (
                             <>
-                              <Check className="w-3.5 h-3.5" />
+                              <Check className="w-3 h-3" />
                               <span>Joined</span>
                             </>
                           ) : (
                             <>
-                              <Plus className="w-3.5 h-3.5" />
+                              <Plus className="w-3 h-3" />
                               <span>Join</span>
                             </>
                           )}
@@ -375,14 +390,14 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                       {/* Title & Description */}
                       <div
                         onClick={() => onSelectCommunity(comm.slug)}
-                        className="space-y-1"
+                        className="space-y-1 min-w-0"
                       >
                         <h3 
-                          className="text-base font-black group-hover:text-amber-500 transition-colors flex items-center gap-1.5"
+                          className="text-sm sm:text-base font-black group-hover:text-amber-500 transition-colors flex items-center gap-1.5 truncate"
                           style={{ color: 'var(--color-text-primary)' }}
                         >
-                          <span>{comm.name}</span>
-                          <ChevronRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all" />
+                          <span className="truncate">{comm.name}</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0" />
                         </h3>
                         <p 
                           className="text-xs line-clamp-2 leading-relaxed font-medium"
@@ -395,65 +410,65 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
 
                     {/* Footer Bar with Telemetry */}
                     <div 
-                      className="pt-3 border-t flex items-center justify-between text-xs font-mono"
+                      className="pt-2.5 border-t flex items-center justify-between text-xs font-mono gap-1"
                       style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
                     >
-                      <div className="flex items-center gap-3.5">
-                        <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-1 shrink-0">
                           <Users className="w-3.5 h-3.5 text-cyan-500" />
-                          <span className="font-bold" style={{ color: 'var(--color-text-primary)' }}>
+                          <span className="font-bold text-[11px]" style={{ color: 'var(--color-text-primary)' }}>
                             {(comm.memberCount || 1).toLocaleString()}
                           </span>
-                          <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>Freaks</span>
+                          <span className="text-[9px]" style={{ color: 'var(--color-text-muted)' }}>Freaks</span>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 shrink-0">
                           <Swords className="w-3.5 h-3.5 text-amber-500" />
-                          <span className="font-bold text-amber-500">
+                          <span className="font-bold text-amber-500 text-[11px]">
                             {debateCount > 0 ? debateCount : Math.floor(100 + (comm.id.charCodeAt(comm.id.length - 1) % 150))}
                           </span>
-                          <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>Clashes</span>
+                          <span className="text-[9px]" style={{ color: 'var(--color-text-muted)' }}>Clashes</span>
                         </div>
                       </div>
 
                       <span 
-                        className="text-[10px] font-mono flex items-center gap-1 group-hover:text-amber-500 transition-colors"
+                        className="text-[10px] font-mono flex items-center gap-1 group-hover:text-amber-500 transition-colors shrink-0 whitespace-nowrap"
                         style={{ color: 'var(--color-text-muted)' }}
                       >
-                        <span>Hover for Charter</span>
-                        <span>🔄</span>
+                        <span>Charter</span>
+                        <span>📜</span>
                       </span>
                     </div>
                   </div>
 
                   {/* BACK FACE OF CARD (FLIPPED ON HOVER) */}
                   <div 
-                    className="absolute inset-0 w-full h-full rounded-3xl border-2 border-amber-500/50 p-5 flex flex-col justify-between shadow-2xl backdrop-blur-xl [transform:rotateY(180deg)] [backface-visibility:hidden]"
+                    className="absolute inset-0 w-full h-full rounded-2xl border-2 border-amber-500/50 p-4 sm:p-5 flex flex-col justify-between shadow-2xl backdrop-blur-xl [transform:rotateY(180deg)] [backface-visibility:hidden] overflow-hidden"
                     style={{
                       backgroundColor: 'var(--color-surface)',
                     }}
                   >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg">{comm.icon || '📜'}</span>
-                          <span className="text-xs font-black font-mono uppercase tracking-wider" style={{ color: 'var(--color-text-primary)' }}>
-                            Tribe Constitution
+                    <div className="space-y-2 min-w-0">
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b min-w-0" style={{ borderColor: 'var(--color-border)' }}>
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          <span className="text-base shrink-0">{comm.icon || '📜'}</span>
+                          <span className="text-xs font-black font-mono uppercase tracking-wide truncate" style={{ color: 'var(--color-text-primary)' }}>
+                            Constitution
                           </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500 text-[9px] font-mono font-bold uppercase border border-amber-500/30">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500 text-[9px] font-mono font-bold uppercase border border-amber-500/30 shrink-0 truncate max-w-[100px]">
                           {comm.category || 'Guild'}
                         </span>
                       </div>
 
                       <div className="space-y-1.5 text-xs font-sans">
                         <div 
-                          className="p-2.5 rounded-xl border space-y-1"
+                          className="p-2 sm:p-2.5 rounded-xl border space-y-0.5"
                           style={{
                             backgroundColor: 'var(--color-surface-secondary)',
                             borderColor: 'var(--color-border)',
                           }}
                         >
-                          <span className="text-[10px] font-mono font-bold text-amber-500 uppercase block flex items-center gap-1">
+                          <span className="text-[9px] font-mono font-bold text-amber-500 uppercase flex items-center gap-1">
                             <span>🏛️ Governance Policy</span>
                           </span>
                           <p className="text-[11px] line-clamp-2 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
@@ -461,9 +476,9 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between text-[11px] font-mono px-1 pt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                          <span>Captain: <span className="font-bold" style={{ color: 'var(--color-text-primary)' }}>@{comm.captainUsername || 'Sovereign'}</span></span>
-                          <span className="text-emerald-500 font-bold">+{comm.totalFpGenerated ? (comm.totalFpGenerated).toLocaleString() : '5,000'} FP Pool</span>
+                        <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono px-0.5 pt-0.5 gap-1 min-w-0" style={{ color: 'var(--color-text-muted)' }}>
+                          <span className="truncate">Captain: <span className="font-bold" style={{ color: 'var(--color-text-primary)' }}>@{comm.captainUsername || 'Sovereign'}</span></span>
+                          <span className="text-emerald-500 font-bold shrink-0">+{comm.totalFpGenerated ? (comm.totalFpGenerated).toLocaleString() : '5,000'} FP</span>
                         </div>
                       </div>
                     </div>
@@ -474,10 +489,10 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                           e.stopPropagation();
                           onSelectCommunity(comm.slug);
                         }}
-                        className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black text-xs font-black uppercase font-mono tracking-wider transition-all text-center flex items-center justify-center gap-1 cursor-pointer shadow-md"
+                        className="flex-1 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold uppercase font-mono tracking-wider transition-all text-center flex items-center justify-center gap-1 cursor-pointer shadow-sm shrink-0 truncate"
                       >
                         <span>Enter Arena</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
+                        <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                       </button>
 
                       <button
@@ -485,12 +500,11 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                           e.stopPropagation();
                           onToggleJoin(comm.id);
                         }}
-                        className="px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer border"
-                        style={{
-                          backgroundColor: isJoined ? 'var(--color-surface-hover)' : 'var(--color-surface)',
-                          borderColor: 'var(--color-border)',
-                          color: isJoined ? 'var(--color-text-secondary)' : 'var(--color-text-primary)',
-                        }}
+                        className={`px-3 py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer border shrink-0 whitespace-nowrap shadow-sm ${
+                          isJoined
+                            ? 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/30'
+                            : 'bg-[#f97316] hover:bg-[#ea580c] text-white border-[#f97316]'
+                        }`}
                       >
                         {isJoined ? 'Joined' : 'Join'}
                       </button>

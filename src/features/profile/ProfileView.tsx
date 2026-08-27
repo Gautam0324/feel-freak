@@ -278,7 +278,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
               onClick={() => setEditing(true)}
-              className="flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer border"
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer border"
               style={{
                 backgroundColor: 'var(--color-surface-secondary)',
                 borderColor: 'var(--color-border)',
@@ -290,7 +290,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </button>
             <button
               onClick={() => onOpenShare(`Freak Profile: @${user.username}`, `Level ${user.level} ${user.title} • ${user.fp.toLocaleString()} FP`, 'PROFILE', {})}
-              className="p-2 rounded-full bg-amber-500 text-black hover:bg-amber-400 transition-colors cursor-pointer shadow-sm shrink-0"
+              className="p-2 rounded-xl bg-[#f97316] text-white hover:bg-[#ea580c] transition-colors cursor-pointer shadow-sm shrink-0"
+              title="Share Profile"
             >
               <Share2 className="w-4 h-4" />
             </button>
@@ -1110,7 +1111,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-full bg-white text-black hover:bg-amber-500 text-xs font-black uppercase font-mono cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-[#f97316] text-white hover:bg-[#ea580c] text-xs font-black uppercase font-mono cursor-pointer disabled:opacity-50 shadow-sm transition-all"
                 >
                   {saving ? 'SAVING...' : 'SAVE CHANGES'}
                 </button>

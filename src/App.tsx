@@ -38,6 +38,8 @@ import { ProfileView } from './features/profile/ProfileView';
 import { RedeemView } from './features/redeem/RedeemView';
 import { AdminView } from './features/admin/AdminView';
 import { ThemeProvider } from './context/ThemeContext';
+import { OnboardingProvider } from './components/onboarding/OnboardingContext';
+import { TutorialOverlay } from './components/onboarding/TutorialOverlay';
 import { useGsapSmoothScroll } from './lib/useGsapSmoothScroll';
 
 export interface AppProps {
@@ -644,13 +646,23 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
 
   return (
     <ThemeProvider userThemePreference={currentUser?.themePreference}>
-      <div
-        className="h-screen w-screen overflow-hidden flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-black transition-colors duration-200"
-        style={{
-          backgroundColor: 'var(--color-bg-primary)',
-          color: 'var(--color-text-primary)',
+      <OnboardingProvider
+        currentUser={currentUser}
+        onAwardBonus={(fp) => {
+          if (currentUser) {
+            setCurrentUser(prev => prev ? { ...prev, fp: prev.fp + fp } : prev);
+          }
         }}
+        showToast={showToast}
+        setActiveTab={navigateToTab}
       >
+        <div
+          className="h-screen w-screen overflow-hidden flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-black transition-colors duration-200"
+          style={{
+            backgroundColor: 'var(--color-bg-primary)',
+            color: 'var(--color-text-primary)',
+          }}
+        >
         {/* Vivo-Style OriginOS Floating Notification Badge / Dynamic Island Pill */}
       {pendingChallenge && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md animate-in fade-in slide-in-from-top-4 duration-300">
@@ -745,9 +757,9 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
         allCommunities={communities}
       />
 
-      {/* Primary Layout Container (Fluid on high-DPI/zoom, max-w-[98%] on standard desktops) */}
-      <div className="w-full max-w-full 2xl:max-w-[94%] mx-auto flex-1 flex min-h-0 overflow-hidden">
-        {/* Left Navigation Sidebar (Locked in place on desktop, compact under zoom) */}
+      {/* Primary Layout Container (3-Column Layout with Centered Feed like Quora / Facebook) */}
+      <div className="w-full max-w-full 2xl:max-w-7xl mx-auto flex-1 flex min-h-0 overflow-hidden justify-center">
+        {/* Left Navigation Sidebar (Locked in place on desktop) */}
         <SidebarLeft
           activeTab={activeTab}
           currentUser={currentUser}
@@ -755,8 +767,8 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
           setActiveTab={(tab) => navigateToTab(tab)}
         />
 
-        {/* Main Center Content Area (Fluid width, scrollable) */}
-        <main ref={mainScrollRef} className="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar p-3 sm:p-4 lg:p-6 pb-20 lg:pb-8">
+        {/* Main Center Content Area (Centered Feed with optimal reading width) */}
+        <main ref={mainScrollRef} className="flex-1 min-w-0 max-w-3xl xl:max-w-4xl h-full overflow-y-auto custom-scrollbar p-3 sm:p-4 lg:p-6 pb-20 lg:pb-8 mx-auto">
           {/* Sub-view: Debate Detail */}
           {selectedDebateId ? (
             <DebateDetailView
@@ -1001,7 +1013,11 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
           onClose={() => setShowAuthModal(false)}
         />
       )}
+
+      {/* Interactive Game-Like Onboarding Tutorial Overlay */}
+      <TutorialOverlay />
       </div>
+      </OnboardingProvider>
     </ThemeProvider>
   );
 }

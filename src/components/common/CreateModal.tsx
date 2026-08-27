@@ -115,12 +115,20 @@ const TABS: TabConfig[] = [
 ];
 
 const PRESET_TOPICS = [
-  'Technology',     // AI Freaks
-  'Business',       // Startup Freaks
-  'Finance',        // Money Freaks
-  'Entertainment',  // Gaming Freaks
-  'Lifestyle',      // Travel Freaks
-  'Life',           // Relationship Freaks
+  'Technology',          // AI & Tech Freaks
+  'Business',            // Startup & Business Freaks
+  'Finance',             // Finance Freaks
+  'Reading',             // Reading Freaks
+  'Food & Drinks',       // Food & Drinks Freaks
+  'Real Estate',         // Real Estate Freaks
+  'Automobile',          // Automobile Freaks
+  'Pet',                 // Pet Freaks
+  'Shoes',               // Shoes Freaks
+  'Art',                 // Art Freaks
+  'Health & Wellness',   // Health & Wellness Freaks
+  'Entertainment',       // Gaming, Movies & Music
+  'Sports',              // Sports Freaks
+  'Lifestyle',           // Travel & Fashion
 ];
 
 export const CreateModal: React.FC<CreateModalProps> = ({

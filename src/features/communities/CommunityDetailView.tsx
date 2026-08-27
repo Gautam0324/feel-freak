@@ -127,10 +127,10 @@ export const CommunityDetailView: React.FC<CommunityDetailViewProps> = ({
 
           <button
             onClick={() => onToggleJoin(community.id)}
-            className={`px-6 py-3 rounded-2xl text-xs font-mono font-black uppercase transition-all duration-300 cursor-pointer flex items-center gap-2 shadow-lg ${
+            className={`px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase transition-all duration-200 cursor-pointer flex items-center gap-2 shadow-sm ${
               isJoined
-                ? 'bg-white/10 text-neutral-200 border border-white/15 hover:bg-rose-500/20 hover:text-rose-400 hover:border-rose-500/30'
-                : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black hover:scale-[1.02]'
+                ? 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] border border-[var(--color-border)] hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/30'
+                : 'bg-[#f97316] hover:bg-[#ea580c] text-white'
             }`}
           >
             {isJoined ? (

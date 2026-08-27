@@ -83,7 +83,7 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
                 ) : m.isCompleted ? (
                   <button
                     onClick={() => onClaimMission(m.id)}
-                    className="px-2.5 py-0.5 rounded-full bg-amber-500 text-black font-black uppercase text-[9px] hover:bg-amber-400 cursor-pointer"
+                    className="px-2.5 py-0.5 rounded-xl bg-[#f97316] text-white font-black uppercase text-[9px] hover:bg-[#ea580c] cursor-pointer transition-all shadow-sm"
                   >
                     CLAIM +{m.rewardFp} FP
                   </button>

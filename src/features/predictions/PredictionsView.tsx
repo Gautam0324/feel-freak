@@ -47,7 +47,7 @@ export const PredictionsView: React.FC<PredictionsViewProps> = ({
 
         <button
           onClick={onOpenCreate}
-          className="bg-white text-black hover:bg-amber-500 px-6 py-2 rounded-full font-black uppercase text-xs transition-colors cursor-pointer"
+          className="bg-[#f97316] hover:bg-[#ea580c] text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer"
         >
           + Create Market (+50 FP)
         </button>

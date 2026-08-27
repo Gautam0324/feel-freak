@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { User, Notification, Debate, Community } from '../../types';
 import { NotificationDropdown } from './NotificationDropdown';
+import { BrandLogo } from './BrandLogo';
 import { api } from '../../lib/api';
 
 interface NavbarProps {
@@ -122,70 +123,16 @@ export const Navbar: React.FC<NavbarProps> = ({
         borderColor: 'var(--nav-border)',
       }}
     >
-      <div className="w-full max-w-full 2xl:max-w-[94%] mx-auto flex items-center justify-between gap-2 sm:gap-4">
+      <div className="w-full max-w-full 2xl:max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand */}
         <div className="flex items-center gap-3">
           <button
             id="nav-logo-btn"
             onClick={() => setActiveTab('hq')}
-            className="flex items-center gap-2 group text-left cursor-pointer focus:outline-none"
+            className="flex items-center group text-left cursor-pointer focus:outline-none p-1 rounded-xl hover:opacity-90 transition-opacity"
+            title="FeelFreak HQ"
           >
-            {/* Bespoke Duel-Flames + Clash Spark Logo */}
-            <div className="relative w-9 h-9 shrink-0 group">
-              <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 opacity-60 blur-md group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-              <div className="relative w-full h-full rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-[1.5px] shadow-lg shadow-purple-950/40">
-                <div className="w-full h-full rounded-[10px] bg-[#090b14] flex items-center justify-center overflow-hidden relative">
-                  <div className="absolute inset-0 bg-[radial-gradient(#f59e0b_0.5px,transparent_0.5px)] opacity-20 [background-size:6px_6px]" />
-                  <svg
-                    viewBox="0 0 48 48"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-full h-full p-1.5 transform group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(245,158,11,0.7)]"
-                  >
-                    <defs>
-                      <linearGradient id="nav-flame-left" x1="8" y1="40" x2="24" y2="4" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#F59E0B" />
-                        <stop offset="0.5" stopColor="#EF4444" />
-                        <stop offset="1" stopColor="#EC4899" />
-                      </linearGradient>
-                      <linearGradient id="nav-flame-right" x1="40" y1="40" x2="24" y2="4" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#8B5CF6" />
-                        <stop offset="0.5" stopColor="#6366F1" />
-                        <stop offset="1" stopColor="#3B82F6" />
-                      </linearGradient>
-                      <linearGradient id="nav-core-spark" x1="24" y1="12" x2="24" y2="38" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#FFFFFF" />
-                        <stop offset="0.4" stopColor="#FDE047" />
-                        <stop offset="1" stopColor="#F97316" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d="M14 38C10 32 10 24 16 16C17 21 20 23 21 21C22 18 20 12 24 6C27 12 30 16 26 23C30 21 32 17 34 22C37 28 35 34 32 38C28 42 18 42 14 38Z"
-                      fill="url(#nav-flame-left)"
-                      opacity="0.9"
-                    />
-                    <path
-                      d="M34 38C38 32 38 24 32 16C31 21 28 23 27 21C26 18 28 12 24 6C21 12 18 16 22 23C18 21 16 17 14 22C11 28 13 34 16 38C20 42 30 42 34 38Z"
-                      fill="url(#nav-flame-right)"
-                      opacity="0.75"
-                      style={{ mixBlendMode: 'screen' }}
-                    />
-                    <path
-                      d="M25 10L18 26H25L23 38L32 22H25L27 10Z"
-                      fill="url(#nav-core-spark)"
-                    />
-                  </svg>
-                </div>
-              </div>
-            </div>
-            <div>
-              <span
-                className="text-xl font-black tracking-tight italic font-mono flex items-center"
-                style={{ color: 'var(--color-text-primary)' }}
-              >
-                FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-rose-500 to-purple-500 ml-0.5">FREAK</span>
-              </span>
-            </div>
+            <BrandLogo size="md" color="var(--color-primary)" />
           </button>
         </div>
 
@@ -359,28 +306,39 @@ export const Navbar: React.FC<NavbarProps> = ({
           {user ? (
             <>
               {/* Active Daily Streak Indicator Badge (compact on phone) */}
-              <div
+              <button
                 id="streak-status-badge"
-                title={`Active Daily Streak: ${user.streakDays || 1} Day${(user.streakDays || 1) > 1 ? 's' : ''}`}
-                className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold cursor-default"
+                type="button"
+                onClick={handleStreakClick}
+                title={`Active Daily Streak: ${user.streakDays || 1} Day${(user.streakDays || 1) > 1 ? 's' : ''} (Click to check in)`}
+                className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer hover:scale-105 active:scale-95 transition-all shadow-sm"
+                style={{
+                  backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                  borderColor: 'rgba(249, 115, 22, 0.3)',
+                  color: '#f97316',
+                }}
               >
-                <Zap className="w-3.5 h-3.5 fill-amber-400 text-amber-400 animate-pulse shrink-0" />
+                <Zap className="w-3.5 h-3.5 fill-[#f97316] text-[#f97316] animate-pulse shrink-0" />
                 <span className="font-mono">{user.streakDays || 1}d <span className="hidden sm:inline">Streak 🔥</span></span>
-              </div>
+              </button>
 
               {/* Level & FP Indicator (compact on phone) */}
               <div
                 id="user-fp-badge"
                 onClick={() => setActiveTab('profile')}
-                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 cursor-pointer hover:border-zinc-700 transition-colors"
+                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl border cursor-pointer hover:border-[#f97316]/40 transition-colors shadow-sm"
+                style={{
+                  backgroundColor: 'var(--color-surface-secondary)',
+                  borderColor: 'var(--color-border)',
+                }}
               >
-                <div className="flex items-center gap-1 text-xs font-bold text-indigo-400 font-mono">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <div className="flex items-center gap-1 text-xs font-bold text-[#f97316] font-mono">
+                  <Sparkles className="w-3.5 h-3.5 text-[#f97316] shrink-0" />
                   <span>L{user.level || 1}</span>
                 </div>
-                <div className="h-3 w-px bg-zinc-800" />
-                <div className="text-xs font-semibold text-zinc-300 font-mono">
-                  {(user.fp || 0).toLocaleString()} <span className="text-zinc-500 text-[10px] hidden sm:inline">FP</span>
+                <div className="h-3 w-px bg-[var(--color-border)]" />
+                <div className="text-xs font-semibold font-mono" style={{ color: 'var(--color-text-primary)' }}>
+                  {(user.fp || 0).toLocaleString()} <span className="text-[10px] hidden sm:inline" style={{ color: 'var(--color-text-muted)' }}>FP</span>
                 </div>
               </div>
 
@@ -393,15 +351,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span>Rank #{user.globalRank || 1}</span>
               </div>
 
-              {/* Quick Create Action */}
-              <button
-                id="nav-create-btn"
-                onClick={() => onOpenCreate()}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/20 transition-all hover:scale-105 active:scale-95 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span className="hidden sm:inline">Create</span>
-              </button>
+
 
               {/* Notifications Dropdown */}
               <div className="relative">

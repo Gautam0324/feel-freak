@@ -242,7 +242,6 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
       ...debates.map((d) => ({ ...d, feedItemType: 'DEBATE' as const, sortDate: parseItemDate(d.createdAt) })),
       ...hotTakes.map((h) => ({ ...h, feedItemType: 'HOT_TAKE' as const, sortDate: parseItemDate(h.createdAt) })),
       ...questions.map((q) => ({ ...q, feedItemType: 'QUESTION' as const, sortDate: parseItemDate(q.createdAt) })),
-      ...communities.map((c) => ({ ...c, feedItemType: 'TRIBE' as const, sortDate: parseItemDate((c as any).createdAt || 0) })),
     ].sort((a, b) => b.sortDate - a.sortDate);
 
     return unified.filter((item) => {
@@ -250,88 +249,106 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
       if (feedFilter === 'DEBATES') return item.feedItemType === 'DEBATE';
       if (feedFilter === 'HOT_TAKES') return item.feedItemType === 'HOT_TAKE';
       if (feedFilter === 'POLLS') return item.feedItemType === 'QUESTION';
-      if (feedFilter === 'TRIBES') return item.feedItemType === 'TRIBE';
       if (feedFilter === 'MY_TRIBES') {
         if (item.feedItemType === 'DEBATE') return user?.followingCommunityIds?.includes((item as Debate).communityId);
         if (item.feedItemType === 'QUESTION') return user?.followingCommunityIds?.includes((item as Question).communityId);
-        if (item.feedItemType === 'TRIBE') return user?.followingCommunityIds?.includes((item as Community).id);
         return true;
       }
       return true;
     });
-  }, [debates, hotTakes, questions, communities, feedFilter, user?.followingCommunityIds]);
+  }, [debates, hotTakes, questions, feedFilter, user?.followingCommunityIds]);
 
   return (
-    <div className="w-full max-w-full overflow-hidden flex flex-col gap-6 sm:gap-8 pb-16">
-      {/* 1. Header / Level Status Row */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h1
-            className="text-3xl sm:text-4xl font-black  uppercase tracking-tighter"
-            style={{ color: 'var(--color-text-primary)' }}
-          >
-            Freak HQ Feed
-          </h1>
-          <button
-            onClick={() => onOpenCreate()}
-            className="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-black font-black uppercase text-xs font-mono transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[3]" />
-            <span>Create Post</span>
-          </button>
-        </div>
-
+    <div className="w-full max-w-full overflow-hidden flex flex-col gap-5 sm:gap-6 pb-16">
+      {/* 1. Quora-Style Ask / Share Input Bar */}
+      <div
+        id="hq-ask-bar"
+        onClick={() => onOpenCreate()}
+        className="p-3 sm:p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3 shadow-sm hover:border-neutral-400 dark:hover:border-neutral-600"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+        }}
+      >
+        <img
+          src={user?.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user?.username || 'freak'}`}
+          alt={user?.username || 'User'}
+          className="w-9 h-9 rounded-full object-cover border shrink-0"
+          style={{ borderColor: 'var(--color-border)' }}
+        />
         <div
-          className="flex flex-col sm:flex-row gap-4 sm:gap-12 sm:items-end p-4 sm:p-6 border rounded-2xl transition-all w-full max-w-full overflow-hidden"
+          className="flex-1 py-2 px-4 rounded-xl border text-xs sm:text-sm font-medium transition-colors"
           style={{
-            backgroundColor: 'var(--color-surface)',
+            backgroundColor: 'var(--color-surface-secondary)',
             borderColor: 'var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
+            color: 'var(--color-text-muted)',
           }}
         >
-          <div className="flex items-center justify-between sm:justify-start sm:flex-col gap-2">
-            <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: 'var(--color-text-muted)' }}>
-              Current Level
-            </span>
-            <span className="text-4xl sm:text-5xl font-black text-amber-500 font-sans leading-none">
-              {user?.level || 1}
-            </span>
-          </div>
+          What do you want to ask or debate?
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenCreate();
+          }}
+          className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs uppercase font-mono transition-all shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Post</span>
+        </button>
+      </div>
+      {/* Level & FP Indicator Banner */}
+      <div
+        className="flex flex-col sm:flex-row gap-4 sm:gap-8 sm:items-end p-4 sm:p-5 border rounded-2xl transition-all w-full max-w-full overflow-hidden"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
+        <div className="flex items-center justify-between sm:justify-start sm:flex-col gap-1">
+          <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: 'var(--color-text-muted)' }}>
+            Current Level
+          </span>
+          <span className="text-3xl sm:text-4xl font-black text-[#b92b27] font-sans leading-none">
+            {user?.level || 1}
+          </span>
+        </div>
 
-          <div className="flex-1 pb-1">
-            <div className="flex justify-between items-center text-xs mb-2 uppercase font-bold tracking-widest font-mono" style={{ color: 'var(--color-text-secondary)' }}>
-              <div className="flex items-center gap-2">
-                <span className="text-amber-400 font-bold">{(user?.fp || 0).toLocaleString()} FP</span>
-                <span className="text-[10px] text-neutral-400 font-normal">
-                  ({fpNeededForNext.toLocaleString()} FP needed for LVL {(user?.level || 1) + 1})
-                </span>
-              </div>
-              <span className="text-[11px] text-amber-500 font-bold">
-                {levelProgress}% • LVL {(user?.level || 1) + 1}
+        <div className="flex-1 pb-1">
+          <div className="flex justify-between items-center text-xs mb-2 uppercase font-bold tracking-widest font-mono" style={{ color: 'var(--color-text-secondary)' }}>
+            <div className="flex items-center gap-2">
+              <span className="text-[#b92b27] font-bold">{(user?.fp || 0).toLocaleString()} FP</span>
+              <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
+                ({fpNeededForNext.toLocaleString()} FP needed for LVL {(user?.level || 1) + 1})
               </span>
             </div>
+            <span className="text-[11px] font-bold text-[#b92b27]">
+              {levelProgress}% • LVL {(user?.level || 1) + 1}
+            </span>
+          </div>
+          <div
+            className="h-3 w-full border rounded-lg p-0.5"
+            style={{
+              backgroundColor: 'var(--color-bg-primary)',
+              borderColor: 'var(--color-border)',
+            }}
+          >
             <div
-              className="h-3 w-full border rounded-sm p-0.5"
-              style={{
-                backgroundColor: 'var(--color-bg-primary)',
-                borderColor: 'var(--color-border)',
-              }}
-            >
-              <div
-                className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-500 rounded-[1px]"
-                style={{ width: `${levelProgress}%` }}
-              />
-            </div>
+              className="h-full bg-[#b92b27] transition-all duration-500 rounded-md"
+              style={{ width: `${levelProgress}%` }}
+            />
           </div>
+        </div>
 
-          <div className="flex flex-col sm:items-center">
-            <span className="text-3xl font-black text-white font-mono leading-none">
-              {user?.streakDays || 1}
-            </span>
-            <span className="text-[10px] uppercase text-neutral-500 font-bold tracking-widest mt-1">
-              Streak
-            </span>
-          </div>
+        <div className="flex flex-col sm:items-center">
+          <span className="text-3xl font-black font-mono leading-none" style={{ color: 'var(--color-text-primary)' }}>
+            {user?.streakDays || 1}
+          </span>
+          <span className="text-[10px] uppercase font-bold tracking-widest mt-1" style={{ color: 'var(--color-text-muted)' }}>
+            Streak
+          </span>
         </div>
       </div>
 
@@ -346,13 +363,12 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
           return (
             <div className="relative [perspective:1000px] min-h-[220px]">
-              <div 
-                className={`w-full h-full transition-transform duration-500 [transform-style:preserve-3d] flex flex-col ${
-                  isFlipped ? '[transform:rotateY(180deg)]' : ''
-                }`}
+              <div
+                className={`w-full h-full transition-transform duration-500 [transform-style:preserve-3d] flex flex-col ${isFlipped ? '[transform:rotateY(180deg)]' : ''
+                  }`}
               >
                 {/* === FRONT FACE === */}
-                <div 
+                <div
                   className="border p-5 sm:p-6 rounded-2xl relative overflow-hidden flex flex-col justify-between transition-all [backface-visibility:hidden] w-full h-full shadow-sm"
                   style={{
                     backgroundColor: 'var(--color-surface)',
@@ -361,13 +377,13 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                   }}
                 >
                   <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-500 via-orange-500 to-purple-600" />
-                  
+
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <div className="flex items-center gap-2">
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 border border-amber-500/30 flex items-center gap-1.5">
                           <Gift className="w-3 h-3 text-amber-500" />
-                          <span>Featured Reward Drop</span>
+                          <span> Reward </span>
                         </span>
                         <span className="text-[10px] font-bold" style={{ color: 'var(--color-text-muted)' }}>
                           {topCoupon.partnerName}
@@ -396,14 +412,14 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
                     <div className="flex items-start gap-4">
                       {topCoupon.imageUrl ? (
-                        <img 
-                          src={topCoupon.imageUrl} 
-                          alt={topCoupon.title} 
-                          className="w-16 h-16 rounded-xl object-cover border shrink-0" 
+                        <img
+                          src={topCoupon.imageUrl}
+                          alt={topCoupon.title}
+                          className="w-16 h-16 rounded-xl object-cover border shrink-0"
                           style={{ borderColor: 'var(--color-border)' }}
                         />
                       ) : (
-                        <div 
+                        <div
                           className="w-12 h-12 rounded-xl border flex items-center justify-center text-2xl shadow-inner shrink-0"
                           style={{
                             backgroundColor: 'var(--color-surface-secondary)',
@@ -437,7 +453,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
                     <button
                       onClick={() => setActiveTab('redeem')}
-                      className="bg-gradient-to-r from-amber-500 to-orange-500 text-black px-5 py-1.5 rounded-full font-black uppercase text-xs hover:brightness-110 transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                      className="bg-[#f97316] hover:bg-[#ea580c] text-white px-4 py-2 rounded-xl font-bold uppercase text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
                     >
                       <Ticket className="w-3.5 h-3.5" />
                       <span>Redeem Perks</span>
@@ -446,7 +462,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 </div>
 
                 {/* === BACK FACE (FLIP) === */}
-                <div 
+                <div
                   className="border p-5 sm:p-6 rounded-2xl absolute inset-0 flex flex-col justify-between transition-all [transform:rotateY(180deg)] [backface-visibility:hidden] w-full h-full shadow-xl"
                   style={{
                     backgroundColor: 'var(--color-surface)',
@@ -455,16 +471,16 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                   }}
                 >
                   <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
-                    <div className="flex items-center gap-2 text-xs font-bold text-amber-500">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#f97316]">
                       <Info className="w-4 h-4" />
                       <span>Reward Terms & Details</span>
                     </div>
                     <button
                       onClick={(e) => toggleHqFlip(topCoupon.id, e)}
-                      className="px-2 py-0.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 hover:bg-amber-500/10 hover:text-amber-500 cursor-pointer"
+                      className="px-2 py-0.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 hover:bg-[#f97316]/10 hover:text-[#f97316] cursor-pointer"
                       style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
                     >
-                      <RotateCw className="w-3 h-3 text-amber-500" />
+                      <RotateCw className="w-3 h-3 text-[#f97316]" />
                       <span>Back</span>
                     </button>
                   </div>
@@ -485,10 +501,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                   </div>
 
                   <div className="pt-2 border-t flex items-center justify-between" style={{ borderColor: 'var(--color-border)' }}>
-                    <span className="text-xs font-bold text-amber-500">{topCoupon.costFp} FP</span>
+                    <span className="text-xs font-bold text-[#f97316]">{topCoupon.costFp} FP</span>
                     <button
                       onClick={() => setActiveTab('redeem')}
-                      className="bg-amber-500 text-black px-4 py-1.5 rounded-full font-bold text-xs hover:bg-amber-400 cursor-pointer"
+                      className="bg-[#f97316] hover:bg-[#ea580c] text-white px-4 py-1.5 rounded-xl font-bold text-xs cursor-pointer shadow-sm transition-all"
                     >
                       View Marketplace →
                     </button>
@@ -499,7 +515,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           );
         })() : (
           /* Fallback Mission Box */
-          <div 
+          <div
             className="border p-6 rounded-2xl relative overflow-hidden flex flex-col justify-between transition-all"
             style={{
               backgroundColor: 'var(--color-surface)',
@@ -508,7 +524,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
             }}
           >
             <div>
-              <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-amber-500 mb-4 font-sans">
+              <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#f97316] mb-4 font-sans">
                 Next Mission
               </h3>
               <p className="text-lg sm:text-xl font-bold mb-6 leading-snug" style={{ color: 'var(--color-text-primary)' }}>
@@ -521,7 +537,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
               </span>
               <button
                 onClick={() => setActiveTab('debates')}
-                className="bg-amber-500 text-black px-6 py-2 rounded-full font-black uppercase text-xs hover:bg-amber-400 transition-colors cursor-pointer"
+                className="bg-[#f97316] hover:bg-[#ea580c] text-white px-6 py-2 rounded-xl font-black uppercase text-xs transition-all cursor-pointer shadow-sm"
               >
                 Start
               </button>
@@ -531,7 +547,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
         {/* Right Card: Live Battle Arena (if active) OR Next Mission & Daily Challenge */}
         {liveBattle ? (
-          <div 
+          <div
             className="border p-6 rounded-2xl flex flex-col justify-between transition-all"
             style={{
               backgroundColor: 'var(--color-surface)',
@@ -559,7 +575,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       style={{ borderColor: 'var(--color-border)' }}
                     />
                   ) : (
-                    <div 
+                    <div
                       className="w-12 h-12 rounded-full mb-2 border flex items-center justify-center font-bold text-sm bg-gradient-to-tr from-amber-500/20 to-orange-500/20 text-amber-500"
                       style={{ borderColor: 'var(--color-border)' }}
                     >
@@ -586,7 +602,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       style={{ borderColor: 'var(--color-border)' }}
                     />
                   ) : (
-                    <div 
+                    <div
                       className="w-12 h-12 rounded-full mb-2 border flex items-center justify-center font-bold text-sm bg-gradient-to-tr from-purple-500/20 to-indigo-500/20 text-purple-400"
                       style={{ borderColor: 'var(--color-border)' }}
                     >
@@ -603,7 +619,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
             </div>
             <button
               onClick={() => setActiveTab('battles')}
-              className="w-full mt-4 bg-gradient-to-r from-red-600 to-amber-600 hover:brightness-110 text-white py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm flex items-center justify-center gap-2"
+              className="w-full mt-4 bg-[#f97316] hover:bg-[#ea580c] text-white py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm flex items-center justify-center gap-2"
             >
               <Swords className="w-4 h-4" />
               <span>Enter Arena • Vote Live</span>
@@ -611,7 +627,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           </div>
         ) : (
           /* Next Mission / Daily Challenge Card to fill right column */
-          <div 
+          <div
             className="border p-5 sm:p-6 rounded-2xl relative overflow-hidden flex flex-col justify-between transition-all shadow-sm"
             style={{
               backgroundColor: 'var(--color-surface)',
@@ -620,14 +636,14 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
             }}
           >
             <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600" />
-            
+
             <div>
               <div className="flex items-center justify-between gap-2 mb-3">
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-600 border border-cyan-500/30 flex items-center gap-1.5 font-mono">
                   <Target className="w-3 h-3 text-cyan-500" />
                   <span>Daily Freak Mission</span>
                 </span>
-                <span className="text-[10px] font-bold text-amber-500 font-mono">
+                <span className="text-[10px] font-bold text-[#f97316] font-mono">
                   +{activeMission?.rewardFp || 75} FP REWARD
                 </span>
               </div>
@@ -649,12 +665,15 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
               <button
                 onClick={() => {
                   if (activeMission && !activeMission.claimed) {
-                    setActiveTab('debates');
+                    onClaimMission(activeMission.id);
                   }
                 }}
-                className="bg-neutral-900 dark:bg-white text-white dark:text-black hover:bg-amber-500 dark:hover:bg-amber-400 hover:text-black px-5 py-1.5 rounded-full font-black uppercase text-xs transition-all cursor-pointer shadow-sm flex items-center gap-1.5"
+                className={`px-4 py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer shadow-sm ${activeMission?.claimed
+                    ? 'bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)] border border-[var(--color-border)] cursor-default'
+                    : 'bg-[#f97316] hover:bg-[#ea580c] text-white'
+                  }`}
               >
-                <span>Engage Arena →</span>
+                {activeMission?.claimed ? 'Claimed' : 'Claim Reward'}
               </button>
             </div>
           </div>
@@ -663,7 +682,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
       {/* 3. Daily Freak Global Question */}
       {dailyQuestion && (
-        <div 
+        <div
           className="p-6 rounded-2xl border space-y-4 transition-all"
           style={{
             backgroundColor: 'var(--color-surface)',
@@ -672,8 +691,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           }}
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-amber-500 font-sans flex items-center gap-2">
-              <Zap className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+            <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#f97316] font-sans flex items-center gap-2">
+              <Zap className="w-3.5 h-3.5 fill-[#f97316] text-[#f97316]" />
               Daily Freak • Global Poll
             </h3>
             <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
@@ -687,7 +706,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             {dailyQuestion.authorId === user?.id || dailyQuestion.authorUsername === user?.username ? (
-              <div 
+              <div
                 className="col-span-2 py-2.5 px-4 rounded-xl text-center text-xs font-mono border"
                 style={{
                   backgroundColor: 'var(--color-surface-secondary)',
@@ -701,30 +720,28 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
               <>
                 <button
                   onClick={() => onVoteQuestion(dailyQuestion.id, 'YES')}
-                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer border ${
-                    dailyQuestion.userVote === 'YES'
-                      ? 'bg-amber-500 text-black border-amber-500 font-black'
-                      : 'hover:border-amber-500'
-                  }`}
+                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer border ${dailyQuestion.userVote === 'YES'
+                      ? 'bg-[#f97316] text-white border-[#f97316] font-black shadow-sm'
+                      : 'hover:border-[#f97316]'
+                    }`}
                   style={{
-                    backgroundColor: dailyQuestion.userVote === 'YES' ? '#f59e0b' : 'var(--color-surface-hover)',
-                    borderColor: dailyQuestion.userVote === 'YES' ? '#f59e0b' : 'var(--color-border)',
-                    color: dailyQuestion.userVote === 'YES' ? '#000000' : 'var(--color-text-primary)',
+                    backgroundColor: dailyQuestion.userVote === 'YES' ? '#f97316' : 'var(--color-surface-hover)',
+                    borderColor: dailyQuestion.userVote === 'YES' ? '#f97316' : 'var(--color-border)',
+                    color: dailyQuestion.userVote === 'YES' ? '#ffffff' : 'var(--color-text-primary)',
                   }}
                 >
                   YES ({dailyQuestion.votesYes})
                 </button>
                 <button
                   onClick={() => onVoteQuestion(dailyQuestion.id, 'NO')}
-                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer border ${
-                    dailyQuestion.userVote === 'NO'
-                      ? 'bg-amber-500 text-black border-amber-500 font-black'
-                      : 'hover:border-amber-500'
-                  }`}
+                  className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer border ${dailyQuestion.userVote === 'NO'
+                      ? 'bg-[#f97316] text-white border-[#f97316] font-black shadow-sm'
+                      : 'hover:border-[#f97316]'
+                    }`}
                   style={{
-                    backgroundColor: dailyQuestion.userVote === 'NO' ? '#f59e0b' : 'var(--color-surface-hover)',
-                    borderColor: dailyQuestion.userVote === 'NO' ? '#f59e0b' : 'var(--color-border)',
-                    color: dailyQuestion.userVote === 'NO' ? '#000000' : 'var(--color-text-primary)',
+                    backgroundColor: dailyQuestion.userVote === 'NO' ? '#f97316' : 'var(--color-surface-hover)',
+                    borderColor: dailyQuestion.userVote === 'NO' ? '#f97316' : 'var(--color-border)',
+                    color: dailyQuestion.userVote === 'NO' ? '#ffffff' : 'var(--color-text-primary)',
                   }}
                 >
                   NO ({dailyQuestion.votesNo})
@@ -741,15 +758,14 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar">
             <button
               onClick={() => setFeedFilter('ALL')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                feedFilter === 'ALL'
-                  ? 'text-black bg-amber-500 shadow-sm'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${feedFilter === 'ALL'
+                  ? 'text-white bg-[#f97316] shadow-sm'
                   : 'hover:opacity-80 border'
-              }`}
+                }`}
               style={{
-                backgroundColor: feedFilter === 'ALL' ? '#f59e0b' : 'var(--color-surface)',
-                borderColor: feedFilter === 'ALL' ? '#f59e0b' : 'var(--color-border)',
-                color: feedFilter === 'ALL' ? '#000000' : 'var(--color-text-secondary)',
+                backgroundColor: feedFilter === 'ALL' ? '#f97316' : 'var(--color-surface)',
+                borderColor: feedFilter === 'ALL' ? '#f97316' : 'var(--color-border)',
+                color: feedFilter === 'ALL' ? '#ffffff' : 'var(--color-text-secondary)',
               }}
             >
               <Compass className="w-3.5 h-3.5" />
@@ -758,15 +774,14 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
             <button
               onClick={() => setFeedFilter('HOT_TAKES')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                feedFilter === 'HOT_TAKES'
-                  ? 'text-black bg-amber-500 shadow-sm'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${feedFilter === 'HOT_TAKES'
+                  ? 'text-white bg-[#f97316] shadow-sm'
                   : 'hover:opacity-80 border'
-              }`}
+                }`}
               style={{
-                backgroundColor: feedFilter === 'HOT_TAKES' ? '#f59e0b' : 'var(--color-surface)',
-                borderColor: feedFilter === 'HOT_TAKES' ? '#f59e0b' : 'var(--color-border)',
-                color: feedFilter === 'HOT_TAKES' ? '#000000' : 'var(--color-text-secondary)',
+                backgroundColor: feedFilter === 'HOT_TAKES' ? '#f97316' : 'var(--color-surface)',
+                borderColor: feedFilter === 'HOT_TAKES' ? '#f97316' : 'var(--color-border)',
+                color: feedFilter === 'HOT_TAKES' ? '#ffffff' : 'var(--color-text-secondary)',
               }}
             >
               <Flame className="w-3.5 h-3.5" />
@@ -775,15 +790,14 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
             <button
               onClick={() => setFeedFilter('DEBATES')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                feedFilter === 'DEBATES'
-                  ? 'text-black bg-amber-500 shadow-sm'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${feedFilter === 'DEBATES'
+                  ? 'text-white bg-[#f97316] shadow-sm'
                   : 'hover:opacity-80 border'
-              }`}
+                }`}
               style={{
-                backgroundColor: feedFilter === 'DEBATES' ? '#f59e0b' : 'var(--color-surface)',
-                borderColor: feedFilter === 'DEBATES' ? '#f59e0b' : 'var(--color-border)',
-                color: feedFilter === 'DEBATES' ? '#000000' : 'var(--color-text-secondary)',
+                backgroundColor: feedFilter === 'DEBATES' ? '#f97316' : 'var(--color-surface)',
+                borderColor: feedFilter === 'DEBATES' ? '#f97316' : 'var(--color-border)',
+                color: feedFilter === 'DEBATES' ? '#ffffff' : 'var(--color-text-secondary)',
               }}
             >
               <Scale className="w-3.5 h-3.5" />
@@ -792,36 +806,18 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
             <button
               onClick={() => setFeedFilter('POLLS')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                feedFilter === 'POLLS'
-                  ? 'text-black bg-amber-500 shadow-sm'
+              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${feedFilter === 'POLLS'
+                  ? 'text-white bg-[#f97316] shadow-sm'
                   : 'hover:opacity-80 border'
-              }`}
+                }`}
               style={{
-                backgroundColor: feedFilter === 'POLLS' ? '#f59e0b' : 'var(--color-surface)',
-                borderColor: feedFilter === 'POLLS' ? '#f59e0b' : 'var(--color-border)',
-                color: feedFilter === 'POLLS' ? '#000000' : 'var(--color-text-secondary)',
+                backgroundColor: feedFilter === 'POLLS' ? '#f97316' : 'var(--color-surface)',
+                borderColor: feedFilter === 'POLLS' ? '#f97316' : 'var(--color-border)',
+                color: feedFilter === 'POLLS' ? '#ffffff' : 'var(--color-text-secondary)',
               }}
             >
               <HelpCircle className="w-3.5 h-3.5" />
               <span>Polls ({questions.length})</span>
-            </button>
-
-            <button
-              onClick={() => setFeedFilter('TRIBES')}
-              className={`text-xs font-mono font-bold uppercase tracking-wider py-1.5 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                feedFilter === 'TRIBES'
-                  ? 'text-black bg-amber-500 shadow-sm'
-                  : 'hover:opacity-80 border'
-              }`}
-              style={{
-                backgroundColor: feedFilter === 'TRIBES' ? '#f59e0b' : 'var(--color-surface)',
-                borderColor: feedFilter === 'TRIBES' ? '#f59e0b' : 'var(--color-border)',
-                color: feedFilter === 'TRIBES' ? '#000000' : 'var(--color-text-secondary)',
-              }}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Tribes ({communities.length})</span>
             </button>
           </div>
 
@@ -939,9 +935,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           onClick={() => {
                             if (!isAuthor) onVoteDebate(deb.id, 'A');
                           }}
-                          className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between relative group ${
-                            !isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-sm' : 'cursor-default'
-                          }`}
+                          className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between relative group ${!isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-sm' : 'cursor-default'
+                            }`}
                           style={{
                             backgroundColor: deb.userVote === 'A' ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-surface-secondary)',
                             borderColor: deb.userVote === 'A' ? '#f59e0b' : 'var(--color-border)',
@@ -949,11 +944,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         >
                           <div className="flex items-center justify-between gap-2 mb-1.5">
                             <div className="flex items-center gap-1.5">
-                              <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs font-mono border ${
-                                deb.userVote === 'A'
+                              <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs font-mono border ${deb.userVote === 'A'
                                   ? 'bg-amber-500 text-black border-amber-500'
                                   : 'border-amber-500/30 text-amber-500 bg-amber-500/10'
-                              }`}>
+                                }`}>
                                 A
                               </span>
                               <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-amber-500">
@@ -976,11 +970,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 e.stopPropagation();
                                 onVoteDebate(deb.id, 'A');
                               }}
-                              className={`w-full py-1.5 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
-                                deb.userVote === 'A'
+                              className={`w-full py-1.5 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${deb.userVote === 'A'
                                   ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
                                   : 'border hover:border-amber-500 hover:text-amber-500'
-                              }`}
+                                }`}
                               style={deb.userVote !== 'A' ? {
                                 backgroundColor: 'var(--color-surface)',
                                 borderColor: 'var(--color-border)',
@@ -997,9 +990,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           onClick={() => {
                             if (!isAuthor) onVoteDebate(deb.id, 'B');
                           }}
-                          className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between relative group ${
-                            !isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-sm' : 'cursor-default'
-                          }`}
+                          className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between relative group ${!isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-sm' : 'cursor-default'
+                            }`}
                           style={{
                             backgroundColor: deb.userVote === 'B' ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-surface-secondary)',
                             borderColor: deb.userVote === 'B' ? '#f59e0b' : 'var(--color-border)',
@@ -1007,11 +999,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         >
                           <div className="flex items-center justify-between gap-2 mb-1.5">
                             <div className="flex items-center gap-1.5">
-                              <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs font-mono border ${
-                                deb.userVote === 'B'
+                              <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs font-mono border ${deb.userVote === 'B'
                                   ? 'bg-amber-500 text-black border-amber-500'
                                   : 'border-neutral-500/30 text-neutral-400 bg-neutral-500/10'
-                              }`}>
+                                }`}>
                                 B
                               </span>
                               <span className="text-[10px] font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--color-text-secondary)' }}>
@@ -1038,11 +1029,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 e.stopPropagation();
                                 onVoteDebate(deb.id, 'B');
                               }}
-                              className={`w-full py-1.5 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
-                                deb.userVote === 'B'
+                              className={`w-full py-1.5 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${deb.userVote === 'B'
                                   ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
                                   : 'border hover:border-amber-500 hover:text-amber-500'
-                              }`}
+                                }`}
                               style={deb.userVote !== 'B' ? {
                                 backgroundColor: 'var(--color-surface)',
                                 borderColor: 'var(--color-border)',
@@ -1161,11 +1151,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 console.error('Follow error:', e);
                               }
                             }}
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase transition-all cursor-pointer border shrink-0 ${
-                              user?.followingUserIds?.includes(take.authorId)
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase transition-all cursor-pointer border shrink-0 ${user?.followingUserIds?.includes(take.authorId)
                                 ? 'hover:text-red-500'
                                 : 'bg-amber-500 hover:bg-amber-400 text-black border-amber-500 font-black'
-                            }`}
+                              }`}
                             style={{
                               backgroundColor: user?.followingUserIds?.includes(take.authorId) ? 'var(--color-surface-hover)' : '#f59e0b',
                               borderColor: user?.followingUserIds?.includes(take.authorId) ? 'var(--color-border)' : '#f59e0b',
@@ -1207,11 +1196,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         <div className="grid grid-cols-3 gap-1.5 flex-1">
                           <button
                             onClick={() => onReactHotTake(take.id, 'AGREE')}
-                            className={`py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer border flex items-center justify-center gap-1 ${
-                              take.userReaction === 'AGREE'
+                            className={`py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer border flex items-center justify-center gap-1 ${take.userReaction === 'AGREE'
                                 ? 'bg-amber-500 text-black border-amber-500'
                                 : 'hover:border-amber-500'
-                            }`}
+                              }`}
                             style={{
                               backgroundColor: take.userReaction === 'AGREE' ? '#f59e0b' : 'var(--color-surface-hover)',
                               borderColor: take.userReaction === 'AGREE' ? '#f59e0b' : 'var(--color-border)',
@@ -1223,11 +1211,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           </button>
                           <button
                             onClick={() => onReactHotTake(take.id, 'MAYBE')}
-                            className={`py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer border flex items-center justify-center gap-1 ${
-                              take.userReaction === 'MAYBE'
+                            className={`py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer border flex items-center justify-center gap-1 ${take.userReaction === 'MAYBE'
                                 ? 'bg-amber-500 text-black border-amber-500'
                                 : 'hover:border-amber-500'
-                            }`}
+                              }`}
                             style={{
                               backgroundColor: take.userReaction === 'MAYBE' ? '#f59e0b' : 'var(--color-surface-hover)',
                               borderColor: take.userReaction === 'MAYBE' ? '#f59e0b' : 'var(--color-border)',
@@ -1239,11 +1226,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           </button>
                           <button
                             onClick={() => onReactHotTake(take.id, 'DISAGREE')}
-                            className={`py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer border flex items-center justify-center gap-1 ${
-                              take.userReaction === 'DISAGREE'
+                            className={`py-1.5 px-2 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer border flex items-center justify-center gap-1 ${take.userReaction === 'DISAGREE'
                                 ? 'bg-amber-500 text-black border-amber-500'
                                 : 'hover:border-amber-500'
-                            }`}
+                              }`}
                             style={{
                               backgroundColor: take.userReaction === 'DISAGREE' ? '#f59e0b' : 'var(--color-surface-hover)',
                               borderColor: take.userReaction === 'DISAGREE' ? '#f59e0b' : 'var(--color-border)',
@@ -1375,7 +1361,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       return (
                         <div className="rounded-2xl overflow-hidden border max-h-[520px] flex items-center justify-center my-3 shadow-inner relative group" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                           <img src={q.imageUrl} alt={q.title} className="w-full max-h-[520px] object-contain" />
-                          
+
                           {/* Brand Identification Labels Overlay */}
                           {isVsComparison ? (
                             <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none gap-2">
@@ -1416,13 +1402,12 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                               key={opt.id || idx}
                               disabled={isAuthor}
                               onClick={() => onVoteQuestion(q.id, opt.id)}
-                              className={`w-full p-2.5 rounded-xl border text-left transition-all relative overflow-hidden group ${
-                                isSelected
+                              className={`w-full p-2.5 rounded-xl border text-left transition-all relative overflow-hidden group ${isSelected
                                   ? 'border-amber-500 shadow-sm'
                                   : isAuthor
-                                  ? 'border-border opacity-90 cursor-default'
-                                  : 'hover:border-amber-500/60 cursor-pointer'
-                              }`}
+                                    ? 'border-border opacity-90 cursor-default'
+                                    : 'hover:border-amber-500/60 cursor-pointer'
+                                }`}
                               style={{
                                 backgroundColor: isSelected ? 'rgba(245, 158, 11, 0.15)' : 'var(--color-surface-secondary)',
                                 borderColor: isSelected ? '#f59e0b' : 'var(--color-border)',
@@ -1498,11 +1483,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                             <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
                               <button
                                 onClick={() => onVoteQuestion(q.id, 'YES')}
-                                className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
-                                  q.userVote === 'YES'
+                                className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${q.userVote === 'YES'
                                     ? 'bg-amber-500 text-black border-amber-500'
                                     : 'hover:border-amber-500'
-                                }`}
+                                  }`}
                                 style={{
                                   backgroundColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-surface-hover)',
                                   borderColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-border)',
@@ -1513,11 +1497,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                               </button>
                               <button
                                 onClick={() => onVoteQuestion(q.id, 'NO')}
-                                className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${
-                                  q.userVote === 'NO'
+                                className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${q.userVote === 'NO'
                                     ? 'bg-amber-500 text-black border-amber-500'
                                     : 'hover:border-amber-500'
-                                }`}
+                                  }`}
                                 style={{
                                   backgroundColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-surface-hover)',
                                   borderColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-border)',
@@ -1541,11 +1524,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         )}
                         <button
                           onClick={() => togglePollComments(q.id)}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold font-mono transition-all flex items-center gap-1.5 cursor-pointer border ${
-                            openCommentsId === q.id
+                          className={`px-3 py-1 rounded-lg text-xs font-bold font-mono transition-all flex items-center gap-1.5 cursor-pointer border ${openCommentsId === q.id
                               ? 'bg-amber-500 text-black border-amber-500'
                               : 'hover:border-amber-500'
-                          }`}
+                            }`}
                           style={{
                             backgroundColor: openCommentsId === q.id ? '#f59e0b' : 'var(--color-surface-hover)',
                             borderColor: openCommentsId === q.id ? '#f59e0b' : 'var(--color-border)',
@@ -1713,80 +1695,6 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         </div>
                       </div>
                     )}
-                  </div>
-                );
-              }
-
-              /* ---------------- D. TRIBE SPOTLIGHT ITEM ---------------- */
-              if (item.feedItemType === 'TRIBE') {
-                const comm = item as Community;
-                const isJoined = user.followingCommunityIds?.includes(comm.id);
-
-                return (
-                  <div
-                    key={`comm_${comm.id}`}
-                    className="p-5 border rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm transition-all"
-                    style={{
-                      backgroundColor: 'var(--color-surface)',
-                      borderColor: 'var(--color-border)',
-                      boxShadow: 'var(--shadow-card)',
-                    }}
-                  >
-                    <div className="flex items-center gap-4">
-                      <div 
-                        className="w-12 h-12 rounded-2xl border flex items-center justify-center text-2xl shadow-inner shrink-0"
-                        style={{
-                          backgroundColor: 'var(--color-surface-secondary)',
-                          borderColor: 'var(--color-border)',
-                        }}
-                      >
-                        {comm.icon || '⚔️'}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span 
-                            className="text-[10px] font-bold px-2 py-0.5 rounded uppercase font-mono border"
-                            style={{
-                              backgroundColor: 'var(--color-surface-hover)',
-                              color: '#9333ea',
-                              borderColor: 'var(--color-border)',
-                            }}
-                          >
-                            TRIBE
-                          </span>
-                          <h4 className="text-base font-bold" style={{ color: 'var(--color-text-primary)' }}>{comm.name}</h4>
-                        </div>
-                        <p className="text-xs mt-1 max-w-md line-clamp-1" style={{ color: 'var(--color-text-secondary)' }}>
-                          {comm.description}
-                        </p>
-                        <span className="text-[10px] font-mono mt-1 block" style={{ color: 'var(--color-text-muted)' }}>
-                          {(comm.memberCount || 0).toLocaleString()} Freaks Active
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => onToggleJoinCommunity && onToggleJoinCommunity(comm.id)}
-                      className={`px-5 py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer shrink-0 flex items-center gap-1.5 border ${
-                        isJoined
-                          ? 'hover:text-red-500 hover:border-red-500/50'
-                          : 'bg-amber-500 hover:bg-amber-400 text-black border-amber-500 shadow-sm'
-                      }`}
-                      style={{
-                        backgroundColor: isJoined ? 'var(--color-surface-hover)' : '#f59e0b',
-                        borderColor: isJoined ? 'var(--color-border)' : '#f59e0b',
-                        color: isJoined ? 'var(--color-text-secondary)' : '#000000',
-                      }}
-                    >
-                      {isJoined ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Joined</span>
-                        </>
-                      ) : (
-                        <span>Join Tribe</span>
-                      )}
-                    </button>
                   </div>
                 );
               }

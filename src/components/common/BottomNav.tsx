@@ -41,7 +41,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 : 'hover:opacity-80'
             }`}
             style={{
-              color: isActive ? '#f59e0b' : 'var(--color-text-muted)',
+              color: isActive ? '#b92b27' : 'var(--color-text-muted)',
             }}
           >
             <Icon className="w-4 h-4" />

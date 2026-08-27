@@ -117,7 +117,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
 
         <button
           onClick={() => onOpenCreate('POLL')}
-          className="bg-white text-black hover:bg-amber-500 px-6 py-2 rounded-full font-black uppercase text-xs transition-colors cursor-pointer"
+          className="bg-[#f97316] hover:bg-[#ea580c] text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer"
         >
           + Ask Question / Poll (+20 FP)
         </button>
@@ -129,7 +129,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
           onClick={() => setSelectedTribeId('ALL')}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
             selectedTribeId === 'ALL'
-              ? 'bg-amber-500 text-black font-bold shadow-sm'
+              ? 'bg-[#f97316] text-white font-bold shadow-sm'
               : 'text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800'
           }`}
         >
@@ -141,7 +141,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
             onClick={() => setSelectedTribeId(comm.id)}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
               selectedTribeId === comm.id
-                ? 'bg-amber-500 text-black border-amber-500 font-bold shadow-sm'
+                ? 'bg-[#f97316] text-white border-[#f97316] font-bold shadow-sm'
                 : 'text-neutral-300 hover:text-white bg-neutral-900/80 border-neutral-800 hover:border-neutral-700'
             }`}
           >

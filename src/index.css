@@ -18,16 +18,16 @@
   --color-text-secondary: #475569;
   --color-text-muted: #94a3b8;
 
-  --color-primary: #f59e0b;
-  --color-primary-hover: #d97706;
-  --color-accent: #6366f1;
+  --color-primary: #f97316;
+  --color-primary-hover: #ea580c;
+  --color-accent: #f97316;
 
   --color-input-bg: #ffffff;
   --color-input-border: #cbd5e1;
 
   --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
   --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-  --shadow-glow: 0 0 25px rgba(245, 158, 11, 0.12);
+  --shadow-glow: 0 0 25px rgba(249, 115, 22, 0.15);
 
   --nav-bg: rgba(255, 255, 255, 0.85);
   --nav-border: #e2e8f0;
@@ -55,9 +55,9 @@
   --color-text-secondary: #a1a1aa;
   --color-text-muted: #71717a;
 
-  --color-primary: #f59e0b;
-  --color-primary-hover: #fbbf24;
-  --color-accent: #818cf8;
+  --color-primary: #f97316;
+  --color-primary-hover: #ea580c;
+  --color-accent: #f97316;
 
   --color-input-bg: #09090c;
   --color-input-border: #27272a;
@@ -101,6 +101,13 @@
   }
   ::-webkit-scrollbar-thumb:hover {
     background: var(--color-text-muted);
+  }
+
+  /* Global Button Radius Standardization */
+  button:not([class*="rounded-full"]):not([class*="rounded-none"]):not([class*="rounded-sm"]),
+  .btn,
+  [role="button"]:not([class*="rounded-full"]) {
+    border-radius: var(--btn-radius, 12px) !important;
   }
 }
 
@@ -273,19 +280,35 @@ html.light,
 
   /* Solid Action Button Contrast */
   button.bg-white {
-    background-color: #0f172a !important;
+    background-color: #f97316 !important;
     color: #ffffff !important;
   }
   button.bg-white:hover {
-    background-color: #1e293b !important;
+    background-color: #ea580c !important;
   }
   button.bg-white.text-black {
     color: #ffffff !important;
   }
   .bg-amber-500,
-  .bg-amber-400 {
-    background-color: #f59e0b !important;
-    color: #000000 !important;
+  .bg-amber-400,
+  .bg-orange-500,
+  [class*="bg-\[\#b92b27\]"],
+  [class*="bg-\[\#e11d48\]"] {
+    background-color: #f97316 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+  }
+  .bg-amber-500.text-black,
+  .bg-amber-400.text-black {
+    color: #ffffff !important;
+  }
+  .text-amber-500,
+  .text-amber-400 {
+    color: #f97316 !important;
+  }
+  .border-amber-500,
+  .border-amber-400 {
+    border-color: #f97316 !important;
   }
 
   /* Shadows for Clean Light Card Elevation */

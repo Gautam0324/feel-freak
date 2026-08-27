@@ -198,12 +198,12 @@ export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false })
     window.addEventListener('resize', onResize);
 
     // 6. Animation Loop
-    const clock = new THREE.Clock();
+    const startTime = performance.now();
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
 
-      const elapsedTime = clock.getElapsedTime();
+      const elapsedTime = (performance.now() - startTime) * 0.001;
 
       // Smooth mouse parallax
       mouseX += (targetMouseX - mouseX) * 0.05;

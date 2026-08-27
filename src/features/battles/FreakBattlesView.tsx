@@ -122,7 +122,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
         <button
           onClick={() => setShowScheduleModal(true)}
-          className="bg-white text-black hover:bg-amber-500 px-6 py-2 rounded-full font-black uppercase text-xs transition-colors cursor-pointer"
+          className="bg-[#f97316] hover:bg-[#ea580c] text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer"
         >
           + Challenge Debater
         </button>
@@ -139,7 +139,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           </div>
           <button
             onClick={() => setShowScheduleModal(true)}
-            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-white font-mono font-bold text-xs uppercase cursor-pointer"
+            className="px-6 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-mono font-bold text-xs uppercase cursor-pointer shadow-md transition-all"
           >
             Launch 1v1 Battle (+50 FP)
           </button>
@@ -730,7 +730,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-600 hover:opacity-95 text-white text-xs font-black uppercase font-mono shadow-lg shadow-amber-950/40 cursor-pointer disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-black uppercase font-mono shadow-md cursor-pointer disabled:opacity-50 transition-all"
                 >
                   {submitting ? 'SENDING CHALLENGE...' : 'LAUNCH 1v1 BATTLE (+50 FP)'}
                 </button>

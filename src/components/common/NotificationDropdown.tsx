@@ -231,7 +231,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
                 setSelectedLevelNotif(null);
                 onSelectNotification('/tribes');
               }}
-              className="w-full py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-bold text-xs font-mono uppercase tracking-wider cursor-pointer shadow-md transition-all"
+              className="w-full py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs font-mono uppercase tracking-wider cursor-pointer shadow-md transition-all"
             >
               Explore Tribe Capabilities
             </button>
