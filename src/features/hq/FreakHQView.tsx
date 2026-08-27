@@ -730,7 +730,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                     color: dailyQuestion.userVote === 'YES' ? '#ffffff' : 'var(--color-text-primary)',
                   }}
                 >
-                  YES ({dailyQuestion.votesYes})
+                  YES ({dailyQuestion.votesYes}) • +5 FP
                 </button>
                 <button
                   onClick={() => onVoteQuestion(dailyQuestion.id, 'NO')}
@@ -744,7 +744,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                     color: dailyQuestion.userVote === 'NO' ? '#ffffff' : 'var(--color-text-primary)',
                   }}
                 >
-                  NO ({dailyQuestion.votesNo})
+                  NO ({dailyQuestion.votesNo}) • +5 FP
                 </button>
               </>
             )}
@@ -971,8 +971,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 onVoteDebate(deb.id, 'A');
                               }}
                               className={`w-full py-1.5 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${deb.userVote === 'A'
-                                  ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
-                                  : 'border hover:border-amber-500 hover:text-amber-500'
+                                  ? 'bg-[#f97316] text-white shadow-sm font-black'
+                                  : 'border hover:border-[#f97316] hover:text-[#f97316]'
                                 }`}
                               style={deb.userVote !== 'A' ? {
                                 backgroundColor: 'var(--color-surface)',
@@ -980,7 +980,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 color: 'var(--color-text-primary)',
                               } : {}}
                             >
-                              {deb.userVote === 'A' ? '✓ Voted Option A' : 'Vote Option A'}
+                              {deb.userVote === 'A' ? '✓ Voted Option A' : 'Vote Option A (+15 FP)'}
                             </button>
                           )}
                         </div>
@@ -990,17 +990,17 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           onClick={() => {
                             if (!isAuthor) onVoteDebate(deb.id, 'B');
                           }}
-                          className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between relative group ${!isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-sm' : 'cursor-default'
+                          className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between relative group ${!isAuthor ? 'cursor-pointer hover:border-[#f97316]/80 hover:shadow-sm' : 'cursor-default'
                             }`}
                           style={{
-                            backgroundColor: deb.userVote === 'B' ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-surface-secondary)',
-                            borderColor: deb.userVote === 'B' ? '#f59e0b' : 'var(--color-border)',
+                            backgroundColor: deb.userVote === 'B' ? 'rgba(249, 115, 22, 0.08)' : 'var(--color-surface-secondary)',
+                            borderColor: deb.userVote === 'B' ? '#f97316' : 'var(--color-border)',
                           }}
                         >
                           <div className="flex items-center justify-between gap-2 mb-1.5">
                             <div className="flex items-center gap-1.5">
                               <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs font-mono border ${deb.userVote === 'B'
-                                  ? 'bg-amber-500 text-black border-amber-500'
+                                  ? 'bg-[#f97316] text-white border-[#f97316]'
                                   : 'border-neutral-500/30 text-neutral-400 bg-neutral-500/10'
                                 }`}>
                                 B
@@ -1030,8 +1030,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 onVoteDebate(deb.id, 'B');
                               }}
                               className={`w-full py-1.5 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${deb.userVote === 'B'
-                                  ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
-                                  : 'border hover:border-amber-500 hover:text-amber-500'
+                                  ? 'bg-[#f97316] text-white shadow-sm font-black'
+                                  : 'border hover:border-[#f97316] hover:text-[#f97316]'
                                 }`}
                               style={deb.userVote !== 'B' ? {
                                 backgroundColor: 'var(--color-surface)',
@@ -1039,7 +1039,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 color: 'var(--color-text-primary)',
                               } : {}}
                             >
-                              {deb.userVote === 'B' ? '✓ Voted Option B' : 'Vote Option B'}
+                              {deb.userVote === 'B' ? '✓ Voted Option B' : 'Vote Option B (+15 FP)'}
                             </button>
                           )}
                         </div>
@@ -1445,12 +1445,17 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                 </div>
 
                                 <div className="flex items-center gap-2 shrink-0 font-mono">
+                                  {!isSelected && !isAuthor && (
+                                    <span className="px-1.5 py-0.5 rounded bg-[#f97316]/10 text-[#f97316] text-[9px] font-bold">
+                                      +5 FP
+                                    </span>
+                                  )}
                                   <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
                                     {opt.votes || 0} votes
                                   </span>
                                   <span
                                     className="font-bold text-xs"
-                                    style={{ color: isSelected ? '#f59e0b' : 'var(--color-text-primary)' }}
+                                    style={{ color: isSelected ? '#f97316' : 'var(--color-text-primary)' }}
                                   >
                                     {optPct}%
                                   </span>
@@ -1465,11 +1470,11 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         {/* Binary Poll Meter */}
                         <div className="space-y-1">
                           <div className="flex justify-between text-[11px] font-mono font-bold">
-                            <span className="text-amber-500">YES: {pctYes}% ({q.votesYes})</span>
+                            <span className="text-[#f97316]">YES: {pctYes}% ({q.votesYes})</span>
                             <span style={{ color: 'var(--color-text-muted)' }}>NO: {pctNo}% ({q.votesNo})</span>
                           </div>
                           <div className="h-2 rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                            <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctYes}%` }} />
+                            <div className="h-full bg-[#f97316] transition-all duration-500" style={{ width: `${pctYes}%` }} />
                             <div className="h-full transition-all duration-500 opacity-60" style={{ width: `${pctNo}%`, backgroundColor: 'var(--color-border)' }} />
                           </div>
                         </div>
@@ -1484,30 +1489,30 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                               <button
                                 onClick={() => onVoteQuestion(q.id, 'YES')}
                                 className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${q.userVote === 'YES'
-                                    ? 'bg-amber-500 text-black border-amber-500'
-                                    : 'hover:border-amber-500'
+                                    ? 'bg-[#f97316] text-white border-[#f97316]'
+                                    : 'hover:border-[#f97316]'
                                   }`}
                                 style={{
-                                  backgroundColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-surface-hover)',
-                                  borderColor: q.userVote === 'YES' ? '#f59e0b' : 'var(--color-border)',
-                                  color: q.userVote === 'YES' ? '#000000' : 'var(--color-text-primary)',
+                                  backgroundColor: q.userVote === 'YES' ? '#f97316' : 'var(--color-surface-hover)',
+                                  borderColor: q.userVote === 'YES' ? '#f97316' : 'var(--color-border)',
+                                  color: q.userVote === 'YES' ? '#ffffff' : 'var(--color-text-primary)',
                                 }}
                               >
-                                YES ({q.votesYes})
+                                YES ({q.votesYes}) • +5 FP
                               </button>
                               <button
                                 onClick={() => onVoteQuestion(q.id, 'NO')}
                                 className={`py-1.5 px-4 rounded-xl text-xs font-mono font-bold uppercase transition-colors cursor-pointer border ${q.userVote === 'NO'
-                                    ? 'bg-amber-500 text-black border-amber-500'
-                                    : 'hover:border-amber-500'
+                                    ? 'bg-[#f97316] text-white border-[#f97316]'
+                                    : 'hover:border-[#f97316]'
                                   }`}
                                 style={{
-                                  backgroundColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-surface-hover)',
-                                  borderColor: q.userVote === 'NO' ? '#f59e0b' : 'var(--color-border)',
-                                  color: q.userVote === 'NO' ? '#000000' : 'var(--color-text-primary)',
+                                  backgroundColor: q.userVote === 'NO' ? '#f97316' : 'var(--color-surface-hover)',
+                                  borderColor: q.userVote === 'NO' ? '#f97316' : 'var(--color-border)',
+                                  color: q.userVote === 'NO' ? '#ffffff' : 'var(--color-text-primary)',
                                 }}
                               >
-                                NO ({q.votesNo})
+                                NO ({q.votesNo}) • +5 FP
                               </button>
                             </div>
                           )}

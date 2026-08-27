@@ -288,22 +288,27 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                               <span
                                 className={`w-5 h-5 rounded-md flex items-center justify-center font-mono font-bold text-[10px] shrink-0 border ${
                                   isSelected
-                                    ? 'bg-amber-500 text-black border-amber-400'
+                                    ? 'bg-[#f97316] text-white border-[#f97316]'
                                     : 'bg-neutral-900 text-neutral-400 border-neutral-700'
                                 }`}
                               >
                                 {String.fromCharCode(65 + idx)}
                               </span>
-                              <span className={`font-semibold truncate ${isSelected ? 'text-amber-300 font-bold' : 'text-neutral-200'}`}>
+                              <span className={`font-semibold truncate ${isSelected ? 'text-[#f97316] font-bold' : 'text-neutral-200'}`}>
                                 {opt.text}
                               </span>
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0 font-mono">
+                              {!isSelected && !isAuthor && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#f97316]/10 text-[#f97316] text-[9px] font-bold">
+                                  +5 FP
+                                </span>
+                              )}
                               <span className="text-[11px] text-neutral-400">
                                 {opt.votes || 0} votes
                               </span>
-                              <span className={`font-bold text-xs ${isSelected ? 'text-amber-400' : 'text-neutral-300'}`}>
+                              <span className={`font-bold text-xs ${isSelected ? 'text-[#f97316]' : 'text-neutral-300'}`}>
                                 {optPct}%
                               </span>
                             </div>
@@ -318,12 +323,12 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                   {/* Binary YES/NO Progress Bar */}
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs font-mono font-bold">
-                      <span className="text-amber-400">YES: {pctYes}% ({q.votesYes.toLocaleString()} votes)</span>
+                      <span className="text-[#f97316]">YES: {pctYes}% ({q.votesYes.toLocaleString()} votes)</span>
                       <span className="text-neutral-400">NO: {pctNo}% ({q.votesNo.toLocaleString()} votes)</span>
                     </div>
                     <div className="h-2 rounded-full bg-neutral-950 flex overflow-hidden border border-neutral-800">
                       <div
-                        className="h-full bg-amber-500 transition-all duration-500"
+                        className="h-full bg-[#f97316] transition-all duration-500"
                         style={{ width: `${pctYes}%` }}
                       />
                       <div
@@ -339,21 +344,21 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                       onClick={() => onVoteQuestion(q.id, 'YES')}
                       className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
                         q.userVote === 'YES'
-                          ? 'bg-amber-500 text-black'
-                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
+                          ? 'bg-[#f97316] text-white'
+                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-[#f97316]'
                       }`}
                     >
-                      YES ({q.votesYes})
+                      YES ({q.votesYes}) • +5 FP
                     </button>
                     <button
                       onClick={() => onVoteQuestion(q.id, 'NO')}
                       className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
                         q.userVote === 'NO'
-                          ? 'bg-amber-500 text-black'
-                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-amber-500'
+                          ? 'bg-[#f97316] text-white'
+                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-[#f97316]'
                       }`}
                     >
-                      NO ({q.votesNo})
+                      NO ({q.votesNo}) • +5 FP
                     </button>
                   </div>
                 </div>

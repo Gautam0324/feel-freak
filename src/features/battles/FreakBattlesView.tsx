@@ -502,11 +502,11 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                   onClick={() => onVoteBattle(activeBattle.id, 'A')}
                   className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold uppercase cursor-pointer transition-all ${
                     activeBattle.userVote === 'A'
-                      ? 'bg-amber-500 text-black shadow'
-                      : 'bg-neutral-900 text-neutral-300 hover:border-amber-500 border border-neutral-800'
+                      ? 'bg-[#f97316] text-white shadow'
+                      : 'bg-neutral-900 text-neutral-300 hover:border-[#f97316] border border-neutral-800'
                   }`}
                 >
-                  Back @{activeBattle.userA?.username || 'Side A'}
+                  Back @{activeBattle.userA?.username || 'Side A'} (+10 FP)
                 </button>
               )}
             </div>
@@ -616,7 +616,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                       : 'bg-neutral-900 text-neutral-300 hover:border-indigo-500 border border-neutral-800'
                   }`}
                 >
-                  Back @{activeBattle.userB?.username || 'Side B'}
+                  Back @{activeBattle.userB?.username || 'Side B'} (+10 FP)
                 </button>
               )}
             </div>

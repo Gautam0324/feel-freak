@@ -322,31 +322,36 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           return (
             <div
-              className="p-4 rounded-xl border space-y-2"
+              className="p-4 sm:p-5 rounded-2xl border space-y-2.5 shadow-sm"
               style={{
-                backgroundColor: 'var(--color-bg-primary)',
+                backgroundColor: 'var(--color-surface-secondary)',
                 borderColor: 'var(--color-border)',
               }}
             >
-              <div className="flex items-center justify-between text-xs font-mono">
-                <div className="flex items-center gap-2">
-                  <span style={{ color: 'var(--color-text-muted)' }}>Level {user.level} Progression</span>
-                  <span className="text-[10px] text-neutral-400">
-                    ({fpNeededForNext.toLocaleString()} FP needed for LVL {user.level + 1})
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs font-mono">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-bold uppercase tracking-wider text-xs" style={{ color: 'var(--color-text-primary)' }}>
+                    Level {user.level} Progression
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#f97316]/10 text-[#f97316] font-bold border border-[#f97316]/20">
+                    {fpNeededForNext.toLocaleString()} FP to LVL {user.level + 1}
                   </span>
                 </div>
-                <span className="text-amber-500 font-bold">{currentLevelFp.toLocaleString()} / {costForNext.toLocaleString()} FP ({progress}%)</span>
+                <span className="text-[#f97316] font-bold text-xs sm:text-sm">
+                  {currentLevelFp.toLocaleString()} / {costForNext.toLocaleString()} FP ({progress}%)
+                </span>
               </div>
+
+              {/* Progress Track */}
               <div
-                className="w-full h-2.5 rounded-full overflow-hidden border p-0.5"
+                className="w-full h-3 rounded-full overflow-hidden border p-0.5 relative bg-neutral-200 dark:bg-neutral-800"
                 style={{
-                  backgroundColor: 'var(--color-surface-secondary)',
-                  borderColor: 'var(--color-border-subtle)',
+                  borderColor: 'var(--color-border)',
                 }}
               >
                 <div
-                  className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-500"
-                  style={{ width: `${progress}%` }}
+                  className="h-full bg-gradient-to-r from-[#f97316] to-amber-500 rounded-full transition-all duration-500 shadow-sm"
+                  style={{ width: `${progress}%`, minWidth: '8px' }}
                 />
               </div>
             </div>
@@ -354,28 +359,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         })()}
 
         {/* METRICS ROW - FP, REPUTATION, GLOBAL RANK, POSTS, FOLLOWERS, FOLLOWING */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-2">
           {/* FP Card */}
           <div
-            className="p-3.5 rounded-xl border text-center shadow-sm relative overflow-hidden group"
-            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+            className="p-3 sm:p-3.5 rounded-xl border text-center shadow-sm relative overflow-hidden group"
+            style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
           >
             <div className="flex items-center justify-center gap-1 mb-0.5">
-              <Sparkles className="w-3 h-3 text-amber-500" />
-              <span className="text-[10px] font-mono uppercase font-bold text-amber-500">
+              <Sparkles className="w-3 h-3 text-[#f97316]" />
+              <span className="text-[10px] font-mono uppercase font-bold text-[#f97316]">
                 FREAK POINTS
               </span>
             </div>
-            <span className="text-xl font-black text-amber-400 font-mono tracking-tight">
+            <span className="text-xl font-black text-[#f97316] font-mono tracking-tight">
               {user.fp.toLocaleString()}
             </span>
             <span className="text-[9px] font-mono block text-neutral-400">FP Balance</span>
           </div>
 
-          {/* Lifetime Total FP Earned Card (Replaces Reputation) */}
+          {/* Lifetime Total FP Earned Card */}
           <div
-            className="p-3.5 rounded-xl border text-center shadow-sm relative overflow-hidden group"
-            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+            className="p-3 sm:p-3.5 rounded-xl border text-center shadow-sm relative overflow-hidden group"
+            style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
           >
             <div className="flex items-center justify-center gap-1 mb-0.5">
               <Zap className="w-3 h-3 text-purple-400" />
@@ -383,7 +388,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 TOTAL FP EARN
               </span>
             </div>
-            <span className="text-xl font-black text-purple-300 font-mono tracking-tight">
+            <span className="text-xl font-black text-purple-400 font-mono tracking-tight">
               {(user.totalFpEarned || user.fp).toLocaleString()}
             </span>
             <span className="text-[9px] font-mono block text-neutral-400">Lifetime Earned</span>
@@ -391,16 +396,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {/* Global Rank Card */}
           <div
-            className="p-3.5 rounded-xl border text-center shadow-sm"
-            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+            className="p-3 sm:p-3.5 rounded-xl border text-center shadow-sm"
+            style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
           >
             <div className="flex items-center justify-center gap-1 mb-0.5">
-              <Trophy className="w-3 h-3 text-emerald-400" />
-              <span className="text-[10px] font-mono uppercase font-bold text-emerald-400">
+              <Trophy className="w-3 h-3 text-emerald-500" />
+              <span className="text-[10px] font-mono uppercase font-bold text-emerald-500">
                 GLOBAL RANK
               </span>
             </div>
-            <span className="text-xl font-black font-mono text-emerald-300" style={{ color: 'var(--color-text-primary)' }}>
+            <span className="text-xl font-black font-mono text-emerald-500">
               #{user.globalRank || 1}
             </span>
             <span className="text-[9px] font-mono block text-neutral-400">Leaderboard</span>
@@ -408,8 +413,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {/* Posts Card */}
           <div
-            className="p-3.5 rounded-xl border text-center shadow-sm"
-            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+            className="p-3 sm:p-3.5 rounded-xl border text-center shadow-sm"
+            style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
           >
             <span className="text-[10px] font-mono uppercase block font-bold" style={{ color: 'var(--color-text-muted)' }}>
               POSTS
@@ -422,8 +427,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {/* Followers Card */}
           <div
-            className="p-3.5 rounded-xl border text-center shadow-sm"
-            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+            className="p-3 sm:p-3.5 rounded-xl border text-center shadow-sm"
+            style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
           >
             <span className="text-[10px] font-mono uppercase block font-bold" style={{ color: 'var(--color-text-muted)' }}>
               FOLLOWERS
@@ -436,8 +441,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {/* Following Card */}
           <div
-            className="p-3.5 rounded-xl border text-center shadow-sm"
-            style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border)' }}
+            className="p-3 sm:p-3.5 rounded-xl border text-center shadow-sm"
+            style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
           >
             <span className="text-[10px] font-mono uppercase block font-bold" style={{ color: 'var(--color-text-muted)' }}>
               FOLLOWING

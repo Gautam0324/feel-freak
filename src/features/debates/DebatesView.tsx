@@ -216,8 +216,8 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                         }}
                         className={`w-full py-2 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
                           deb.userVote === 'A'
-                            ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
-                            : 'border text-neutral-300 hover:border-amber-500 hover:text-amber-500'
+                            ? 'bg-[#f97316] text-white shadow-sm font-black'
+                            : 'border text-neutral-300 hover:border-[#f97316] hover:text-[#f97316]'
                         }`}
                         style={deb.userVote !== 'A' ? {
                           backgroundColor: 'var(--color-surface)',
@@ -225,7 +225,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                           color: 'var(--color-text-primary)',
                         } : {}}
                       >
-                        {deb.userVote === 'A' ? '✓ Voted Option A' : 'Vote Option A'}
+                        {deb.userVote === 'A' ? '✓ Voted Option A' : 'Vote Option A (+15 FP)'}
                       </button>
                     )}
                   </div>
@@ -236,18 +236,18 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                       if (!isAuthor) onVoteDebate(deb.id, 'B');
                     }}
                     className={`p-4 rounded-2xl border transition-all flex flex-col justify-between relative group ${
-                      !isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-md' : 'cursor-default'
+                      !isAuthor ? 'cursor-pointer hover:border-[#f97316]/80 hover:shadow-md' : 'cursor-default'
                     }`}
                     style={{
-                      backgroundColor: deb.userVote === 'B' ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-surface-secondary)',
-                      borderColor: deb.userVote === 'B' ? '#f59e0b' : 'var(--color-border)',
+                      backgroundColor: deb.userVote === 'B' ? 'rgba(249, 115, 22, 0.08)' : 'var(--color-surface-secondary)',
+                      borderColor: deb.userVote === 'B' ? '#f97316' : 'var(--color-border)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2">
                         <span className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs font-mono border ${
                           deb.userVote === 'B'
-                            ? 'bg-amber-500 text-black border-amber-500'
+                            ? 'bg-[#f97316] text-white border-[#f97316]'
                             : 'border-neutral-500/30 text-neutral-400 bg-neutral-500/10'
                         }`}>
                           B
@@ -280,8 +280,8 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                         }}
                         className={`w-full py-2 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
                           deb.userVote === 'B'
-                            ? 'bg-amber-500 text-black shadow-amber-500/20 font-black'
-                            : 'border text-neutral-300 hover:border-amber-500 hover:text-amber-500'
+                            ? 'bg-[#f97316] text-white shadow-sm font-black'
+                            : 'border text-neutral-300 hover:border-[#f97316] hover:text-[#f97316]'
                         }`}
                         style={deb.userVote !== 'B' ? {
                           backgroundColor: 'var(--color-surface)',
@@ -289,7 +289,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                           color: 'var(--color-text-primary)',
                         } : {}}
                       >
-                        {deb.userVote === 'B' ? '✓ Voted Option B' : 'Vote Option B'}
+                        {deb.userVote === 'B' ? '✓ Voted Option B' : 'Vote Option B (+15 FP)'}
                       </button>
                     )}
                   </div>

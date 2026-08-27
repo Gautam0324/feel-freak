@@ -117,22 +117,27 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-40 w-full backdrop-blur-md px-3 sm:px-4 lg:px-6 py-2.5 border-b transition-all"
+      className="sticky top-0 z-40 w-full backdrop-blur-md px-2 sm:px-4 lg:px-6 py-2 sm:py-2.5 border-b transition-all"
       style={{
         backgroundColor: 'var(--nav-bg)',
         borderColor: 'var(--nav-border)',
       }}
     >
-      <div className="w-full max-w-full 2xl:max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+      <div className="w-full max-w-full 2xl:max-w-7xl mx-auto flex items-center justify-between gap-1 sm:gap-4 min-w-0">
         {/* Brand */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center shrink-0">
           <button
             id="nav-logo-btn"
             onClick={() => setActiveTab('hq')}
-            className="flex items-center group text-left cursor-pointer focus:outline-none p-1 rounded-xl hover:opacity-90 transition-opacity"
+            className="flex items-center group text-left cursor-pointer focus:outline-none p-0.5 sm:p-1 rounded-xl hover:opacity-90 transition-opacity"
             title="FeelFreak HQ"
           >
-            <BrandLogo size="md" color="var(--color-primary)" />
+            <div className="sm:hidden">
+              <BrandLogo size="xs" color="var(--color-primary)" />
+            </div>
+            <div className="hidden sm:block">
+              <BrandLogo size="md" color="var(--color-primary)" />
+            </div>
           </button>
         </div>
 
@@ -302,68 +307,69 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Action Controls & Gamification Badges */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Action Controls & Gamification Badges */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {user ? (
             <>
-              {/* Active Daily Streak Indicator Badge (compact on phone) */}
+              {/* Active Daily Streak Indicator Badge */}
               <button
                 id="streak-status-badge"
                 type="button"
                 onClick={handleStreakClick}
                 title={`Active Daily Streak: ${user.streakDays || 1} Day${(user.streakDays || 1) > 1 ? 's' : ''} (Click to check in)`}
-                className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer hover:scale-105 active:scale-95 transition-all shadow-sm"
+                className="flex items-center gap-1 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold cursor-pointer hover:scale-105 active:scale-95 transition-all shadow-sm shrink-0"
                 style={{
                   backgroundColor: 'rgba(249, 115, 22, 0.1)',
                   borderColor: 'rgba(249, 115, 22, 0.3)',
                   color: '#f97316',
                 }}
               >
-                <Zap className="w-3.5 h-3.5 fill-[#f97316] text-[#f97316] animate-pulse shrink-0" />
+                <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-[#f97316] text-[#f97316] animate-pulse shrink-0" />
                 <span className="font-mono">{user.streakDays || 1}d <span className="hidden sm:inline">Streak 🔥</span></span>
               </button>
 
-              {/* Level & FP Indicator (compact on phone) */}
+              {/* Level & FP Indicator */}
               <div
                 id="user-fp-badge"
                 onClick={() => setActiveTab('profile')}
-                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl border cursor-pointer hover:border-[#f97316]/40 transition-colors shadow-sm"
+                className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border cursor-pointer hover:border-[#f97316]/40 transition-colors shadow-sm shrink-0"
                 style={{
                   backgroundColor: 'var(--color-surface-secondary)',
                   borderColor: 'var(--color-border)',
                 }}
               >
-                <div className="flex items-center gap-1 text-xs font-bold text-[#f97316] font-mono">
+                <div className="hidden sm:flex items-center gap-1 text-xs font-bold text-[#f97316] font-mono">
                   <Sparkles className="w-3.5 h-3.5 text-[#f97316] shrink-0" />
                   <span>L{user.level || 1}</span>
                 </div>
-                <div className="h-3 w-px bg-[var(--color-border)]" />
-                <div className="text-xs font-semibold font-mono" style={{ color: 'var(--color-text-primary)' }}>
-                  {(user.fp || 0).toLocaleString()} <span className="text-[10px] hidden sm:inline" style={{ color: 'var(--color-text-muted)' }}>FP</span>
+                <div className="hidden sm:block h-3 w-px bg-[var(--color-border)]" />
+                <div className="flex items-center gap-0.5 text-[11px] sm:text-xs font-semibold font-mono" style={{ color: 'var(--color-text-primary)' }}>
+                  <Sparkles className="w-3 h-3 text-[#f97316] sm:hidden shrink-0" />
+                  <span>{(user.fp || 0).toLocaleString()}</span>
+                  <span className="text-[9px] sm:text-[10px] text-[#f97316] font-bold sm:text-[var(--color-text-muted)]">FP</span>
                 </div>
               </div>
 
               {/* Global Rank Pill */}
               <div
                 onClick={() => setActiveTab('leaderboards')}
-                className="hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 text-xs font-medium text-zinc-400 hover:text-white cursor-pointer transition-colors"
+                className="hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 text-xs font-medium text-zinc-400 hover:text-white cursor-pointer transition-colors shrink-0"
               >
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Rank #{user.globalRank || 1}</span>
               </div>
 
-
-
               {/* Notifications Dropdown */}
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   id="notifications-toggle-btn"
                   aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
                   onClick={() => setShowNotifs(!showNotifs)}
-                  className="relative p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 transition-colors cursor-pointer"
+                  className="relative p-1.5 sm:p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 transition-colors cursor-pointer"
                 >
-                  <Bell className="w-4 h-4" />
+                  <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center animate-bounce" aria-hidden="true">
+                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-pink-500 text-white text-[9px] sm:text-[10px] font-bold flex items-center justify-center animate-bounce" aria-hidden="true">
                       {unreadCount}
                     </span>
                   )}
@@ -387,9 +393,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="nav-profile-pill"
                 onClick={() => setActiveTab('profile')}
-                className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 p-0.5 sm:p-1 sm:pl-1.5 sm:pr-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer shrink-0"
               >
-                <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0 border border-amber-500/40 bg-neutral-800 flex items-center justify-center">
+                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg overflow-hidden shrink-0 border border-amber-500/40 bg-neutral-800 flex items-center justify-center">
                   <img
                     src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
                     alt={user.username}
@@ -399,7 +405,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <span className="text-xs font-semibold text-zinc-200 hidden sm:inline truncate max-w-[90px]">
+                <span className="text-xs font-semibold text-zinc-200 hidden md:inline truncate max-w-[90px]">
                   @{user.username}
                 </span>
               </button>
@@ -411,7 +417,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={onLogout}
                   title="Sign Out"
                   aria-label="Sign out"
-                  className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-900/50 transition-colors cursor-pointer"
+                  className="hidden md:flex p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-900/50 transition-colors cursor-pointer shrink-0"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
