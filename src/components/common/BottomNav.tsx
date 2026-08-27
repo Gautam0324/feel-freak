@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Scale, Flame, Swords, Users, User } from 'lucide-react';
+import { Home, Scale, Flame, Swords, Users } from 'lucide-react';
 
 interface BottomNavProps {
   activeTab: string;
@@ -16,7 +16,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     { id: 'hot-takes', label: 'Takes', icon: Flame },
     { id: 'battles', label: 'Battles', icon: Swords },
     { id: 'communities', label: 'Tribes', icon: Users },
-    { id: 'profile', label: 'Profile', icon: User },
   ];
 
   return (
@@ -37,11 +36,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             onClick={() => setActiveTab(tab.id)}
             className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg transition-colors cursor-pointer ${
               isActive
-                ? 'text-amber-500 font-bold'
+                ? 'font-bold'
                 : 'hover:opacity-80'
             }`}
             style={{
-              color: isActive ? '#b92b27' : 'var(--color-text-muted)',
+              color: isActive ? '#f97316' : 'var(--color-text-muted)',
             }}
           >
             <Icon className="w-4 h-4" />

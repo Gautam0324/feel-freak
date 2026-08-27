@@ -883,29 +883,34 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       boxShadow: 'var(--shadow-card)',
                     }}
                   >
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 border border-amber-500/20 uppercase flex items-center gap-1">
-                          <Scale className="w-3 h-3 text-amber-500" /> DEBATE
+                    <div className="flex items-center justify-between gap-2 text-xs font-mono pb-0.5">
+                      <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f97316]/10 text-[#f97316] border border-[#f97316]/20 uppercase flex items-center gap-1 shrink-0">
+                          <Scale className="w-3 h-3 text-[#f97316]" /> DEBATE
                         </span>
-                        <span className="font-bold uppercase" style={{ color: 'var(--color-text-secondary)' }}>{deb.communityName}</span>
-                        <span style={{ color: 'var(--color-text-muted)' }}>•</span>
+                        <span className="font-bold uppercase text-[11px] truncate max-w-[120px]" style={{ color: 'var(--color-text-secondary)' }}>
+                          {deb.communityName}
+                        </span>
+                        <span className="text-neutral-500 shrink-0">•</span>
                         <div
-                          onClick={() => onSelectUser?.(deb.authorUsername)}
-                          className="flex items-center gap-1.5 cursor-pointer group/user"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectUser?.(deb.authorUsername);
+                          }}
+                          className="flex items-center gap-1.5 cursor-pointer group/user min-w-0"
                         >
-                          <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-[10px] flex items-center justify-center font-mono">
+                          <div className="w-5 h-5 rounded-full bg-[#f97316]/20 border border-[#f97316]/40 text-[#f97316] font-bold text-[10px] flex items-center justify-center font-mono shrink-0">
                             {((deb.authorUsername || 'F')[0]).toUpperCase()}
                           </div>
                           <span
-                            className="hover:text-amber-500 transition-colors font-medium"
+                            className="hover:text-[#f97316] transition-colors font-medium truncate max-w-[140px]"
                             style={{ color: 'var(--color-text-secondary)' }}
                           >
                             @{deb.authorUsername}
                           </span>
                         </div>
                       </div>
-                      <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
+                      <span className="text-[10px] font-mono whitespace-nowrap shrink-0 ml-auto" style={{ color: 'var(--color-text-muted)' }}>
                         {new Date(deb.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>

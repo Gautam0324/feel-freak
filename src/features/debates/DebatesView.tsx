@@ -123,27 +123,27 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
               className="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700 transition-all space-y-4 shadow-sm"
             >
               {/* Header */}
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-mono">
-                  <span className="text-[10px] text-amber-400 font-bold uppercase">
+              <div className="flex items-center justify-between gap-2 text-xs pb-0.5">
+                <div className="flex items-center gap-2 font-mono min-w-0 flex-1 flex-wrap">
+                  <span className="text-[10px] text-[#f97316] font-bold uppercase truncate max-w-[120px]">
                     {deb.communityName}
                   </span>
-                  <span className="text-neutral-600">•</span>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold text-[10px] flex items-center justify-center font-mono">
+                  <span className="text-neutral-600 shrink-0">•</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="w-5 h-5 rounded-full bg-[#f97316]/20 border border-[#f97316]/40 text-[#f97316] font-bold text-[10px] flex items-center justify-center font-mono shrink-0">
                       {((deb.authorUsername || 'F')[0]).toUpperCase()}
                     </div>
-                    <span className="text-neutral-400">@{deb.authorUsername}</span>
+                    <span className="text-neutral-400 font-medium truncate max-w-[140px]">@{deb.authorUsername}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0 ml-auto font-mono">
                   {deb.status === 'RESOLVED' && (
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
                       VERDICT REACHED
                     </span>
                   )}
-                  <span className="text-[10px] font-mono text-neutral-400">
+                  <span className="text-[10px] text-neutral-400 whitespace-nowrap">
                     +{deb.fpReward} FP
                   </span>
                 </div>
