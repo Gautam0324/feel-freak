@@ -127,38 +127,50 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
   return (
     <div className="flex flex-col gap-6 pb-16">
       {/* Header */}
-      <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div
+        className="p-6 rounded-2xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-bold font-sans">
+            <span className="text-[10px] uppercase tracking-[0.2em] text-[#0f3473] dark:text-blue-400 font-bold font-sans">
               Daily Questions & Quick Polls
             </span>
           </div>
-          <h1 className="text-3xl font-black  uppercase tracking-tighter text-white">
+          <h1 className="text-3xl font-black uppercase tracking-tighter" style={{ color: 'var(--color-text-primary)' }}>
             Instant Sentiment Polls
           </h1>
-          <p className="text-xs text-neutral-400 mt-1 max-w-xl">
+          <p className="text-xs mt-1 max-w-xl" style={{ color: 'var(--color-text-secondary)' }}>
             Multi-option consensus polls. Vote instantly to see how the global tribe consensus tilts.
           </p>
         </div>
 
         <button
           onClick={() => onOpenCreate('POLL')}
-          className="bg-[#f97316] hover:bg-[#ea580c] text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer"
+          className="bg-[#0f3473] hover:bg-[#1a4494] text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer"
         >
           + Ask Question / Poll (+20 FP)
         </button>
       </div>
 
       {/* Tribe Filter Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-neutral-800">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
         <button
           onClick={() => setSelectedTribeId('ALL')}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
             selectedTribeId === 'ALL'
-              ? 'bg-[#f97316] text-white font-bold shadow-sm'
-              : 'text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800'
+              ? 'bg-[#0f3473] text-white font-bold shadow-sm'
+              : 'border hover:bg-[var(--color-surface-hover)]'
           }`}
+          style={selectedTribeId !== 'ALL' ? {
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            color: 'var(--color-text-secondary)',
+          } : {}}
         >
           All Tribes
         </button>
@@ -168,9 +180,14 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
             onClick={() => setSelectedTribeId(comm.id)}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
               selectedTribeId === comm.id
-                ? 'bg-[#f97316] text-white border-[#f97316] font-bold shadow-sm'
-                : 'text-neutral-300 hover:text-white bg-neutral-900/80 border-neutral-800 hover:border-neutral-700'
+                ? 'bg-[#0f3473] text-white border-[#0f3473] font-bold shadow-sm'
+                : 'hover:bg-[var(--color-surface-hover)]'
             }`}
+            style={selectedTribeId !== comm.id ? {
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-text-secondary)',
+            } : {}}
           >
             <span>{comm.icon}</span>
             <span>{comm.name}</span>
@@ -190,44 +207,54 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
           return (
             <div
               key={q.id}
-              className="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700 transition-all space-y-4 shadow-sm"
+              className="p-6 rounded-2xl border transition-all space-y-4 shadow-sm"
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+                boxShadow: 'var(--shadow-card)',
+              }}
             >
               <div className="flex items-center justify-between text-xs font-mono">
                 <div className="flex items-center gap-2">
                   {isQnA ? (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase flex items-center gap-1">
-                      <MessageSquare className="w-3 h-3 text-emerald-500" /> Q&A DISCUSSION
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 border border-[#0f3473]/20 uppercase flex items-center gap-1">
+                      <MessageSquare className="w-3 h-3 text-[#0f3473]" /> Q&A DISCUSSION
                     </span>
                   ) : (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-600 border border-cyan-500/20 uppercase flex items-center gap-1">
-                      <HelpCircle className="w-3 h-3 text-cyan-500" /> POLL
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 border border-[#0f3473]/20 uppercase flex items-center gap-1">
+                      <HelpCircle className="w-3 h-3 text-[#0f3473]" /> POLL
                     </span>
                   )}
                   <span className="text-base">{q.communityIcon}</span>
-                  <span className="font-bold text-white uppercase">{q.communityName}</span>
-                  <span className="text-neutral-600">•</span>
-                  <span className="text-neutral-400">@{q.authorUsername}</span>
+                  <span className="font-bold uppercase" style={{ color: 'var(--color-text-primary)' }}>{q.communityName}</span>
+                  <span className="text-neutral-400">•</span>
+                  <span style={{ color: 'var(--color-text-muted)' }}>@{q.authorUsername}</span>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-neutral-400 font-mono">
+                  <span className="text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
                     {isQnA ? `${(q.commentsCount || 0)} Answers` : `${(q.totalVotes || 0).toLocaleString()} Votes`}
                   </span>
                   {q.isDaily && (
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 border border-[#0f3473]/20">
                       DAILY FREAK
                     </span>
                   )}
                   <button
                     onClick={() => onOpenShare(q.title, isQnA ? 'FeelFreak Q&A' : 'FeelFreak Quick Poll', 'VERDICT', { id: q.id, slug: q.slug, questionId: q.id, votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
-                    className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white"
+                    className="p-1.5 rounded-lg border hover:opacity-80 transition-opacity"
+                    style={{
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-muted)',
+                    }}
                   >
                     <Share2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
 
-              <h3 className="text-base sm:text-lg font-bold text-neutral-100 leading-snug">
+              <h3 className="text-base sm:text-lg font-bold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
                 {q.title}
               </h3>
 
@@ -254,7 +281,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                           <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
                           <span className="truncate">{cleanSideA}</span>
                         </span>
-                        <span className="px-2 py-1 rounded-lg bg-amber-500 text-black text-[10px] font-black tracking-wider uppercase shadow-md">
+                        <span className="px-2 py-1 rounded-lg bg-[#0f3473] text-white text-[10px] font-black tracking-wider uppercase shadow-md">
                           VS
                         </span>
                         <span className="px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur-md text-white text-[11px] font-bold tracking-wide border border-white/20 shadow-lg flex items-center gap-1.5 truncate max-w-[45%]">
@@ -296,16 +323,20 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                           onClick={() => onVoteQuestion(q.id, opt.id)}
                           className={`w-full p-3 rounded-xl border text-left transition-all relative overflow-hidden group ${
                             isSelected
-                              ? 'border-amber-500 bg-amber-500/15 shadow-sm'
+                              ? 'border-[#0f3473] shadow-sm'
                               : isAuthor
                               ? 'border-neutral-800 bg-neutral-950/60 cursor-default'
-                              : 'border-neutral-800 bg-neutral-950 hover:border-amber-500/60 hover:bg-neutral-900 cursor-pointer'
+                              : 'border-neutral-800 bg-neutral-950 hover:border-[#0f3473]/60 hover:bg-neutral-900 cursor-pointer'
                           }`}
+                          style={{
+                            backgroundColor: isSelected ? 'rgba(15, 52, 115, 0.08)' : 'var(--color-surface-secondary)',
+                            borderColor: isSelected ? '#0f3473' : 'var(--color-border)',
+                          }}
                         >
                           {/* Progress fill layer */}
                           <div
-                            className={`absolute inset-0 opacity-20 transition-all duration-500 ${
-                              isSelected ? 'bg-amber-500' : 'bg-neutral-600'
+                            className={`absolute inset-0 opacity-15 transition-all duration-500 ${
+                              isSelected ? 'bg-[#0f3473]' : 'bg-[#0f3473]/30'
                             }`}
                             style={{ width: `${optPct}%` }}
                           />
@@ -315,27 +346,28 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                               <span
                                 className={`w-5 h-5 rounded-md flex items-center justify-center font-mono font-bold text-[10px] shrink-0 border ${
                                   isSelected
-                                    ? 'bg-[#f97316] text-white border-[#f97316]'
-                                    : 'bg-neutral-900 text-neutral-400 border-neutral-700'
+                                    ? 'bg-[#0f3473] text-white border-[#0f3473]'
+                                    : 'border-[var(--color-border)] text-[var(--color-text-secondary)]'
                                 }`}
+                                style={!isSelected ? { backgroundColor: 'var(--color-surface)' } : {}}
                               >
                                 {String.fromCharCode(65 + idx)}
                               </span>
-                              <span className={`font-semibold truncate ${isSelected ? 'text-[#f97316] font-bold' : 'text-neutral-200'}`}>
+                              <span className="font-semibold truncate" style={{ color: 'var(--color-text-primary)' }}>
                                 {opt.text}
                               </span>
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0 font-mono">
                               {!isSelected && !isAuthor && (
-                                <span className="px-1.5 py-0.5 rounded bg-[#f97316]/10 text-[#f97316] text-[9px] font-bold">
+                                <span className="px-1.5 py-0.5 rounded bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 text-[9px] font-bold">
                                   +5 FP
                                 </span>
                               )}
-                              <span className="text-[11px] text-neutral-400">
+                              <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
                                 {opt.votes || 0} votes
                               </span>
-                              <span className={`font-bold text-xs ${isSelected ? 'text-[#f97316]' : 'text-neutral-300'}`}>
+                              <span className={`font-bold text-xs ${isSelected ? 'text-[#0f3473] dark:text-blue-400' : ''}`} style={!isSelected ? { color: 'var(--color-text-primary)' } : {}}>
                                 {optPct}%
                               </span>
                             </div>
@@ -350,12 +382,12 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                   {/* Binary YES/NO Progress Bar */}
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs font-mono font-bold">
-                      <span className="text-[#f97316]">YES: {pctYes}% ({q.votesYes.toLocaleString()} votes)</span>
+                      <span className="text-[#0f3473] dark:text-blue-400">YES: {pctYes}% ({q.votesYes.toLocaleString()} votes)</span>
                       <span className="text-neutral-400">NO: {pctNo}% ({q.votesNo.toLocaleString()} votes)</span>
                     </div>
                     <div className="h-2 rounded-full bg-neutral-950 flex overflow-hidden border border-neutral-800">
                       <div
-                        className="h-full bg-[#f97316] transition-all duration-500"
+                        className="h-full bg-[#0f3473] transition-all duration-500"
                         style={{ width: `${pctYes}%` }}
                       />
                       <div
@@ -371,8 +403,8 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                       onClick={() => onVoteQuestion(q.id, 'YES')}
                       className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
                         q.userVote === 'YES'
-                          ? 'bg-[#f97316] text-white'
-                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-[#f97316]'
+                          ? 'bg-[#0f3473] text-white'
+                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-[#0f3473]'
                       }`}
                     >
                       YES ({q.votesYes}) • +5 FP
@@ -381,8 +413,8 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                       onClick={() => onVoteQuestion(q.id, 'NO')}
                       className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-colors cursor-pointer ${
                         q.userVote === 'NO'
-                          ? 'bg-[#f97316] text-white'
-                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-[#f97316]'
+                          ? 'bg-[#0f3473] text-white'
+                          : 'bg-neutral-950 hover:bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-[#0f3473]'
                       }`}
                     >
                       NO ({q.votesNo}) • +5 FP
@@ -409,8 +441,8 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                   onClick={() => toggleComments(q.id)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
                     openCommentsId === q.id
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-neutral-800/60 hover:bg-neutral-800 text-neutral-300 border border-neutral-700/60 hover:border-amber-500/50'
+                      ? 'bg-[#0f3473] text-white'
+                      : 'bg-neutral-800/60 hover:bg-neutral-800 text-neutral-300 border border-neutral-700/60 hover:border-[#0f3473]/50'
                   }`}
                 >
                   <span>💬</span>
@@ -429,7 +461,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                         value={newCommentText}
                         onChange={(e) => setNewCommentText(e.target.value)}
                         placeholder="Add your argument or perspective..."
-                        className="flex-1 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                        className="flex-1 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#0f3473]"
                       />
                       
                       <input
@@ -444,11 +476,11 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                         type="button"
                         onClick={() => commentFileRef.current?.click()}
                         disabled={uploadingCommentImage}
-                        className="p-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-amber-500 transition-colors cursor-pointer"
+                        className="p-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-[#0f3473] transition-colors cursor-pointer"
                         title="Attach image / screenshot"
                       >
                         {uploadingCommentImage ? (
-                          <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
+                          <Loader2 className="w-4 h-4 animate-spin text-[#0f3473]" />
                         ) : (
                           <ImageIcon className="w-4 h-4" />
                         )}
@@ -457,7 +489,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                       <button
                         type="submit"
                         disabled={submittingComment || (!newCommentText.trim() && !commentImageUrl)}
-                        className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold text-xs transition-colors cursor-pointer shrink-0"
+                        className="px-4 py-2 rounded-xl bg-[#0f3473] hover:bg-[#1a4494] disabled:opacity-50 text-white font-bold text-xs transition-colors cursor-pointer shrink-0"
                       >
                         Argue
                       </button>

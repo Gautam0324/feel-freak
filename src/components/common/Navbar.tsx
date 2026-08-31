@@ -317,36 +317,34 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={handleStreakClick}
                 title={`Active Daily Streak: ${user.streakDays || 1} Day${(user.streakDays || 1) > 1 ? 's' : ''} (Click to check in)`}
-                className="flex items-center gap-1 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold cursor-pointer hover:scale-105 active:scale-95 transition-all shadow-sm shrink-0"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-white text-[11px] sm:text-xs font-bold cursor-pointer transition-all shadow-sm shrink-0 hover:opacity-95"
                 style={{
-                  backgroundColor: 'rgba(249, 115, 22, 0.1)',
-                  borderColor: 'rgba(249, 115, 22, 0.3)',
-                  color: '#f97316',
+                  background: 'linear-gradient(135deg, #00ADA5, #028AC4)',
                 }}
               >
-                <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-[#f97316] text-[#f97316] animate-pulse shrink-0" />
-                <span className="font-mono">{user.streakDays || 1}d <span className="hidden sm:inline">Streak 🔥</span></span>
+                <Zap className="w-3.5 h-3.5 fill-white text-white shrink-0" />
+                <span className="font-mono">{user.streakDays || 1}d Streak</span>
               </button>
 
               {/* Level & FP Indicator */}
               <div
                 id="user-fp-badge"
                 onClick={() => setActiveTab('profile')}
-                className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border cursor-pointer hover:border-[#f97316]/40 transition-colors shadow-sm shrink-0"
+                className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border cursor-pointer hover:border-[#00ADA5]/40 transition-colors shadow-sm shrink-0"
                 style={{
                   backgroundColor: 'var(--color-surface-secondary)',
                   borderColor: 'var(--color-border)',
                 }}
               >
-                <div className="hidden sm:flex items-center gap-1 text-xs font-bold text-[#f97316] font-mono">
-                  <Sparkles className="w-3.5 h-3.5 text-[#f97316] shrink-0" />
+                <div className="hidden sm:flex items-center gap-1 text-xs font-bold text-[#00ADA5] dark:text-teal-400 font-mono">
+                  <Sparkles className="w-3.5 h-3.5 text-[#00ADA5] dark:text-teal-400 shrink-0" />
                   <span>L{user.level || 1}</span>
                 </div>
                 <div className="hidden sm:block h-3 w-px bg-[var(--color-border)]" />
                 <div className="flex items-center gap-0.5 text-[11px] sm:text-xs font-semibold font-mono" style={{ color: 'var(--color-text-primary)' }}>
-                  <Sparkles className="w-3 h-3 text-[#f97316] sm:hidden shrink-0" />
+                  <Sparkles className="w-3 h-3 text-[#00ADA5] dark:text-teal-400 sm:hidden shrink-0" />
                   <span>{(user.fp || 0).toLocaleString()}</span>
-                  <span className="text-[9px] sm:text-[10px] text-[#f97316] font-bold sm:text-[var(--color-text-muted)]">FP</span>
+                  <span className="text-[9px] sm:text-[10px] text-[#00ADA5] dark:text-teal-400 font-bold sm:text-[var(--color-text-muted)]">FP</span>
                 </div>
               </div>
 
@@ -426,7 +424,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : (
             <button
               onClick={onOpenAuth}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold transition-all cursor-pointer hover:opacity-95 shadow-sm"
+              style={{
+                background: 'linear-gradient(135deg, #00ADA5, #028AC4)',
+              }}
             >
               Sign In
             </button>

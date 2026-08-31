@@ -18,16 +18,16 @@
   --color-text-secondary: #475569;
   --color-text-muted: #94a3b8;
 
-  --color-primary: #F4B94D;
-  --color-primary-hover: #e5aa3d;
-  --color-accent: #F4B94D;
+  --color-primary: #00ADA5;
+  --color-primary-hover: #028AC4;
+  --color-accent: #00ADA5;
 
   --color-input-bg: #ffffff;
   --color-input-border: #cbd5e1;
 
   --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
   --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-  --shadow-glow: 0 0 25px rgba(244, 185, 77, 0.15);
+  --shadow-glow: 0 0 25px rgba(0, 173, 165, 0.25);
 
   --nav-bg: rgba(255, 255, 255, 0.85);
   --nav-border: #e2e8f0;
@@ -55,16 +55,16 @@
   --color-text-secondary: #a1a1aa;
   --color-text-muted: #71717a;
 
-  --color-primary: #F4B94D;
-  --color-primary-hover: #e5aa3d;
-  --color-accent: #F4B94D;
+  --color-primary: #00ADA5;
+  --color-primary-hover: #028AC4;
+  --color-accent: #00ADA5;
 
   --color-input-bg: #09090c;
   --color-input-border: #27272a;
 
   --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4);
   --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
-  --shadow-glow: 0 0 35px rgba(244, 185, 77, 0.15);
+  --shadow-glow: 0 0 35px rgba(0, 173, 165, 0.25);
 
   --nav-bg: rgba(9, 9, 11, 0.85);
   --nav-border: #18181b;
@@ -87,22 +87,6 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Custom subtle scrollbars */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-border-hover);
-    border-radius: 9999px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-text-muted);
-  }
-
   /* Global Button Radius Standardization */
   button:not([class*="rounded-full"]):not([class*="rounded-none"]):not([class*="rounded-sm"]),
   .btn,
@@ -111,212 +95,52 @@
   }
 }
 
-/* Hardware accelerated scroll container */
-.custom-scrollbar {
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
+/* ==========================================================================
+   GLOBAL BULLETPROOF BUTTON TEXT & ACCENT RULES (HIGHEST SPECIFICITY)
+   ========================================================================== */
+
+/* All primary action buttons must have turquoise-to-blue gradient bg and pure white text */
+button[class*="bg-[#0f3473]"],
+button[class*="bg-[#00ADA5]"],
+button[class*="bg-amber"],
+button[class*="bg-orange"],
+button[class*="bg-blue"],
+button[class*="bg-red-600"],
+button.bg-white,
+.btn-primary {
+  background: linear-gradient(135deg, #00ADA5, #028AC4) !important;
+  color: #ffffff !important;
 }
 
-/* Optimize render performance on heavy feed items */
-.feed-item-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 240px;
-  transform: translateZ(0);
+/* All nested text, spans, icons inside action buttons MUST BE WHITE */
+button[class*="bg-[#0f3473]"] *,
+button[class*="bg-[#00ADA5]"] *,
+button[class*="bg-amber"] *,
+button[class*="bg-orange"] *,
+button[class*="bg-blue"] *,
+button[class*="bg-red-600"] *,
+button.bg-white *,
+.btn-primary * {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  stroke: currentColor !important;
 }
 
-/* 
- * Semantic Theme Component Utilities & Light Mode Overrides
- * Applies to both [data-theme="light"] on <html> and .light class
- */
+/* Hover state */
+button[class*="bg-[#0f3473]"]:hover,
+button[class*="bg-[#00ADA5]"]:hover,
+button[class*="bg-amber"]:hover,
+button[class*="bg-orange"]:hover,
+button[class*="bg-blue"]:hover,
+button.bg-white:hover {
+  background: linear-gradient(135deg, #028AC4, #00ADA5) !important;
+  color: #ffffff !important;
+}
 
-:root:not([data-theme="dark"]),
-html[data-theme="light"],
-html.light,
-[data-theme="light"],
-.light {
-  /* Surfaces & Cards in Light Theme */
-  .bg-neutral-900,
-  .bg-neutral-950,
-  .bg-zinc-900,
-  .bg-zinc-950,
-  [class*="bg-neutral-900"],
-  [class*="bg-neutral-950"],
-  [class*="bg-zinc-900"],
-  [class*="bg-zinc-950"],
-  [class*="bg-[#050505]"],
-  [class*="bg-[#050508]"],
-  [class*="bg-[#0A0A0A]"],
-  [class*="bg-[#09090b]"],
-  [class*="bg-[#0e0e12]"],
-  [class*="bg-[#10131d]"],
-  [class*="bg-[#121524]"],
-  [class*="bg-[#0d0f1a]"],
-  [class*="bg-[#08090f]"],
-  [class*="bg-[#161a29]"],
-  [class*="bg-[#0c0e17]"] {
-    background-color: #ffffff !important;
-  }
-
-  /* Secondary surface / badge pills */
-  .bg-neutral-800,
-  .bg-zinc-800,
-  [class*="bg-neutral-800"],
-  [class*="bg-zinc-800"] {
-    background-color: #f1f5f9 !important;
-  }
-
-  /* Hover states */
-  [class*="hover:bg-neutral-800"]:hover,
-  [class*="hover:bg-neutral-900"]:hover,
-  [class*="hover:bg-zinc-800"]:hover,
-  [class*="hover:bg-zinc-900"]:hover {
-    background-color: #e2e8f0 !important;
-  }
-
-  /* Borders */
-  .border-neutral-800,
-  .border-neutral-700,
-  .border-zinc-800,
-  .border-zinc-700,
-  [class*="border-neutral-800"],
-  [class*="border-neutral-700"],
-  [class*="border-zinc-800"],
-  [class*="border-zinc-700"],
-  [class*="border-white/10"] {
-    border-color: #e2e8f0 !important;
-  }
-
-  /* Headings, Titles, and Primary Text */
-  .text-white,
-  .text-neutral-100,
-  .text-neutral-200,
-  .text-zinc-100,
-  .text-zinc-200,
-  [class*="text-white"],
-  [class*="text-neutral-100"],
-  [class*="text-neutral-200"],
-  [class*="text-zinc-100"],
-  [class*="text-zinc-200"],
-  [class*="text-[#FAFAFA]"],
-  [class*="text-[#f4f4f5]"] {
-    color: #0f172a !important;
-  }
-
-  /* Body text & Subtitles */
-  .text-neutral-300,
-  .text-neutral-400,
-  .text-zinc-300,
-  .text-zinc-400,
-  [class*="text-neutral-300"],
-  [class*="text-neutral-400"],
-  [class*="text-zinc-300"],
-  [class*="text-zinc-400"] {
-    color: #334155 !important;
-  }
-
-  /* Muted labels & Metadata */
-  .text-neutral-500,
-  .text-neutral-600,
-  .text-zinc-500,
-  .text-zinc-600,
-  [class*="text-neutral-500"],
-  [class*="text-neutral-600"],
-  [class*="text-zinc-500"],
-  [class*="text-zinc-600"] {
-    color: #64748b !important;
-  }
-
-  /* Distinct Accent Text Colors */
-  .text-amber-400,
-  .text-amber-300,
-  .text-amber-500,
-  [class*="text-amber-400"],
-  [class*="text-amber-300"] {
-    color: #b45309 !important;
-  }
-  .text-emerald-400,
-  .text-emerald-300,
-  [class*="text-emerald-400"],
-  [class*="text-emerald-300"] {
-    color: #047857 !important;
-  }
-  .text-rose-400,
-  .text-red-400,
-  .text-red-500,
-  [class*="text-rose-400"],
-  [class*="text-red-400"] {
-    color: #b91c1c !important;
-  }
-  .text-cyan-400,
-  .text-cyan-300,
-  [class*="text-cyan-400"],
-  [class*="text-cyan-300"] {
-    color: #0369a1 !important;
-  }
-  .text-indigo-400,
-  .text-indigo-300,
-  [class*="text-indigo-400"],
-  [class*="text-indigo-300"] {
-    color: #4338ca !important;
-  }
-  .text-pink-400,
-  [class*="text-pink-400"] {
-    color: #be185d !important;
-  }
-
-  /* Form Inputs, Textareas & Selects */
-  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
-  textarea,
-  select {
-    background-color: #ffffff !important;
-    color: #0f172a !important;
-    border-color: #cbd5e1 !important;
-  }
-
-  input::placeholder,
-  textarea::placeholder {
-    color: #94a3b8 !important;
-  }
-
-  /* Solid Action Button Contrast */
-  button.bg-white {
-    background-color: #F4B94D !important;
-    color: #000000 !important;
-  }
-  button.bg-white:hover {
-    background-color: #e5aa3d !important;
-  }
-  button.bg-white.text-black {
-    color: #000000 !important;
-  }
-  .bg-amber-500,
-  .bg-amber-400,
-  .bg-orange-500,
-  [class*="bg-\[\#b92b27\]"],
-  [class*="bg-\[\#e11d48\]"] {
-    background-color: #F4B94D !important;
-    background-image: none !important;
-    color: #000000 !important;
-  }
-  .bg-amber-500.text-black,
-  .bg-amber-400.text-black {
-    color: #000000 !important;
-  }
-  .text-amber-500,
-  .text-amber-400 {
-    color: #F4B94D !important;
-  }
-  .border-amber-500,
-  .border-amber-400 {
-    border-color: #F4B94D !important;
-  }
-
-  /* Shadows for Clean Light Card Elevation */
-  .shadow-sm,
-  .shadow-md,
-  .shadow-lg,
-  .shadow-xl,
-  .shadow-2xl {
-    box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.07), 0 1px 3px -1px rgba(0, 0, 0, 0.05) !important;
-  }
+/* General button text safety: text-white on any button is always pure white */
+button .text-white,
+button.text-white,
+[role="button"] .text-white,
+[role="button"].text-white {
+  color: #ffffff !important;
 }

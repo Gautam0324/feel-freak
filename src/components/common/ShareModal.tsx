@@ -76,7 +76,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         {/* Viral Social Share Graphic Card */}
         <div className="p-6 rounded-xl bg-[#050505] border border-neutral-800 space-y-4 shadow-lg text-left">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-black  tracking-tighter text-amber-500 font-sans">
+            <span className="text-sm font-black  tracking-tighter text-[#00ADA5] font-sans">
               FEEL<span className="text-white">FREAK</span>
             </span>
             <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-neutral-900 text-neutral-400 border border-neutral-800">

@@ -42,39 +42,56 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
   return (
     <div className="flex flex-col gap-6 pb-12">
       {/* Hero Header */}
-      <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div
+        className="p-6 sm:p-8 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-bold font-sans">
+            <span className="text-[10px] uppercase tracking-[0.2em] text-[#00ADA5] font-bold font-sans">
               Debate Arena
             </span>
           </div>
-          <h1 className="text-3xl font-black  uppercase tracking-tighter text-white">
+          <h1 className="text-3xl font-black uppercase tracking-tighter" style={{ color: 'var(--color-text-primary)' }}>
             Explore Debates
           </h1>
-          <p className="text-xs text-neutral-400 mt-1 max-w-xl">
+          <p className="text-xs mt-1 max-w-xl" style={{ color: 'var(--color-text-secondary)' }}>
             Vote your position, submit steelmanned arguments, and sway the community toward a Freak Verdict.
           </p>
         </div>
 
         <button
           onClick={() => onOpenCreate('DEBATE')}
-          className="bg-[#f97316] hover:bg-[#ea580c] text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer"
+          className="text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer hover:opacity-95"
+          style={{
+            background: 'linear-gradient(135deg, #00ADA5, #028AC4)',
+          }}
         >
           + Host Debate (+40 FP)
         </button>
       </div>
 
       {/* Tribe Pills & Status Filters */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-neutral-800 pb-3">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--color-border)' }}>
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1">
           <button
             onClick={() => setSelectedTribeId('ALL')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
               selectedTribeId === 'ALL'
-                ? 'bg-[#f97316] text-white font-bold shadow-sm'
-                : 'text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800'
+                ? 'text-white font-bold shadow-sm'
+                : 'border hover:bg-[var(--color-surface-hover)]'
             }`}
+            style={selectedTribeId === 'ALL' ? {
+              background: 'linear-gradient(135deg, #03BDB8, #078BD7)',
+            } : {
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-text-secondary)',
+            }}
           >
             All Tribes
           </button>
@@ -84,9 +101,17 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
               onClick={() => setSelectedTribeId(comm.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
                 selectedTribeId === comm.id
-                  ? 'bg-[#f97316] text-white border-[#f97316] font-bold shadow-sm'
-                  : 'text-neutral-300 hover:text-white bg-neutral-900/80 border-neutral-800 hover:border-neutral-700'
+                  ? 'text-white font-bold shadow-sm'
+                  : 'hover:bg-[var(--color-surface-hover)]'
               }`}
+              style={selectedTribeId === comm.id ? {
+                background: 'linear-gradient(135deg, #03BDB8, #078BD7)',
+                borderColor: 'transparent',
+              } : {
+                backgroundColor: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+                color: 'var(--color-text-secondary)',
+              }}
             >
               <span>{comm.icon}</span>
               <span>{comm.name}</span>
@@ -122,20 +147,25 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
           return (
             <div
               key={deb.id}
-              className="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700 transition-all space-y-4 shadow-sm"
+              className="p-6 rounded-2xl border transition-all space-y-4 shadow-sm"
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+                boxShadow: 'var(--shadow-card)',
+              }}
             >
               {/* Header */}
               <div className="flex items-center justify-between gap-2 text-xs pb-0.5">
                 <div className="flex items-center gap-2 font-mono min-w-0 flex-1 flex-wrap">
-                  <span className="text-[10px] text-[#f97316] font-bold uppercase truncate max-w-[120px]">
+                  <span className="text-[10px] text-[#00ADA5] dark:text-teal-400 font-bold uppercase truncate max-w-[120px]">
                     {deb.communityName}
                   </span>
-                  <span className="text-neutral-600 shrink-0">•</span>
+                  <span className="text-neutral-400 shrink-0">•</span>
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <div className="w-5 h-5 rounded-full bg-[#f97316]/20 border border-[#f97316]/40 text-[#f97316] font-bold text-[10px] flex items-center justify-center font-mono shrink-0">
+                    <div className="w-5 h-5 rounded-full bg-[#00ADA5]/10 border border-[#00ADA5]/30 text-[#00ADA5] dark:text-teal-400 font-bold text-[10px] flex items-center justify-center font-mono shrink-0">
                       {((deb.authorUsername || 'F')[0]).toUpperCase()}
                     </div>
-                    <span className="text-neutral-400 font-medium truncate max-w-[140px]">@{deb.authorUsername}</span>
+                    <span className="font-medium truncate max-w-[140px]" style={{ color: 'var(--color-text-secondary)' }}>@{deb.authorUsername}</span>
                   </div>
                 </div>
 
@@ -156,15 +186,15 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                 onClick={() => onSelectDebate(deb.slug || deb.id)}
                 className="cursor-pointer group"
               >
-                <h3 className="text-lg font-bold text-neutral-100 group-hover:text-amber-400 transition-colors">
+                <h3 className="text-lg font-bold group-hover:text-[#00ADA5] dark:group-hover:text-teal-400 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
                   {deb.title}
                 </h3>
                 {deb.imageUrl && (
-                  <div className="mt-3 rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+                  <div className="mt-3 rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                     <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-80 object-contain" />
                   </div>
                 )}
-                <p className="text-xs text-neutral-400 mt-2 leading-relaxed">
+                <p className="text-xs mt-2 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
                   {deb.description}
                 </p>
               </div>
@@ -178,28 +208,28 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                       if (!isAuthor) onVoteDebate(deb.id, 'A');
                     }}
                     className={`p-4 rounded-2xl border transition-all flex flex-col justify-between relative group ${
-                      !isAuthor ? 'cursor-pointer hover:border-amber-500/80 hover:shadow-md' : 'cursor-default'
+                      !isAuthor ? 'cursor-pointer hover:border-[#00ADA5]/80 hover:shadow-md' : 'cursor-default'
                     }`}
                     style={{
-                      backgroundColor: deb.userVote === 'A' ? 'rgba(245, 158, 11, 0.08)' : 'var(--color-surface-secondary)',
-                      borderColor: deb.userVote === 'A' ? '#f59e0b' : 'var(--color-border)',
+                      backgroundColor: deb.userVote === 'A' ? 'rgba(0, 173, 165, 0.08)' : 'var(--color-surface-secondary)',
+                      borderColor: deb.userVote === 'A' ? '#00ADA5' : 'var(--color-border)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2">
                         <span className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs font-mono border ${
                           deb.userVote === 'A'
-                            ? 'bg-amber-500 text-black border-amber-500'
-                            : 'border-amber-500/30 text-amber-500 bg-amber-500/10'
+                            ? 'bg-gradient-to-r from-[#00ADA5] to-[#028AC4] text-white border-transparent'
+                            : 'border-[#00ADA5]/30 text-[#00ADA5] dark:text-teal-400 bg-[#00ADA5]/10'
                         }`}>
                           A
                         </span>
-                        <span className="text-[11px] font-bold uppercase tracking-wider font-mono text-amber-500">
+                        <span className="text-[11px] font-bold uppercase tracking-wider font-mono text-[#00ADA5] dark:text-teal-400">
                           Option A
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold text-[#00ADA5] dark:text-teal-400 bg-[#00ADA5]/10 border border-[#00ADA5]/20">
                           {deb.votesA.toLocaleString()} votes ({pctA}%)
                         </span>
                       </div>
@@ -218,14 +248,16 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                         }}
                         className={`w-full py-2 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
                           deb.userVote === 'A'
-                            ? 'bg-[#f97316] text-white shadow-sm font-black'
-                            : 'border text-neutral-300 hover:border-[#f97316] hover:text-[#f97316]'
+                            ? 'text-white shadow-sm font-black'
+                            : 'border text-neutral-300 hover:border-[#00ADA5] hover:text-[#00ADA5]'
                         }`}
-                        style={deb.userVote !== 'A' ? {
+                        style={deb.userVote === 'A' ? {
+                          background: 'linear-gradient(135deg, #00ADA5, #028AC4)',
+                        } : {
                           backgroundColor: 'var(--color-surface)',
                           borderColor: 'var(--color-border)',
                           color: 'var(--color-text-primary)',
-                        } : {}}
+                        }}
                       >
                         {deb.userVote === 'A' ? '✓ Voted Option A' : 'Vote Option A (+15 FP)'}
                       </button>
@@ -238,32 +270,28 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                       if (!isAuthor) onVoteDebate(deb.id, 'B');
                     }}
                     className={`p-4 rounded-2xl border transition-all flex flex-col justify-between relative group ${
-                      !isAuthor ? 'cursor-pointer hover:border-[#f97316]/80 hover:shadow-md' : 'cursor-default'
+                      !isAuthor ? 'cursor-pointer hover:border-[#00ADA5]/80 hover:shadow-md' : 'cursor-default'
                     }`}
                     style={{
-                      backgroundColor: deb.userVote === 'B' ? 'rgba(249, 115, 22, 0.08)' : 'var(--color-surface-secondary)',
-                      borderColor: deb.userVote === 'B' ? '#f97316' : 'var(--color-border)',
+                      backgroundColor: deb.userVote === 'B' ? 'rgba(0, 173, 165, 0.08)' : 'var(--color-surface-secondary)',
+                      borderColor: deb.userVote === 'B' ? '#00ADA5' : 'var(--color-border)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2">
                         <span className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs font-mono border ${
                           deb.userVote === 'B'
-                            ? 'bg-[#f97316] text-white border-[#f97316]'
-                            : 'border-neutral-500/30 text-neutral-400 bg-neutral-500/10'
+                            ? 'bg-gradient-to-r from-[#00ADA5] to-[#028AC4] text-white border-transparent'
+                            : 'border-[#00ADA5]/30 text-[#00ADA5] dark:text-teal-400 bg-[#00ADA5]/10'
                         }`}>
                           B
                         </span>
-                        <span className="text-[11px] font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--color-text-secondary)' }}>
+                        <span className="text-[11px] font-bold uppercase tracking-wider font-mono text-[#00ADA5] dark:text-teal-400">
                           Option B
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold" style={{
-                          backgroundColor: 'var(--color-surface)',
-                          borderColor: 'var(--color-border)',
-                          color: 'var(--color-text-muted)',
-                        }}>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold text-[#00ADA5] dark:text-teal-400 bg-[#00ADA5]/10 border border-[#00ADA5]/20">
                           {deb.votesB.toLocaleString()} votes ({pctB}%)
                         </span>
                       </div>
@@ -282,14 +310,16 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                         }}
                         className={`w-full py-2 px-3 rounded-xl text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
                           deb.userVote === 'B'
-                            ? 'bg-[#f97316] text-white shadow-sm font-black'
-                            : 'border text-neutral-300 hover:border-[#f97316] hover:text-[#f97316]'
+                            ? 'text-white shadow-sm font-black'
+                            : 'border text-neutral-300 hover:border-[#00ADA5] hover:text-[#00ADA5]'
                         }`}
-                        style={deb.userVote !== 'B' ? {
+                        style={deb.userVote === 'B' ? {
+                          background: 'linear-gradient(135deg, #00ADA5, #028AC4)',
+                        } : {
                           backgroundColor: 'var(--color-surface)',
                           borderColor: 'var(--color-border)',
                           color: 'var(--color-text-primary)',
-                        } : {}}
+                        }}
                       >
                         {deb.userVote === 'B' ? '✓ Voted Option B' : 'Vote Option B (+15 FP)'}
                       </button>
@@ -298,10 +328,10 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                 </div>
 
                 {/* Live Consensus Duel Bar */}
-                <div className="space-y-1 pt-1">
+                <div className="space-y-1.5 pt-1">
                   <div className="h-2 w-full rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                    <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${pctA}%` }} />
-                    <div className="h-full bg-neutral-600 transition-all duration-500" style={{ width: `${pctB}%` }} />
+                    <div className="h-full bg-gradient-to-r from-[#00ADA5] to-[#028AC4] transition-all duration-500" style={{ width: `${pctA}%` }} />
+                    <div className="h-full bg-neutral-400 dark:bg-neutral-600 transition-all duration-500" style={{ width: `${pctB}%` }} />
                   </div>
                 </div>
 

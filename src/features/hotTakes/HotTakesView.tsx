@@ -60,24 +60,38 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
   return (
     <div className="flex flex-col gap-6 pb-16">
       {/* Header */}
-      <div className="p-6 rounded-2xl bg-neutral-900 border border-neutral-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div
+        className="p-6 rounded-2xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-bold font-sans">
+            <span className="text-[10px] uppercase tracking-[0.2em] text-[#00ADA5] font-bold font-sans">
               Hot Takes Stream
             </span>
           </div>
-          <h1 className="text-3xl font-black  uppercase tracking-tighter text-white">
+          <h1 className="text-3xl font-black uppercase tracking-tighter" style={{ color: 'var(--color-text-primary)' }}>
             Unfiltered Opinions
           </h1>
-          <p className="text-xs text-neutral-400 mt-1 max-w-xl">
-            Short, polarizing takes. React with Agree, Maybe, or Disagree to claim daily FP.
+          <p className="text-xs mt-1 max-w-xl" style={{ color: 'var(--color-text-secondary)' }}>
+            Short, polarizing takes. React with Agree or Disagree to sway the community and claim daily FP.
           </p>
         </div>
       </div>
 
       {/* Quick Take Creator */}
-      <div className="p-5 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-3">
+      <div
+        className="p-5 rounded-2xl border space-y-3 transition-all"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
         <form onSubmit={handlePost} className="space-y-3">
           <textarea
             rows={2}
@@ -85,16 +99,26 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
             placeholder="Drop your most polarizing, unfiltered hot take..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+            className="w-full rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[#00ADA5] border"
+            style={{
+              backgroundColor: 'var(--color-surface-secondary)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-text-primary)',
+            }}
           />
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-neutral-400 font-mono">Tribe Topic:</span>
+              <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>Tribe Topic:</span>
               <select
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                className="bg-neutral-950 border border-neutral-800 rounded-lg px-2.5 py-1 text-xs text-white"
+                className="border rounded-lg px-2.5 py-1 text-xs cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--color-surface-secondary)',
+                  borderColor: 'var(--color-border)',
+                  color: 'var(--color-text-primary)',
+                }}
               >
                 <option value="Technology">Technology (AI Freaks)</option>
                 <option value="Business">Business (Startup Freaks)</option>
@@ -116,7 +140,10 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
             <button
               type="submit"
               disabled={posting}
-              className="bg-[#f97316] hover:bg-[#ea580c] text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              className="text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer disabled:opacity-50 hover:opacity-95"
+              style={{
+                background: 'linear-gradient(135deg, #03B9B2, #0087DD)',
+              }}
             >
               {posting ? 'Firing...' : 'Drop Take (+15 FP)'}
             </button>
@@ -125,14 +152,21 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
       </div>
 
       {/* Tribe Filter Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-neutral-800 pb-2">
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b pb-2" style={{ borderColor: 'var(--color-border)' }}>
         <button
           onClick={() => setSelectedTribeId('ALL')}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
             selectedTribeId === 'ALL'
-              ? 'bg-[#f97316] text-white font-bold shadow-sm'
-              : 'text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800'
+              ? 'text-white font-bold shadow-sm'
+              : 'border hover:bg-[var(--color-surface-hover)]'
           }`}
+          style={selectedTribeId === 'ALL' ? {
+            background: 'linear-gradient(135deg, #03BDB8, #078BD7)',
+          } : {
+            backgroundColor: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            color: 'var(--color-text-secondary)',
+          }}
         >
           All Tribes
         </button>
@@ -142,9 +176,17 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
             onClick={() => setSelectedTribeId(comm.id)}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
               selectedTribeId === comm.id
-                ? 'bg-[#f97316] text-white border-[#f97316] font-bold shadow-sm'
-                : 'text-neutral-300 hover:text-white bg-neutral-900/80 border-neutral-800 hover:border-neutral-700'
+                ? 'text-white font-bold shadow-sm'
+                : 'hover:bg-[var(--color-surface-hover)]'
             }`}
+            style={selectedTribeId === comm.id ? {
+              background: 'linear-gradient(135deg, #03BDB8, #078BD7)',
+              borderColor: 'transparent',
+            } : {
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-text-secondary)',
+            }}
           >
             <span>{comm.icon}</span>
             <span>{comm.name}</span>
@@ -157,18 +199,24 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
         {filtered.map((take) => (
           <div
             key={take.id}
-            className="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700 transition-all space-y-4 shadow-sm"
+            className="p-6 rounded-2xl border transition-all space-y-4 shadow-sm"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              boxShadow: 'var(--shadow-card)',
+            }}
           >
             <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <img
                   src={take.authorAvatar}
                   alt={take.authorUsername}
-                  className="w-8 h-8 rounded-full object-cover border border-neutral-700 shrink-0"
+                  className="w-8 h-8 rounded-full object-cover border shrink-0"
+                  style={{ borderColor: 'var(--color-border)' }}
                 />
                 <div className="min-w-0 truncate">
-                  <span className="font-bold text-white block truncate">@{take.authorUsername}</span>
-                  <span className="text-[10px] text-amber-500">LVL {take.authorLevel}</span>
+                  <span className="font-bold block truncate" style={{ color: 'var(--color-text-primary)' }}>@{take.authorUsername}</span>
+                  <span className="text-[10px] text-[#00ADA5] dark:text-teal-400 font-bold">LVL {take.authorLevel}</span>
                 </div>
                 {take.authorId !== currentUser?.id && take.authorUsername !== currentUser?.username && (
                   <button
@@ -187,11 +235,18 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                         console.error('Follow error:', e);
                       }
                     }}
-                    className={`shrink-0 ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase transition-all cursor-pointer ${
+                    className={`shrink-0 ml-1 px-2.5 py-1 rounded-xl text-[10px] font-mono font-bold uppercase transition-all cursor-pointer ${
                       currentUser?.followingUserIds?.includes(take.authorId)
-                        ? 'bg-neutral-800 text-neutral-400 border border-neutral-700 hover:text-red-400'
-                        : 'bg-amber-500 hover:bg-amber-400 text-black font-black'
+                        ? 'border hover:text-red-500'
+                        : 'text-white shadow-sm'
                     }`}
+                    style={currentUser?.followingUserIds?.includes(take.authorId) ? {
+                      backgroundColor: 'var(--color-surface-secondary)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-secondary)',
+                    } : {
+                      background: 'linear-gradient(135deg, #00ADA5, #028AC4)',
+                    }}
                   >
                     {currentUser?.followingUserIds?.includes(take.authorId) ? 'Following' : '+ Follow'}
                   </button>
@@ -199,24 +254,25 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0 ml-auto">
-                <span className="text-[10px] text-neutral-400 uppercase font-mono max-w-[110px] truncate">
+                <span className="text-[10px] uppercase font-mono max-w-[110px] truncate" style={{ color: 'var(--color-text-muted)' }}>
                   #{take.topic}
                 </span>
                 <button
                   onClick={() => onOpenShare(take.content, `Hot Take by @${take.authorUsername}`, 'DEBATE', { id: take.id, takeId: take.id, votesA: take.reactions.agree, votesB: take.reactions.disagree, sideA: 'AGREE', sideB: 'DISAGREE' })}
-                  className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
+                  className="hover:opacity-75 transition-colors cursor-pointer"
+                  style={{ color: 'var(--color-text-muted)' }}
                 >
                   <Share2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            <p className="text-base font-semibold text-neutral-100 leading-snug">
+            <p className="text-base font-semibold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
               "{take.content}"
             </p>
 
             {take.imageUrl && (
-              <div className="rounded-xl overflow-hidden border border-neutral-800 max-h-80 bg-neutral-950/80 flex items-center justify-center">
+              <div className="rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
                 <img src={take.imageUrl} alt="Hot Take Attachment" className="w-full max-h-80 object-contain" />
               </div>
             )}

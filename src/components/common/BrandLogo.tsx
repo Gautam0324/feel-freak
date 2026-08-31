@@ -6,120 +6,85 @@ export type LogoSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 interface BrandLogoProps {
   variant?: LogoVariant;
   size?: LogoSize;
-  color?: string; // e.g. '#b92b27', '#f59e0b', '#ffffff', '#111827', or 'currentColor'
+  color?: string;
   className?: string;
   showTagline?: boolean;
 }
 
+export const LOGO_SRC = '/5e1c137b-101c-4614-ac4c-f3879c6fe059.png';
+
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'full',
   size = 'md',
-  color = 'currentColor',
   className = '',
   showTagline = false,
 }) => {
-  // Dimensions & Typography mapping
+  // Proportions: Balanced icon height and text size
   const config = {
-    xs: { iconSize: 18, textClass: 'text-sm', taglineClass: 'text-[7px]', gap: 'gap-1.5', badgePadding: 'p-1.5' },
-    sm: { iconSize: 22, textClass: 'text-base', taglineClass: 'text-[8px]', gap: 'gap-2', badgePadding: 'p-2' },
-    md: { iconSize: 28, textClass: 'text-lg sm:text-xl', taglineClass: 'text-[9px]', gap: 'gap-2.5', badgePadding: 'p-2.5' },
-    lg: { iconSize: 38, textClass: 'text-2xl sm:text-3xl', taglineClass: 'text-[10px]', gap: 'gap-3', badgePadding: 'p-3.5' },
-    xl: { iconSize: 52, textClass: 'text-4xl sm:text-5xl', taglineClass: 'text-xs', gap: 'gap-4', badgePadding: 'p-5' },
+    xs: { height: 32, textSize: 'text-2xl', gap: 'gap-2' },
+    sm: { height: 40, textSize: 'text-3xl', gap: 'gap-2.5' },
+    md: { height: 50, textSize: 'text-3xl sm:text-4xl', gap: 'gap-3' },
+    lg: { height: 64, textSize: 'text-4xl sm:text-5xl', gap: 'gap-3.5' },
+    xl: { height: 80, textSize: 'text-5xl sm:text-6xl', gap: 'gap-4' },
   }[size];
 
-  // Pure single-color SVG emblem: Sharp Conviction Flame with Clash Core & Dual Notches
-  const Emblem = (
-    <svg
-      width={config.iconSize}
-      height={config.iconSize}
-      viewBox="0 0 40 40"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0 transition-transform duration-200 group-hover:scale-105"
-      aria-label="FeelFreak Logo Emblem"
-    >
-      {/* Outer Flame Contour */}
-      <path
-        d="M20 3C20 3 9 13.5 9 24C9 30.5 13.8 37 20 37C26.2 37 31 30.5 31 24C31 13.5 20 3 20 3Z"
-        fill={color}
-        fillOpacity="0.15"
-        stroke={color}
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Inner Clashing Lightning Blade (Solid Single Color) */}
-      <path
-        d="M22 10L14 22H21L18 31L26 19H19L22 10Z"
-        fill={color}
-      />
-    </svg>
+  // Image Logo Element
+  const LogoImage = (
+    <img
+      src={LOGO_SRC}
+      alt="Feel Freak"
+      style={{ height: `${config.height}px`, width: 'auto' }}
+      className="object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+    />
+  );
+
+  // Cursive Stylized Wordmark (feel freak) with generous vertical line-height and padding so descenders/loops are not clipped
+  const CursiveWordmark = (
+    <div className="flex items-center tracking-normal select-none overflow-visible">
+      <span
+        style={{
+          fontFamily: "'Pacifico', 'Caveat', 'Great Vibes', cursive",
+          background: 'linear-gradient(135deg, #00ADA5 0%, #028AC4 100%)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          lineHeight: 1.45,
+          paddingTop: '0.12em',
+          paddingBottom: '0.4em',
+          paddingRight: '0.15em',
+          paddingLeft: '0.05em',
+          filter: 'drop-shadow(0 2px 8px rgba(0, 173, 165, 0.2))',
+          letterSpacing: '0.5px',
+          display: 'inline-block',
+        }}
+        className={`font-normal overflow-visible transition-transform group-hover:scale-105 duration-200 ${config.textSize}`}
+      >
+        feel freak
+      </span>
+    </div>
   );
 
   if (variant === 'icon') {
     return (
       <div className={`inline-flex items-center justify-center ${className}`}>
-        {Emblem}
-      </div>
-    );
-  }
-
-  if (variant === 'badge') {
-    return (
-      <div 
-        className={`inline-flex items-center justify-center rounded-2xl border transition-all ${config.badgePadding} ${className}`}
-        style={{
-          borderColor: color === 'currentColor' ? 'var(--color-border)' : `${color}40`,
-          backgroundColor: color === 'currentColor' ? 'var(--color-surface)' : `${color}10`,
-        }}
-      >
-        {Emblem}
+        {LogoImage}
       </div>
     );
   }
 
   if (variant === 'wordmark') {
     return (
-      <div className={`inline-flex flex-col select-none ${className}`}>
-        <span
-          className={`font-black font-mono tracking-tight uppercase leading-none ${config.textClass}`}
-          style={{ color }}
-        >
-          <span className="font-medium tracking-normal opacity-90">FEEL</span>
-          <span className="font-black tracking-tighter ml-0.5">FREAK</span>
-        </span>
-        {showTagline && (
-          <span
-            className={`${config.taglineClass} font-mono tracking-widest uppercase opacity-70 mt-1`}
-            style={{ color }}
-          >
-            High-Conviction Arena
-          </span>
-        )}
+      <div className={`inline-flex items-center select-none overflow-visible ${className}`}>
+        {CursiveWordmark}
       </div>
     );
   }
 
-  // Full Variant (Emblem + Wordmark)
+  // Full Variant: Logo Image + Cursive Wordmark
   return (
-    <div className={`group inline-flex items-center select-none ${config.gap} ${className}`}>
-      {Emblem}
-      <div className="flex flex-col justify-center">
-        <span
-          className={`font-black font-mono tracking-tight uppercase leading-none flex items-center ${config.textClass}`}
-          style={{ color }}
-        >
-          <span className="font-semibold tracking-normal opacity-90">FEEL</span>
-          <span className="font-black tracking-tighter ml-0.5">FREAK</span>
-        </span>
-        {showTagline && (
-          <span
-            className={`${config.taglineClass} font-mono tracking-widest uppercase opacity-60 mt-1 leading-none`}
-            style={{ color }}
-          >
-            Debate Platform
-          </span>
-        )}
+    <div className={`group inline-flex items-center select-none overflow-visible ${config.gap} ${className}`}>
+      {LogoImage}
+      <div className="flex items-center overflow-visible">
+        {CursiveWordmark}
       </div>
     </div>
   );

@@ -64,28 +64,29 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
               onClick={() => setActiveTab(item.id)}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-medium text-sm transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-red-500/10 text-red-500 font-semibold'
-                  : 'hover:bg-neutral-500/10'
+                  ? 'text-white font-bold shadow-sm'
+                  : 'hover:bg-neutral-500/10 text-neutral-600'
               }`}
-              style={{
-                color: isActive ? '#f97316' : 'var(--color-text-secondary)',
-              }}
+              style={
+                isActive
+                  ? { background: 'linear-gradient(135deg, #00ADA5, #028AC4)' }
+                  : undefined
+              }
             >
               <div className="flex items-center gap-3">
                 <Icon
                   className="w-4 h-4"
-                  style={{ color: isActive ? '#f97316' : 'var(--color-text-muted)' }}
+                  style={{ color: isActive ? '#ffffff' : 'inherit' }}
                 />
                 <span>{item.label}</span>
               </div>
               {item.badge && (
                 <span
-                  className="text-[9px] font-bold px-1.5 py-0.2 rounded-md font-mono border"
-                  style={{
-                    backgroundColor: 'var(--color-surface-secondary)',
-                    borderColor: 'var(--color-border)',
-                    color: 'var(--color-text-muted)',
-                  }}
+                  className={`text-[9px] font-bold px-1.5 py-0.2 rounded-md font-mono border ${
+                    isActive
+                      ? 'bg-white/20 text-white border-white/30'
+                      : 'bg-neutral-100 text-neutral-500 border-neutral-200'
+                  }`}
                 >
                   {item.badge}
                 </span>
@@ -100,14 +101,12 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
         <button
           id="sidebar-restart-tour-btn"
           onClick={restartTutorial}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-xs font-mono font-bold transition-all hover:bg-[var(--color-surface-hover)] cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-white text-xs font-mono font-bold transition-all cursor-pointer shadow-sm hover:opacity-95"
           style={{
-            borderColor: 'var(--color-border)',
-            color: 'var(--color-text-secondary)',
-            backgroundColor: 'var(--color-surface-secondary)',
+            background: 'linear-gradient(135deg, #07D2B2, #0489E3)',
           }}
         >
-          <Compass className="w-3.5 h-3.5 text-[#f97316]" />
+          <Compass className="w-4 h-4 text-white" />
           <span>Interactive Tour</span>
         </button>
       </div>

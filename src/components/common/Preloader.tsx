@@ -61,13 +61,13 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
           }}
           className="relative mb-8"
         >
-          <div className="w-24 h-24 rounded-3xl bg-gradient-to-tr from-amber-500 via-purple-600 to-indigo-500 p-0.5 shadow-2xl shadow-purple-500/30">
+          <div className="w-24 h-24 rounded-3xl bg-gradient-to-tr from-[#00ADA5] via-[#028AC4] to-[#0489E3] p-0.5 shadow-2xl shadow-[#00ADA5]/30">
             <div className="w-full h-full bg-[#0d0d14] rounded-[22px] flex items-center justify-center relative overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-tr from-amber-500/20 to-transparent opacity-50" />
-              <Flame className="w-12 h-12 text-amber-400 fill-amber-400 drop-shadow-[0_0_20px_rgba(251,191,36,0.8)] animate-bounce" />
+              <div className="absolute inset-0 bg-gradient-to-tr from-[#00ADA5]/20 to-transparent opacity-50" />
+              <img src="/5e1c137b-101c-4614-ac4c-f3879c6fe059.png" alt="FeelFreak Logo" className="w-16 h-16 rounded-xl object-contain drop-shadow-[0_0_20px_rgba(0,173,165,0.8)]" />
             </div>
           </div>
-          <div className="absolute -bottom-2 -right-2 w-8 h-8 rounded-xl bg-purple-600/90 border border-purple-400/50 flex items-center justify-center shadow-lg">
+          <div className="absolute -bottom-2 -right-2 w-8 h-8 rounded-xl bg-gradient-to-r from-[#00ADA5] to-[#028AC4] border border-white/20 flex items-center justify-center shadow-lg">
             <Zap className="w-4 h-4 text-white fill-white" />
           </div>
         </motion.div>
@@ -79,7 +79,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
           className="text-center mb-6"
         >
           <h1 className="text-3xl font-black  tracking-tighter text-white uppercase font-sans">
-            FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-pink-500 to-indigo-400">FREAK</span>
+            FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00ADA5] via-[#028AC4] to-[#0489E3]">FREAK</span>
           </h1>
           <p className="text-xs tracking-widest text-zinc-400 uppercase font-mono mt-1">
             Raw Takes • Pure Stakes • Daily Arena
@@ -89,7 +89,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
         {/* Progress Bar Container */}
         <div className="w-full bg-zinc-900/90 border border-zinc-800 rounded-full h-3 p-0.5 overflow-hidden shadow-inner mb-3">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-amber-500 via-pink-500 to-indigo-500"
+            className="h-full rounded-full bg-gradient-to-r from-[#00ADA5] via-[#028AC4] to-[#0489E3]"
             style={{ width: `${progress}%` }}
             transition={{ ease: 'easeOut', duration: 0.2 }}
           />

@@ -105,12 +105,13 @@ export const COUNTRIES = [
   { code: 'US', name: 'United States', flag: '🇺🇸' },
   { code: 'IN', name: 'India', flag: '🇮🇳' },
   { code: 'GB', name: 'United Kingdom', flag: '🇬🇧' },
+  { code: 'AE', name: 'United Arab Emirates', flag: '🇦🇪' },
+  { code: 'ZA', name: 'South Africa', flag: '🇿🇦' },
   { code: 'CA', name: 'Canada', flag: '🇨🇦' },
   { code: 'DE', name: 'Germany', flag: '🇩🇪' },
   { code: 'JP', name: 'Japan', flag: '🇯🇵' },
   { code: 'AU', name: 'Australia', flag: '🇦🇺' },
   { code: 'SG', name: 'Singapore', flag: '🇸🇬' },
-  { code: 'AE', name: 'United Arab Emirates', flag: '🇦🇪' },
   { code: 'FR', name: 'France', flag: '🇫🇷' },
   { code: 'BR', name: 'Brazil', flag: '🇧🇷' },
   { code: 'KR', name: 'South Korea', flag: '🇰🇷' },
@@ -481,78 +482,36 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }}
       >
         {/* Top Edge Gradient Laser Line */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 via-rose-500 to-purple-500 opacity-90 z-20" />
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#00ADA5] to-[#028AC4] opacity-90 z-20" />
 
         {/* Futuristic Corner Tick Marks */}
-        <div className="absolute top-3 left-3 w-2.5 h-2.5 border-t border-l border-amber-500/50 pointer-events-none z-20" />
-        <div className="absolute top-3 right-3 w-2.5 h-2.5 border-t border-r border-purple-500/50 pointer-events-none z-20" />
-        <div className="absolute bottom-3 left-3 w-2.5 h-2.5 border-b border-l border-purple-500/50 pointer-events-none z-20" />
-        <div className="absolute bottom-3 right-3 w-2.5 h-2.5 border-b border-r border-amber-500/50 pointer-events-none z-20" />
+        <div className="absolute top-3 left-3 w-2.5 h-2.5 border-t border-l border-[#00ADA5]/50 pointer-events-none z-20" />
+        <div className="absolute top-3 right-3 w-2.5 h-2.5 border-t border-r border-[#00ADA5]/50 pointer-events-none z-20" />
+        <div className="absolute bottom-3 left-3 w-2.5 h-2.5 border-b border-l border-[#00ADA5]/50 pointer-events-none z-20" />
+        <div className="absolute bottom-3 right-3 w-2.5 h-2.5 border-b border-r border-[#00ADA5]/50 pointer-events-none z-20" />
 
         {/* LEFT SIDE: Platform Storytelling & Core Arena Lore */}
         <div
           ref={leftShowcaseRef}
           className={`lg:col-span-6 p-8 sm:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r relative overflow-hidden transition-colors ${isLight
-            ? 'border-slate-200 bg-gradient-to-br from-slate-50 via-white to-amber-50/30'
+            ? 'border-slate-200 bg-gradient-to-br from-slate-50 via-white to-blue-50/20'
             : 'border-white/[0.08] bg-gradient-to-br from-[#0c0e1a]/95 via-[#080a12]/90 to-[#05060b]/95'
             }`}
         >
           {/* Subtle Cyber Grid */}
-          <div className="absolute inset-0 bg-[radial-gradient(#3e3e58_1px,transparent_1px)] [background-size:18px_18px] opacity-15 pointer-events-none" />
+          <div className="absolute inset-0 bg-[radial-gradient(#00ADA5_1px,transparent_1px)] [background-size:18px_18px] opacity-10 pointer-events-none" />
 
           {/* Top Branding */}
           <div className="relative z-10">
             <div className="flex items-center gap-3.5 mb-6">
               <div className="relative w-12 h-12 shrink-0 group">
-                <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 opacity-70 blur-md group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                <div className="relative w-full h-full rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-[1.5px] shadow-lg shadow-purple-950/40">
-                  <div className="w-full h-full rounded-[14px] bg-[#090b14] flex items-center justify-center overflow-hidden relative">
-                    <div className="absolute inset-0 bg-[radial-gradient(#f59e0b_0.5px,transparent_0.5px)] opacity-20 [background-size:6px_6px]" />
-                    <svg
-                      viewBox="0 0 48 48"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="w-full h-full p-2 transform group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_10px_rgba(245,158,11,0.8)]"
-                    >
-                      <defs>
-                        <linearGradient id="auth-flame-left" x1="8" y1="40" x2="24" y2="4" gradientUnits="userSpaceOnUse">
-                          <stop stopColor="#F59E0B" />
-                          <stop offset="0.5" stopColor="#EF4444" />
-                          <stop offset="1" stopColor="#EC4899" />
-                        </linearGradient>
-                        <linearGradient id="auth-flame-right" x1="40" y1="40" x2="24" y2="4" gradientUnits="userSpaceOnUse">
-                          <stop stopColor="#8B5CF6" />
-                          <stop offset="0.5" stopColor="#6366F1" />
-                          <stop offset="1" stopColor="#3B82F6" />
-                        </linearGradient>
-                        <linearGradient id="auth-core-spark" x1="24" y1="12" x2="24" y2="38" gradientUnits="userSpaceOnUse">
-                          <stop stopColor="#FFFFFF" />
-                          <stop offset="0.4" stopColor="#FDE047" />
-                          <stop offset="1" stopColor="#F97316" />
-                        </linearGradient>
-                      </defs>
-                      <path
-                        d="M14 38C10 32 10 24 16 16C17 21 20 23 21 21C22 18 20 12 24 6C27 12 30 16 26 23C30 21 32 17 34 22C37 28 35 34 32 38C28 42 18 42 14 38Z"
-                        fill="url(#auth-flame-left)"
-                        opacity="0.9"
-                      />
-                      <path
-                        d="M34 38C38 32 38 24 32 16C31 21 28 23 27 21C26 18 28 12 24 6C21 12 18 16 22 23C18 21 16 17 14 22C11 28 13 34 16 38C20 42 30 42 34 38Z"
-                        fill="url(#auth-flame-right)"
-                        opacity="0.75"
-                        style={{ mixBlendMode: 'screen' }}
-                      />
-                      <path
-                        d="M25 10L18 26H25L23 38L32 22H25L27 10Z"
-                        fill="url(#auth-core-spark)"
-                      />
-                    </svg>
-                  </div>
+                <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-md">
+                  <img src="/5e1c137b-101c-4614-ac4c-f3879c6fe059.png" alt="FeelFreak Logo" className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300" />
                 </div>
               </div>
               <div>
-                <h1 className={`text-2xl sm:text-3xl font-black italic tracking-tighter uppercase font-mono ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  FEEL<span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-rose-500 to-purple-500 ml-0.5">FREAK</span>
+                <h1 className={`text-2xl sm:text-3xl font-black italic tracking-tighter uppercase font-mono ${isLight ? 'text-[#00ADA5]' : 'text-white'}`}>
+                  FEEL<span className="text-[#00ADA5] dark:text-teal-400 ml-0.5">FREAK</span>
                 </h1>
                 <p className={`text-[10px] font-mono tracking-widest uppercase ${isLight ? 'text-slate-500' : 'text-neutral-400'}`}>
                   Arena of High Conviction
@@ -562,17 +521,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             {/* Custom Requested Lines */}
             <div className="space-y-3.5">
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-mono text-[10px] font-bold uppercase tracking-wider ${isLight
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-700'
-                : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                }`}>
-                <Zap className="w-3 h-3 text-amber-500" />
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-mono text-[10px] font-bold uppercase tracking-wider bg-[#00ADA5]/10 border-[#00ADA5]/20 text-[#00ADA5] dark:text-teal-400`}>
+                <Zap className="w-3 h-3 text-[#00ADA5] dark:text-teal-400" />
                 High-Stakes Debate Protocol
               </span>
 
               <h2 className={`text-2xl sm:text-3xl font-black leading-tight tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
                 &ldquo;Stop Whispering. <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-rose-500 to-purple-500">Start Debating.&rdquo;</span>
+                <span className="text-[#00ADA5] dark:text-teal-400">Start Debating.&rdquo;</span>
               </h2>
 
               <p className={`text-xs sm:text-sm leading-relaxed max-w-md ${isLight ? 'text-slate-600' : 'text-neutral-400'}`}>
@@ -583,17 +539,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {/* Middle 3 Core Pillars Cards */}
           <div className="relative z-10 space-y-3 py-6 my-auto">
-            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-amber-500/40 transition-colors group ${isLight
+            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-[#00ADA5]/40 transition-colors group ${isLight
               ? 'bg-slate-50/90 border-slate-200/80 shadow-sm'
               : 'bg-[#0e111f]/70 border-white/[0.06]'
               }`}>
-              <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+              <div className="p-2 rounded-xl bg-[#00ADA5]/10 text-[#00ADA5] dark:text-teal-400 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
                 <Swords className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <h4 className={`text-xs font-bold font-mono flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
                   <span>1v1 Live Debate Clashes</span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500 text-black font-black uppercase">LIVE</span>
+                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-gradient-to-r from-[#00ADA5] to-[#028AC4] text-white font-black uppercase">LIVE</span>
                 </h4>
                 <p className={`text-[11px] mt-0.5 leading-snug ${isLight ? 'text-slate-500' : 'text-neutral-400'}`}>
                   Challenge opponents in real-time round-based arenas judged by community consensus.
@@ -601,11 +557,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
-            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-purple-500/40 transition-colors group ${isLight
+            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-[#00ADA5]/40 transition-colors group ${isLight
               ? 'bg-slate-50/90 border-slate-200/80 shadow-sm'
               : 'bg-[#0e111f]/70 border-white/[0.06]'
               }`}>
-              <div className="p-2 rounded-xl bg-purple-500/10 text-purple-500 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+              <div className="p-2 rounded-xl bg-[#00ADA5]/10 text-[#00ADA5] dark:text-teal-400 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
                 <Radio className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -618,11 +574,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
-            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-emerald-500/40 transition-colors group ${isLight
+            <div className={`p-3.5 rounded-2xl border backdrop-blur-sm flex items-start gap-3 hover:border-[#00ADA5]/40 transition-colors group ${isLight
               ? 'bg-slate-50/90 border-slate-200/80 shadow-sm'
               : 'bg-[#0e111f]/70 border-white/[0.06]'
               }`}>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+              <div className="p-2 rounded-xl bg-[#00ADA5]/10 text-[#00ADA5] dark:text-teal-400 shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
                 <Trophy className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -662,9 +618,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setError(null);
                   }}
                   className={`py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer font-mono ${mode === 'login'
-                    ? isLight
-                      ? 'bg-white text-slate-900 shadow-sm border border-slate-200 font-black'
-                      : 'bg-neutral-800 text-white shadow-lg shadow-black/60 border border-white/10'
+                    ? 'bg-gradient-to-r from-[#00ADA5] to-[#028AC4] text-white shadow-sm font-black'
                     : isLight
                       ? 'text-slate-500 hover:text-slate-900'
                       : 'text-neutral-400 hover:text-white'
@@ -680,7 +634,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setError(null);
                   }}
                   className={`py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer font-mono ${mode === 'register'
-                    ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white shadow-md font-black'
+                    ? 'bg-gradient-to-r from-[#00ADA5] to-[#028AC4] text-white shadow-sm font-black'
                     : isLight
                       ? 'text-slate-500 hover:text-slate-900'
                       : 'text-neutral-400 hover:text-white'
@@ -720,7 +674,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <span className={`text-[10px] font-bold ${isLight ? 'text-slate-400' : 'text-neutral-500'}`}>REQUIRED</span>
                     </label>
                     <div className="relative group">
-                      <UserIcon className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-amber-600' : 'text-neutral-500 group-focus-within:text-amber-400'
+                      <UserIcon className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-[#00ADA5]' : 'text-neutral-500 group-focus-within:text-teal-400'
                         }`} />
                       <input
                         type="text"
@@ -729,8 +683,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         value={loginInput}
                         onChange={(e) => setLoginInput(e.target.value)}
                         className={`w-full border rounded-xl pl-11 pr-4 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${isLight
-                          ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-amber-500 focus:ring-amber-500/20'
-                          : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-amber-500 focus:ring-amber-500/50'
+                          ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-[#00ADA5] focus:ring-[#00ADA5]/20'
+                          : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-[#00ADA5] focus:ring-[#00ADA5]/50'
                           }`}
                       />
                     </div>
@@ -742,7 +696,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       Password
                     </label>
                     <div className="relative group">
-                      <Lock className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-purple-600' : 'text-neutral-500 group-focus-within:text-purple-400'
+                      <Lock className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-[#00ADA5]' : 'text-neutral-500 group-focus-within:text-teal-400'
                         }`} />
                       <input
                         type={showPassword ? 'text' : 'password'}
@@ -751,8 +705,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className={`w-full border rounded-xl pl-11 pr-11 py-3 text-xs focus:outline-none focus:ring-1 transition-all font-mono ${isLight
-                          ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500 focus:ring-purple-500/20'
-                          : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-purple-500 focus:ring-purple-500/50'
+                          ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-[#00ADA5] focus:ring-[#00ADA5]/20'
+                          : 'bg-[#05060b]/90 border-neutral-800 text-white placeholder-neutral-600 focus:border-[#00ADA5] focus:ring-[#00ADA5]/50'
                           }`}
                       />
                       <button
@@ -770,7 +724,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     ref={ctaButtonRef}
                     type="submit"
                     disabled={loading}
-                    className="w-full mt-3 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 hover:opacity-95 text-white font-black text-xs uppercase tracking-widest font-mono shadow-xl transition-all transform hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full mt-3 py-3.5 rounded-xl bg-gradient-to-r from-[#00ADA5] to-[#028AC4] hover:opacity-95 text-white font-black text-xs uppercase tracking-widest font-mono shadow-md transition-all transform hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <div className="flex items-center gap-2">

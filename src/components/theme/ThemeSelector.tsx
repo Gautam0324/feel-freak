@@ -225,7 +225,10 @@ export const ThemeSelector: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="px-3 py-1.5 rounded-lg bg-amber-500 text-black font-bold font-mono text-[11px] shadow-sm hover:bg-amber-400 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-white font-bold font-mono text-[11px] shadow-sm hover:opacity-95 cursor-pointer"
+                style={{
+                  background: 'linear-gradient(135deg, #00ADA5, #028AC4)',
+                }}
               >
                 Action Button
               </button>

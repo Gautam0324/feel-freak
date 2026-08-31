@@ -720,7 +720,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
         setActiveTab={navigateToTab}
       >
         <div
-          className="h-screen w-screen overflow-hidden flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-black transition-colors duration-200"
+          className="h-screen w-screen overflow-hidden flex flex-col font-sans antialiased selection:bg-[#00ADA5] selection:text-white transition-colors duration-200"
           style={{
             backgroundColor: 'var(--color-bg-primary)',
             color: 'var(--color-text-primary)',

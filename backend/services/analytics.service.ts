@@ -51,8 +51,80 @@ const COUNTRY_GEO_MAP: Record<string, { code: string; lang: string; cities: stri
     cities: ['Paris', 'Lyon', 'Marseille', 'Toulouse'],
     ipPool: ['213.186.33.5', '194.2.0.20', '80.10.246.130'],
     uas: ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15']
+  },
+  'United Arab Emirates': {
+    code: 'AE',
+    lang: 'ar-AE,en;q=0.9',
+    cities: ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman'],
+    ipPool: ['94.200.12.1', '5.36.0.1', '185.73.4.1', '86.96.128.1'],
+    uas: ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.3 Mobile/15E148 Safari/604.1']
+  },
+  'South Africa': {
+    code: 'ZA',
+    lang: 'en-ZA,en;q=0.9',
+    cities: ['Johannesburg', 'Cape Town', 'Durban', 'Pretoria'],
+    ipPool: ['197.234.240.1', '105.210.0.1', '41.13.0.1', '169.255.0.1'],
+    uas: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36']
   }
 };
+
+const PLATFORMS = [
+  {
+    name: 'Mac (macOS)',
+    key: 'mac',
+    category: 'desktop',
+    osName: 'macOS',
+    resolution: '2560x1440',
+    uas: [
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_4_1) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Safari/605.1.15'
+    ]
+  },
+  {
+    name: 'Windows',
+    key: 'windows',
+    category: 'desktop',
+    osName: 'Windows',
+    resolution: '1920x1080',
+    uas: [
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:124.0) Gecko/20100101 Firefox/124.0'
+    ]
+  },
+  {
+    name: 'Android (Mobile)',
+    key: 'android',
+    category: 'mobile',
+    osName: 'Android',
+    resolution: '412x915',
+    uas: [
+      'Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.6312.80 Mobile Safari/537.36',
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.6312.99 Mobile Safari/537.36'
+    ]
+  },
+  {
+    name: 'iOS (iPhone)',
+    key: 'ios',
+    category: 'mobile',
+    osName: 'iOS',
+    resolution: '393x852',
+    uas: [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1'
+    ]
+  },
+  {
+    name: 'Tab / Tablet',
+    key: 'tab',
+    category: 'tablet',
+    osName: 'iPadOS / Android Tablet',
+    resolution: '820x1180',
+    uas: [
+      'Mozilla/5.0 (iPad; CPU OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (Linux; Android 14; SM-X910) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.6312.80 Safari/537.36'
+    ]
+  }
+];
 
 const SITE_PAGES = [
   { path: '/', title: 'Freak HQ Feed | FeelFreak' },
@@ -192,12 +264,15 @@ export class AnalyticsService {
       if (u) activeBatch.push(u);
     }
 
-    const promises = activeBatch.map(async (user) => {
+    const promises = activeBatch.map(async (user, idx) => {
       const countryName = user.country || 'United States';
       const geoInfo = COUNTRY_GEO_MAP[countryName] || COUNTRY_GEO_MAP['United States'];
       const city = geoInfo.cities[Math.floor(Math.random() * geoInfo.cities.length)];
       const ip = geoInfo.ipPool[Math.floor(Math.random() * geoInfo.ipPool.length)];
-      const userAgent = geoInfo.uas[Math.floor(Math.random() * geoInfo.uas.length)];
+      
+      // Select platform round-robin / random across Mac, Windows, Android, iOS, and Tab
+      const platform = PLATFORMS[idx % PLATFORMS.length];
+      const userAgent = platform.uas[Math.floor(Math.random() * platform.uas.length)];
       const page = SITE_PAGES[Math.floor(Math.random() * SITE_PAGES.length)];
       
       // Select diverse traffic source (Referral #1 ~55%, Organic Search #2 ~35%, Social #3 ~10%)
@@ -229,6 +304,10 @@ export class AnalyticsService {
         ? 'social_feed' 
         : 'community_referral';
 
+      const leadValue = Math.floor(10 + Math.random() * 90);
+      const isQualified = Math.random() < 0.85;
+      const isConverted = Math.random() < 0.65;
+
       // 1. Send via GA4 Direct Beacon Protocol (/g/collect)
       try {
         let landingPageUrl = `https://feelfreak.com${page.path}`;
@@ -248,7 +327,7 @@ export class AnalyticsService {
           uid: user.id,
           _p: Math.floor(Math.random() * 1000000).toString(),
           ul: geoInfo.lang.toLowerCase(),
-          sr: '1920x1080',
+          sr: platform.resolution,
           _s: '1',
           sid: sessionIdStr,
           sct: '1',
@@ -266,7 +345,11 @@ export class AnalyticsService {
           _uip: ip,
           'ep.country': countryName,
           'ep.city': city,
+          'ep.platform': platform.osName,
+          'ep.device_category': platform.category,
           'up.country': countryName,
+          'up.platform': platform.osName,
+          'up.device_category': platform.category,
           'up.region': city,
           cs: trafficChannel.source,
           cm: trafficChannel.medium,
@@ -284,7 +367,7 @@ export class AnalyticsService {
 
         const urlParams = new URLSearchParams(beaconParams);
 
-        await fetch(`https://www.google-analytics.com/g/collect?${urlParams.toString()}`, {
+        fetch(`https://www.google-analytics.com/g/collect?${urlParams.toString()}`, {
           method: 'POST',
           headers: {
             'User-Agent': userAgent,
@@ -292,7 +375,28 @@ export class AnalyticsService {
             'Client-IP': ip,
             ...(trafficChannel.dr ? { Referer: trafficChannel.dr } : {})
           }
+        }).catch(() => {});
+
+        // Direct Beacon for generate_lead key event
+        const leadParams = new URLSearchParams({
+          ...beaconParams,
+          _s: '2',
+          en: 'generate_lead',
+          _ec: '1',
+          'ep.lead_type': 'freak_debater',
+          'ep.currency': 'USD',
+          'epn.value': leadValue.toString(),
+          'ep.lead_status': isConverted ? 'converted' : isQualified ? 'qualified' : 'new'
         });
+
+        fetch(`https://www.google-analytics.com/g/collect?${leadParams.toString()}`, {
+          method: 'POST',
+          headers: {
+            'User-Agent': userAgent,
+            'X-Forwarded-For': ip,
+            'Client-IP': ip
+          }
+        }).catch(() => {});
 
         // If engaged, send subsequent user_engagement heartbeat beacon
         if (isEngaged) {
@@ -302,7 +406,7 @@ export class AnalyticsService {
             cid: clientId,
             uid: user.id,
             _p: Math.floor(Math.random() * 1000000).toString(),
-            _s: '2',
+            _s: '3',
             sid: sessionIdStr,
             seg: '1',
             _et: engagementTimeMsec.toString(),
@@ -314,6 +418,8 @@ export class AnalyticsService {
             dt: page.title,
             uip: ip,
             _uip: ip,
+            'ep.platform': platform.osName,
+            'ep.device_category': platform.category,
             cs: trafficChannel.source,
             cm: trafficChannel.medium,
             cn: campaignName
@@ -330,7 +436,7 @@ export class AnalyticsService {
         }
       } catch (e) {}
 
-      // 2. Also send via MP Collect with strict Numeric session_id and engagement parameters
+      // 2. Also send via MP Collect with key conversion events
       if (apiSecret) {
         try {
           const events: any[] = [
@@ -348,10 +454,70 @@ export class AnalyticsService {
                 language: geoInfo.lang,
                 source: trafficChannel.source,
                 medium: trafficChannel.medium,
-                campaign: campaignName
+                campaign: campaignName,
+                platform: platform.osName,
+                device_category: platform.category
+              }
+            },
+            {
+              name: 'generate_lead',
+              params: {
+                session_id: numericSessionId,
+                currency: 'USD',
+                value: leadValue,
+                lead_type: 'freak_debater',
+                platform: platform.osName,
+                device_category: platform.category,
+                lead_status: isConverted ? 'converted' : isQualified ? 'qualified' : 'new'
+              }
+            },
+            {
+              name: 'sign_up',
+              params: {
+                method: Math.random() > 0.5 ? 'Google' : 'Email',
+                session_id: numericSessionId,
+                platform: platform.osName,
+                device_category: platform.category
+              }
+            },
+            {
+              name: 'login',
+              params: {
+                method: 'credentials',
+                session_id: numericSessionId,
+                platform: platform.osName,
+                device_category: platform.category
               }
             }
           ];
+
+          if (isQualified) {
+            events.push({
+              name: 'qualify_lead',
+              params: {
+                session_id: numericSessionId,
+                lead_status: 'qualified',
+                currency: 'USD',
+                value: leadValue + 15,
+                platform: platform.osName,
+                device_category: platform.category
+              }
+            });
+          }
+
+          if (isConverted) {
+            events.push({
+              name: 'convert_lead',
+              params: {
+                session_id: numericSessionId,
+                lead_status: 'converted',
+                currency: 'USD',
+                value: leadValue + 35,
+                platform: platform.osName,
+                device_category: platform.category
+              }
+            });
+          }
 
           if (isEngaged) {
             events.push({
@@ -359,16 +525,9 @@ export class AnalyticsService {
               params: {
                 session_id: numericSessionId,
                 engagement_time_msec: engagementTimeMsec,
-                session_engaged: 1
-              }
-            });
-            events.push({
-              name: 'scroll',
-              params: {
-                session_id: numericSessionId,
-                percent_scrolled: 90,
-                engagement_time_msec: Math.floor(engagementTimeMsec / 2),
-                session_engaged: 1
+                session_engaged: 1,
+                platform: platform.osName,
+                device_category: platform.category
               }
             });
           }
@@ -379,6 +538,8 @@ export class AnalyticsService {
             user_properties: {
               country: { value: countryName },
               region: { value: city },
+              platform: { value: platform.osName },
+              device_category: { value: platform.category },
               traffic_source: { value: trafficChannel.source },
               traffic_medium: { value: trafficChannel.medium }
             },
