@@ -287,25 +287,25 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
               return (
                 <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
                   <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-emerald-500 font-bold flex items-center gap-1">
-                      🔥 Agree: {pctAgree}% <span className="text-xs font-normal opacity-80">({take.reactions.agree})</span>
+                    <span className="text-[#00ADA5] font-bold flex items-center gap-1 font-mono">
+                      🔥 AGREE: {pctAgree}% <span className="text-xs font-normal opacity-80">({take.reactions.agree})</span>
                     </span>
-                    <span className="text-rose-500 font-bold flex items-center gap-1">
-                      <span className="text-xs font-normal opacity-80">({take.reactions.disagree})</span> Disagree: {pctDisagree}% ❄️
+                    <span className="text-rose-500 font-bold flex items-center gap-1 font-mono">
+                      <span className="text-xs font-normal opacity-80">({take.reactions.disagree})</span> DISAGREE: {pctDisagree}% ❄️
                     </span>
                   </div>
 
                   {/* Dual Competing Single Bar */}
                   <div 
-                    className="h-3 w-full rounded-full flex overflow-hidden border p-0.5"
+                    className="h-2.5 w-full rounded-full flex overflow-hidden border p-0.5"
                     style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
                   >
                     <div 
-                      className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-l-full transition-all duration-500" 
+                      className="h-full bg-gradient-to-r from-[#00ADA5] to-[#028AC4] rounded-full transition-all duration-500" 
                       style={{ width: `${pctAgree}%` }} 
                     />
                     <div 
-                      className="h-full bg-gradient-to-r from-rose-500 to-red-600 rounded-r-full transition-all duration-500" 
+                      className="h-full bg-gradient-to-r from-rose-500 to-rose-600 rounded-full transition-all duration-500" 
                       style={{ width: `${pctDisagree}%` }} 
                     />
                   </div>
@@ -328,21 +328,21 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => onReact(take.id, 'AGREE')}
-                            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+                            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border font-mono ${
                               take.userReaction === 'AGREE'
-                                ? 'bg-emerald-500 text-black border-emerald-500 shadow-sm'
-                                : 'hover:border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-500'
+                                ? 'bg-gradient-to-r from-[#00ADA5] to-[#028AC4] text-white border-transparent shadow-sm'
+                                : 'hover:border-[#00ADA5]/50 hover:bg-[#00ADA5]/10 text-[#00ADA5]'
                             }`}
                             style={{
-                              backgroundColor: take.userReaction === 'AGREE' ? '#10b981' : 'var(--color-surface)',
-                              borderColor: take.userReaction === 'AGREE' ? '#10b981' : 'var(--color-border)',
+                              backgroundColor: take.userReaction === 'AGREE' ? undefined : 'var(--color-surface)',
+                              borderColor: take.userReaction === 'AGREE' ? undefined : 'var(--color-border)',
                             }}
                           >
                             <span>🔥 Agree</span>
                           </button>
                           <button
                             onClick={() => onReact(take.id, 'DISAGREE')}
-                            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+                            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border font-mono ${
                               take.userReaction === 'DISAGREE'
                                 ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
                                 : 'hover:border-rose-500/50 hover:bg-rose-500/10 text-rose-500'
@@ -362,10 +362,10 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
                     {!isAuthor && (
                       <button
                         onClick={() => setChallengeModalTake(take)}
-                        className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 text-xs font-bold transition-all cursor-pointer shadow-sm"
+                        className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-gradient-to-r from-[#00ADA5]/15 to-[#028AC4]/15 hover:from-[#00ADA5]/25 hover:to-[#028AC4]/25 text-[#00ADA5] hover:text-[#028AC4] border border-[#00ADA5]/35 hover:border-[#00ADA5]/60 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02] active:scale-[0.99]"
                         title="Directly challenge author to a 1v1 Arena Battle"
                       >
-                        <Swords className="w-3.5 h-3.5" />
+                        <Swords className="w-3.5 h-3.5 text-[#00ADA5]" />
                         <span>Challenge Host</span>
                       </button>
                     )}

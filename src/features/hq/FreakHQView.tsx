@@ -450,7 +450,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
                   <div className="flex items-center justify-between pt-3 mt-3 border-t" style={{ borderColor: 'var(--color-border)' }}>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-amber-500">
+                      <span className="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#00ADA5] to-[#028AC4]">
                         {topCoupon.costFp.toLocaleString()} FP
                       </span>
                       <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
@@ -710,8 +710,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
           }}
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#f97316] font-sans flex items-center gap-2">
-              <Zap className="w-3.5 h-3.5 fill-[#f97316] text-[#f97316]" />
+            <h3 className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#00ADA5] font-sans flex items-center gap-2">
+              <Zap className="w-3.5 h-3.5 fill-[#00ADA5] text-[#00ADA5]" />
               Daily Freak • Global Poll
             </h3>
             <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
@@ -740,12 +740,12 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 <button
                   onClick={() => onVoteQuestion(dailyQuestion.id, 'YES')}
                   className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer border ${dailyQuestion.userVote === 'YES'
-                      ? 'bg-[#f97316] text-white border-[#f97316] font-black shadow-sm'
-                      : 'hover:border-[#f97316]'
+                      ? 'bg-gradient-to-r from-[#00ADA5] to-[#028AC4] text-white border-transparent font-black shadow-sm'
+                      : 'hover:border-[#00ADA5]'
                     }`}
                   style={{
-                    backgroundColor: dailyQuestion.userVote === 'YES' ? '#f97316' : 'var(--color-surface-hover)',
-                    borderColor: dailyQuestion.userVote === 'YES' ? '#f97316' : 'var(--color-border)',
+                    backgroundColor: dailyQuestion.userVote === 'YES' ? undefined : 'var(--color-surface-hover)',
+                    borderColor: dailyQuestion.userVote === 'YES' ? undefined : 'var(--color-border)',
                     color: dailyQuestion.userVote === 'YES' ? '#ffffff' : 'var(--color-text-primary)',
                   }}
                 >
@@ -754,12 +754,12 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 <button
                   onClick={() => onVoteQuestion(dailyQuestion.id, 'NO')}
                   className={`py-2.5 px-4 rounded-xl text-xs font-bold font-mono uppercase transition-all cursor-pointer border ${dailyQuestion.userVote === 'NO'
-                      ? 'bg-[#f97316] text-white border-[#f97316] font-black shadow-sm'
-                      : 'hover:border-[#f97316]'
+                      ? 'bg-gradient-to-r from-[#00ADA5] to-[#028AC4] text-white border-transparent font-black shadow-sm'
+                      : 'hover:border-[#00ADA5]'
                     }`}
                   style={{
-                    backgroundColor: dailyQuestion.userVote === 'NO' ? '#f97316' : 'var(--color-surface-hover)',
-                    borderColor: dailyQuestion.userVote === 'NO' ? '#f97316' : 'var(--color-border)',
+                    backgroundColor: dailyQuestion.userVote === 'NO' ? undefined : 'var(--color-surface-hover)',
+                    borderColor: dailyQuestion.userVote === 'NO' ? undefined : 'var(--color-border)',
                     color: dailyQuestion.userVote === 'NO' ? '#ffffff' : 'var(--color-text-primary)',
                   }}
                 >
@@ -904,8 +904,8 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2 text-xs font-mono pb-0.5">
                       <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f97316]/10 text-[#f97316] border border-[#f97316]/20 uppercase flex items-center gap-1 shrink-0">
-                          <Scale className="w-3 h-3 text-[#f97316]" /> DEBATE
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#00ADA5]/10 text-[#00ADA5] border border-[#00ADA5]/25 uppercase flex items-center gap-1 shrink-0 font-mono">
+                          <Scale className="w-3 h-3 text-[#00ADA5]" /> DEBATE
                         </span>
                         <span className="font-bold uppercase text-[11px] truncate max-w-[120px]" style={{ color: 'var(--color-text-secondary)' }}>
                           {deb.communityName}
@@ -918,11 +918,11 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                           }}
                           className="flex items-center gap-1.5 cursor-pointer group/user min-w-0"
                         >
-                          <div className="w-5 h-5 rounded-full bg-[#f97316]/20 border border-[#f97316]/40 text-[#f97316] font-bold text-[10px] flex items-center justify-center font-mono shrink-0">
+                          <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-[#00ADA5]/20 to-[#028AC4]/20 border border-[#00ADA5]/40 text-[#00ADA5] font-bold text-[10px] flex items-center justify-center font-mono shrink-0">
                             {((deb.authorUsername || 'F')[0]).toUpperCase()}
                           </div>
                           <span
-                            className="hover:text-[#f97316] transition-colors font-medium truncate max-w-[140px]"
+                            className="hover:text-[#00ADA5] transition-colors font-medium truncate max-w-[140px]"
                             style={{ color: 'var(--color-text-secondary)' }}
                           >
                             @{deb.authorUsername}
@@ -1067,9 +1067,9 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
                       {/* Duel Progress Bar */}
                       <div className="space-y-1 pt-0.5">
-                        <div className="h-2 w-full rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                          <div className="h-full bg-[#0f3473] transition-all duration-500" style={{ width: `${pctA}%` }} />
-                          <div className="h-full bg-neutral-400 dark:bg-neutral-600 transition-all duration-500" style={{ width: `${pctB}%` }} />
+                        <div className="h-2.5 w-full rounded-full flex overflow-hidden border p-0.5" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                          <div className="h-full rounded-full bg-gradient-to-r from-[#00ADA5] to-[#028AC4] transition-all duration-500" style={{ width: `${pctA}%` }} />
+                          <div className="h-full rounded-full bg-neutral-300 dark:bg-neutral-700 transition-all duration-500" style={{ width: `${pctB}%` }} />
                         </div>
                       </div>
 
@@ -1274,10 +1274,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         {!isAuthor && (
                           <button
                             onClick={() => setChallengeModalTake(take)}
-                            className="flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-600 border border-red-500/30 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
+                            className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-gradient-to-r from-[#00ADA5]/15 to-[#028AC4]/15 hover:from-[#00ADA5]/25 hover:to-[#028AC4]/25 text-[#00ADA5] hover:text-[#028AC4] border border-[#00ADA5]/35 hover:border-[#00ADA5]/60 text-xs font-mono font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.02] active:scale-[0.99]"
                             title="Directly challenge host to a 1v1 Arena Battle"
                           >
-                            <Swords className="w-3.5 h-3.5" />
+                            <Swords className="w-3.5 h-3.5 text-[#00ADA5]" />
                             <span>Challenge Host</span>
                           </button>
                         )}
@@ -1498,12 +1498,12 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         {/* Binary Poll Meter */}
                         <div className="space-y-1">
                           <div className="flex justify-between text-[11px] font-mono font-bold">
-                            <span className="text-[#0f3473] dark:text-blue-400">YES: {pctYes}% ({q.votesYes})</span>
+                            <span className="text-[#00ADA5]">YES: {pctYes}% ({q.votesYes})</span>
                             <span style={{ color: 'var(--color-text-muted)' }}>NO: {pctNo}% ({q.votesNo})</span>
                           </div>
-                          <div className="h-2 rounded-full flex overflow-hidden border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                            <div className="h-full bg-[#0f3473] transition-all duration-500" style={{ width: `${pctYes}%` }} />
-                            <div className="h-full transition-all duration-500 opacity-60" style={{ width: `${pctNo}%`, backgroundColor: 'var(--color-border)' }} />
+                          <div className="h-2.5 rounded-full flex overflow-hidden border p-0.5" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                            <div className="h-full rounded-full bg-gradient-to-r from-[#00ADA5] to-[#028AC4] transition-all duration-500" style={{ width: `${pctYes}%` }} />
+                            <div className="h-full rounded-full transition-all duration-500 opacity-60 bg-neutral-300 dark:bg-neutral-700" style={{ width: `${pctNo}%` }} />
                           </div>
                         </div>
 

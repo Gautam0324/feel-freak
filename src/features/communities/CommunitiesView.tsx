@@ -104,8 +104,8 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
         <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0f3473]/10 border border-[#0f3473]/20 text-[10px] font-mono font-bold tracking-widest text-[#0f3473] dark:text-blue-400 uppercase shadow-inner">
-                <Radio className="w-3 h-3 text-[#0f3473] dark:text-blue-400 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#00ADA5]/10 border border-[#00ADA5]/20 text-[10px] font-mono font-bold tracking-widest text-[#00ADA5] dark:text-blue-400 uppercase shadow-inner">
+                <Radio className="w-3 h-3 text-[#00ADA5] dark:text-blue-400 animate-pulse" />
                 Autonomous Opinion Guilds
               </span>
               <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>•</span>
@@ -125,19 +125,19 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
             {/* Quick Metrics Strip */}
             <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-2 font-mono text-xs">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#0f3473] dark:text-blue-400" />
+                <Users className="w-4 h-4 text-[#00ADA5] dark:text-blue-400" />
                 <span style={{ color: 'var(--color-text-muted)' }}>Total Citizens:</span>
                 <span className="font-bold" style={{ color: 'var(--color-text-primary)' }}>{totalMembers.toLocaleString()}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Swords className="w-4 h-4 text-[#0f3473] dark:text-blue-400" />
+                <Swords className="w-4 h-4 text-[#00ADA5] dark:text-blue-400" />
                 <span style={{ color: 'var(--color-text-muted)' }}>Active Clashes:</span>
                 <span className="font-bold" style={{ color: 'var(--color-text-primary)' }}>{totalDebates.toLocaleString()}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Crown className="w-4 h-4 text-[#0f3473] dark:text-blue-400" />
+                <Crown className="w-4 h-4 text-[#00ADA5] dark:text-blue-400" />
                 <span style={{ color: 'var(--color-text-muted)' }}>Captaincy Bonus:</span>
-                <span className="font-bold text-[#0f3473] dark:text-blue-400">+500 FP/wk</span>
+                <span className="font-bold text-[#00ADA5] dark:text-blue-400">+500 FP/wk</span>
               </div>
             </div>
           </div>
@@ -152,7 +152,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
       {featuredTribe && activeTab === 'EXPLORE' && (
         <div 
           onClick={() => onSelectCommunity(featuredTribe.slug)}
-          className="relative rounded-2xl border p-5 sm:p-6 transition-all hover:border-[#0f3473]/60 group cursor-pointer shadow-sm overflow-hidden"
+          className="relative rounded-2xl border p-5 sm:p-6 transition-all hover:border-[#00ADA5]/60 group cursor-pointer shadow-sm overflow-hidden"
           style={{
             backgroundColor: 'var(--color-surface)',
             borderColor: 'var(--color-border)',
@@ -171,14 +171,14 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
               </div>
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-full bg-[#0f3473] text-white text-[9px] font-black font-mono uppercase tracking-wider shadow-sm">
+                  <span className="px-2 py-0.5 rounded-full bg-[#00ADA5] text-white text-[9px] font-black font-mono uppercase tracking-wider shadow-sm">
                     ⭐ Spotlight Tribe
                   </span>
                   <span className="text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
                     Captain: @{(featuredTribe as any).captainUsername || 'Sovereign'}
                   </span>
                 </div>
-                <h3 className="text-xl font-black group-hover:text-[#0f3473] dark:group-hover:text-blue-400 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
+                <h3 className="text-xl font-black group-hover:text-[#00ADA5] dark:group-hover:text-blue-400 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
                   {featuredTribe.name}
                 </h3>
                 <p className="text-xs max-w-2xl line-clamp-1" style={{ color: 'var(--color-text-secondary)' }}>
@@ -190,7 +190,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
             <div className="flex items-center gap-3 self-end md:self-center shrink-0">
               <div className="text-right font-mono text-xs hidden sm:block">
                 <span className="font-bold block" style={{ color: 'var(--color-text-primary)' }}>{featuredTribe.memberCount.toLocaleString()} Citizens</span>
-                <span className="text-[#0f3473] dark:text-blue-400 text-[11px] font-bold">{featuredTribe.activeDebateCount || (featuredTribe as any).activeDebatesCount || 0} Arena Debates</span>
+                <span className="text-[#00ADA5] dark:text-blue-400 text-[11px] font-bold">{featuredTribe.activeDebateCount || (featuredTribe as any).activeDebatesCount || 0} Arena Debates</span>
               </div>
               <span 
                 className="px-4 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-1 group-hover:translate-x-0.5 transition-all border"
@@ -222,7 +222,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
               onClick={() => setActiveTab('EXPLORE')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                 activeTab === 'EXPLORE'
-                  ? 'bg-[#0f3473] text-white shadow-sm'
+                  ? 'bg-[#00ADA5] text-white shadow-sm'
                   : 'hover:opacity-80'
               }`}
               style={{
@@ -235,7 +235,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
               onClick={() => setActiveTab('MY_TRIBES')}
               className={`px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                 activeTab === 'MY_TRIBES'
-                  ? 'bg-[#0f3473] text-white shadow-sm'
+                  ? 'bg-[#00ADA5] text-white shadow-sm'
                   : 'hover:opacity-80'
               }`}
               style={{
@@ -274,7 +274,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                 onClick={() => setActiveCategory(cat)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all cursor-pointer border ${
                   isSelected
-                    ? 'bg-[#0f3473] text-white border-[#0f3473] shadow-sm'
+                    ? 'bg-[#00ADA5] text-white border-[#00ADA5] shadow-sm'
                     : 'hover:bg-[var(--color-surface-hover)]'
                 }`}
                 style={!isSelected ? {
@@ -329,14 +329,14 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                 <div className="relative w-full h-full duration-700 [transform-style:preserve-3d] transition-transform ease-out group-hover:[transform:rotateY(180deg)]">
                   {/* FRONT FACE OF CARD */}
                   <div 
-                    className="absolute inset-0 w-full h-full rounded-2xl border group-hover:border-[#0f3473]/60 transition-colors p-4 sm:p-5 flex flex-col justify-between shadow-sm backdrop-blur-md [backface-visibility:hidden] overflow-hidden"
+                    className="absolute inset-0 w-full h-full rounded-2xl border group-hover:border-[#00ADA5]/60 transition-colors p-4 sm:p-5 flex flex-col justify-between shadow-sm backdrop-blur-md [backface-visibility:hidden] overflow-hidden"
                     style={{
                       backgroundColor: 'var(--color-surface)',
                       borderColor: 'var(--color-border)',
                     }}
                   >
                     {/* Top Glow Accent */}
-                    <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#0f3473]/40 to-transparent" />
+                    <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#00ADA5]/40 to-transparent" />
 
                     <div className="space-y-3 min-w-0">
                       {/* Top Row: Icon + Category Badge + Join Button */}
@@ -353,10 +353,10 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                           </div>
                           <div className="min-w-0 flex-1">
                             <span 
-                              className="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider block truncate max-w-full border border-[#0f3473]/20"
+                              className="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider block truncate max-w-full border border-[#00ADA5]/20"
                               style={{
                                 backgroundColor: 'var(--color-surface-secondary)',
-                                color: '#0f3473',
+                                color: '#00ADA5',
                               }}
                             >
                               {comm.category || 'General'}
@@ -375,7 +375,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                           className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold uppercase transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap ${
                             isJoined
                               ? 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] border border-[var(--color-border)] hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/30'
-                              : 'bg-[#0f3473] hover:bg-[#1a4494] text-white font-bold'
+                              : 'bg-[#00ADA5] hover:bg-[#028AC4] text-white font-bold'
                           }`}
                         >
                           {isJoined ? (
@@ -398,11 +398,11 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                         className="space-y-1 min-w-0"
                       >
                         <h3 
-                          className="text-sm sm:text-base font-black group-hover:text-[#0f3473] dark:group-hover:text-blue-400 transition-colors flex items-center gap-1.5 truncate"
+                          className="text-sm sm:text-base font-black group-hover:text-[#00ADA5] dark:group-hover:text-blue-400 transition-colors flex items-center gap-1.5 truncate"
                           style={{ color: 'var(--color-text-primary)' }}
                         >
                           <span className="truncate">{comm.name}</span>
-                          <ChevronRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-[#0f3473] dark:group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all shrink-0" />
+                          <ChevronRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-[#00ADA5] dark:group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all shrink-0" />
                         </h3>
                         <p 
                           className="text-xs line-clamp-2 leading-relaxed font-medium"
@@ -420,15 +420,15 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="flex items-center gap-1 shrink-0">
-                          <Users className="w-3.5 h-3.5 text-[#0f3473] dark:text-blue-400" />
+                          <Users className="w-3.5 h-3.5 text-[#00ADA5] dark:text-blue-400" />
                           <span className="font-bold text-[11px]" style={{ color: 'var(--color-text-primary)' }}>
                             {(comm.memberCount || 1).toLocaleString()}
                           </span>
                           <span className="text-[9px]" style={{ color: 'var(--color-text-muted)' }}>Freaks</span>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
-                          <Swords className="w-3.5 h-3.5 text-[#0f3473] dark:text-blue-400" />
-                          <span className="font-bold text-[#0f3473] dark:text-blue-400 text-[11px]">
+                          <Swords className="w-3.5 h-3.5 text-[#00ADA5] dark:text-blue-400" />
+                          <span className="font-bold text-[#00ADA5] dark:text-blue-400 text-[11px]">
                             {debateCount > 0 ? debateCount : Math.floor(100 + (comm.id.charCodeAt(comm.id.length - 1) % 150))}
                           </span>
                           <span className="text-[9px]" style={{ color: 'var(--color-text-muted)' }}>Clashes</span>
@@ -436,7 +436,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                       </div>
 
                       <span 
-                        className="text-[10px] font-mono flex items-center gap-1 group-hover:text-[#0f3473] dark:group-hover:text-blue-400 transition-colors shrink-0 whitespace-nowrap"
+                        className="text-[10px] font-mono flex items-center gap-1 group-hover:text-[#00ADA5] dark:group-hover:text-blue-400 transition-colors shrink-0 whitespace-nowrap"
                         style={{ color: 'var(--color-text-muted)' }}
                       >
                         <span>Charter</span>
@@ -447,7 +447,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
 
                   {/* BACK FACE OF CARD (FLIPPED ON HOVER) */}
                   <div 
-                    className="absolute inset-0 w-full h-full rounded-2xl border-2 border-[#0f3473]/50 p-4 sm:p-5 flex flex-col justify-between shadow-xl backdrop-blur-xl [transform:rotateY(180deg)] [backface-visibility:hidden] overflow-hidden"
+                    className="absolute inset-0 w-full h-full rounded-2xl border-2 border-[#00ADA5]/50 p-4 sm:p-5 flex flex-col justify-between shadow-xl backdrop-blur-xl [transform:rotateY(180deg)] [backface-visibility:hidden] overflow-hidden"
                     style={{
                       backgroundColor: 'var(--color-surface)',
                     }}
@@ -460,7 +460,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                             Constitution
                           </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 text-[9px] font-mono font-bold uppercase border border-[#0f3473]/20 shrink-0 truncate max-w-[100px]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#00ADA5]/10 text-[#00ADA5] dark:text-blue-400 text-[9px] font-mono font-bold uppercase border border-[#00ADA5]/20 shrink-0 truncate max-w-[100px]">
                           {comm.category || 'Guild'}
                         </span>
                       </div>
@@ -473,7 +473,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                             borderColor: 'var(--color-border)',
                           }}
                         >
-                          <span className="text-[9px] font-mono font-bold text-[#0f3473] dark:text-blue-400 uppercase flex items-center gap-1">
+                          <span className="text-[9px] font-mono font-bold text-[#00ADA5] dark:text-blue-400 uppercase flex items-center gap-1">
                             <span>🏛️ Governance Policy</span>
                           </span>
                           <p className="text-[11px] line-clamp-2 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
@@ -483,7 +483,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
 
                         <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono px-0.5 pt-0.5 gap-1 min-w-0" style={{ color: 'var(--color-text-muted)' }}>
                           <span className="truncate">Captain: <span className="font-bold" style={{ color: 'var(--color-text-primary)' }}>@{comm.captainUsername || 'Sovereign'}</span></span>
-                          <span className="text-[#0f3473] dark:text-blue-400 font-bold shrink-0">+{comm.totalFpGenerated ? (comm.totalFpGenerated).toLocaleString() : '5,000'} FP</span>
+                          <span className="text-[#00ADA5] dark:text-blue-400 font-bold shrink-0">+{comm.totalFpGenerated ? (comm.totalFpGenerated).toLocaleString() : '5,000'} FP</span>
                         </div>
                       </div>
                     </div>
@@ -511,7 +511,7 @@ export const CommunitiesView: React.FC<CommunitiesViewProps> = ({
                         className={`px-3 py-2 rounded-xl text-xs font-mono font-bold uppercase transition-all cursor-pointer border shrink-0 whitespace-nowrap shadow-sm ${
                           isJoined
                             ? 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/30'
-                            : 'bg-[#0f3473] hover:bg-[#1a4494] text-white border-[#0f3473]'
+                            : 'bg-[#00ADA5] hover:bg-[#028AC4] text-white border-[#00ADA5]'
                         }`}
                       >
                         {isJoined ? 'Joined' : 'Join'}

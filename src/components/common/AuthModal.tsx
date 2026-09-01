@@ -25,7 +25,9 @@ import {
   KeyRound,
   RotateCcw,
   Globe,
+  X,
 } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 import { api } from '../../lib/api';
 import { User, Community } from '../../types';
 import { triggerRewardConfetti } from '../../lib/confetti';
@@ -503,20 +505,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {/* Top Branding */}
           <div className="relative z-10">
-            <div className="flex items-center gap-3.5 mb-6">
-              <div className="relative w-12 h-12 shrink-0 group">
-                <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-md">
-                  <img src="/5e1c137b-101c-4614-ac4c-f3879c6fe059.png" alt="FeelFreak Logo" className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300" />
-                </div>
-              </div>
-              <div>
-                <h1 className={`text-2xl sm:text-3xl font-black italic tracking-tighter uppercase font-mono ${isLight ? 'text-[#00ADA5]' : 'text-white'}`}>
-                  FEEL<span className="text-[#00ADA5] dark:text-teal-400 ml-0.5">FREAK</span>
-                </h1>
-                <p className={`text-[10px] font-mono tracking-widest uppercase ${isLight ? 'text-slate-500' : 'text-neutral-400'}`}>
-                  Arena of High Conviction
-                </p>
-              </div>
+            <div className="mb-6 flex items-center">
+              <BrandLogo size="md" />
             </div>
 
             {/* Custom Requested Lines */}

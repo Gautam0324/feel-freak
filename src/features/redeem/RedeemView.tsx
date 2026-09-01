@@ -158,8 +158,8 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0f3473]/10 border border-[#0f3473]/20 text-[10px] font-mono font-bold tracking-widest text-[#0f3473] dark:text-blue-400 uppercase">
-                <Gift className="w-3 h-3 text-[#0f3473] dark:text-blue-400" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#00ADA5]/10 border border-[#00ADA5]/20 text-[10px] font-mono font-bold tracking-widest text-[#00ADA5] dark:text-blue-400 uppercase">
+                <Gift className="w-3 h-3 text-[#00ADA5] dark:text-blue-400" />
                 Freak Marketplace
               </span>
               <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>•</span>
@@ -185,7 +185,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
               borderColor: 'var(--color-border)',
             }}
           >
-            <div className="w-12 h-12 rounded-xl bg-[#0f3473]/10 border border-[#0f3473]/20 flex items-center justify-center text-[#0f3473] dark:text-blue-400">
+            <div className="w-12 h-12 rounded-xl bg-[#00ADA5]/10 border border-[#00ADA5]/20 flex items-center justify-center text-[#00ADA5] dark:text-blue-400">
               <Coins className="w-6 h-6" />
             </div>
             <div>
@@ -193,7 +193,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                 Available Balance
               </span>
               <div className="flex items-center gap-1.5">
-                <span className="text-2xl font-black font-mono text-[#0f3473] dark:text-blue-400">
+                <span className="text-2xl font-black font-mono text-[#00ADA5] dark:text-blue-400">
                   {currentUser.fp.toLocaleString()}
                 </span>
                 <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text-secondary)' }}>FP</span>
@@ -217,7 +217,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
             onClick={() => setActiveTab('BROWSE')}
             className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'BROWSE'
-                ? 'bg-[#0f3473] text-white shadow-sm'
+                ? 'bg-[#00ADA5] text-white shadow-sm'
                 : 'hover:opacity-80'
             }`}
             style={{
@@ -231,7 +231,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
             onClick={() => setActiveTab('MY_COUPONS')}
             className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'MY_COUPONS'
-                ? 'bg-[#0f3473] text-white shadow-sm'
+                ? 'bg-[#00ADA5] text-white shadow-sm'
                 : 'hover:opacity-80'
             }`}
             style={{
@@ -251,7 +251,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
             placeholder="Search perks or partners..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-[#0f3473]/20 transition-all"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-[#00ADA5]/20 transition-all"
             style={{
               backgroundColor: 'var(--color-surface)',
               borderColor: 'var(--color-border)',
@@ -274,7 +274,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                   onClick={() => setCategoryFilter(cat.id)}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold transition-all whitespace-nowrap cursor-pointer border ${
                     isSelected
-                      ? 'bg-[#0f3473] text-white border-[#0f3473] shadow-sm'
+                      ? 'bg-[#00ADA5] text-white border-[#00ADA5] shadow-sm'
                       : 'hover:bg-[var(--color-surface-hover)]'
                   }`}
                   style={!isSelected ? {
@@ -334,7 +334,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                         }}
                       >
                         {/* Top Accent Strip */}
-                        <div className="h-1 bg-[#0f3473]" />
+                        <div className="h-1 bg-[#00ADA5]" />
 
                         <div className="p-4 sm:p-5 flex flex-col justify-between flex-1 space-y-3.5">
                           <div className="space-y-3">
@@ -350,7 +350,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                                   className="w-full h-full object-cover" 
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />
-                                <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-[#0f3473] text-white font-bold text-[11px] shadow-md">
+                                <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-[#00ADA5] text-white font-bold text-[11px] shadow-md">
                                   {coupon.discountValue}
                                 </span>
                               </div>
@@ -371,7 +371,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                                   </div>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                  <span className="text-xs block uppercase font-bold text-[#0f3473] dark:text-blue-400 tracking-wider truncate">
+                                  <span className="text-xs block uppercase font-bold text-[#00ADA5] dark:text-blue-400 tracking-wider truncate">
                                     {coupon.partnerName || 'FeelFreak'}
                                   </span>
                                   <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -386,7 +386,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                                       {coupon.category}
                                     </span>
                                     {!coupon.imageUrl && coupon.discountValue && (
-                                      <span className="px-1.5 py-0.5 rounded-md bg-[#0f3473]/10 border border-[#0f3473]/20 text-[#0f3473] dark:text-blue-400 font-mono font-bold text-[9px] uppercase tracking-tight">
+                                      <span className="px-1.5 py-0.5 rounded-md bg-[#00ADA5]/10 border border-[#00ADA5]/20 text-[#00ADA5] dark:text-blue-400 font-mono font-bold text-[9px] uppercase tracking-tight">
                                         {coupon.discountValue}
                                       </span>
                                     )}
@@ -398,21 +398,21 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                                 type="button"
                                 onClick={(e) => toggleFlip(coupon.id, e)}
                                 title="Click to view details & terms"
-                                className="px-2.5 py-1 rounded-xl border transition-all hover:bg-[#0f3473]/10 hover:border-[#0f3473]/30 cursor-pointer flex items-center gap-1 text-[11px] font-semibold shrink-0 whitespace-nowrap"
+                                className="px-2.5 py-1 rounded-xl border transition-all hover:bg-[#00ADA5]/10 hover:border-[#00ADA5]/30 cursor-pointer flex items-center gap-1 text-[11px] font-semibold shrink-0 whitespace-nowrap"
                                 style={{
                                   backgroundColor: 'var(--color-surface-secondary)',
                                   borderColor: 'var(--color-border)',
                                   color: 'var(--color-text-secondary)',
                                 }}
                               >
-                                <Info className="w-3.5 h-3.5 text-[#0f3473] dark:text-blue-400 shrink-0" />
+                                <Info className="w-3.5 h-3.5 text-[#00ADA5] dark:text-blue-400 shrink-0" />
                                 <span>Details 🔄</span>
                               </button>
                             </div>
 
                             {/* Title & Description */}
                             <div className="space-y-1 min-w-0">
-                              <h3 className="text-sm font-bold leading-snug hover:text-[#0f3473] dark:hover:text-blue-400 transition-colors line-clamp-2" style={{ color: 'var(--color-text-primary)' }}>
+                              <h3 className="text-sm font-bold leading-snug hover:text-[#00ADA5] dark:hover:text-blue-400 transition-colors line-clamp-2" style={{ color: 'var(--color-text-primary)' }}>
                                 {coupon.title}
                               </h3>
                               <p className="text-xs line-clamp-2 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
@@ -430,7 +430,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                             >
                               <div className="flex items-center justify-between text-[11px] gap-2">
                                 <span className="shrink-0" style={{ color: 'var(--color-text-muted)' }}>Level Req:</span>
-                                <span className={`shrink-0 font-semibold ${meetsLevel ? 'text-emerald-500' : 'text-[#0f3473] dark:text-blue-400'}`}>
+                                <span className={`shrink-0 font-semibold ${meetsLevel ? 'text-emerald-500' : 'text-[#00ADA5] dark:text-blue-400'}`}>
                                   {meetsLevel ? `✓ Level ${coupon.minLevel}+` : `🔒 Level ${coupon.minLevel}`}
                                 </span>
                               </div>
@@ -453,7 +453,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                               <span className="text-[10px] uppercase font-semibold tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
                                 Cost
                               </span>
-                              <div className="flex items-center gap-1 font-bold text-base text-[#0f3473] dark:text-blue-400 font-mono">
+                              <div className="flex items-center gap-1 font-bold text-base text-[#00ADA5] dark:text-blue-400 font-mono">
                                 <span>{coupon.costFp.toLocaleString()}</span>
                                 <span className="text-xs">FP</span>
                               </div>
@@ -508,7 +508,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                               <button
                                 onClick={() => handleRedeem(coupon)}
                                 disabled={redeemingId === coupon.id}
-                                className="px-4 py-1.5 rounded-xl bg-[#0f3473] hover:bg-[#1a4494] text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                                className="px-4 py-1.5 rounded-xl bg-[#00ADA5] hover:bg-[#028AC4] text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"
                               >
                                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
                                 <span>{redeemingId === coupon.id ? 'Claiming...' : 'Redeem'}</span>

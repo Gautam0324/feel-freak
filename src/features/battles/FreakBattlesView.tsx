@@ -204,23 +204,23 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           <div className="flex items-center justify-between flex-wrap gap-2">
             <span className="text-xs font-mono font-bold uppercase tracking-widest flex items-center gap-2">
               {secondsRemaining <= 0 || activeBattle.status === 'FINISHED' ? (
-                <span className="text-[#0f3473] dark:text-blue-400 font-black flex items-center gap-1.5">
+                <span className="text-[#00ADA5] dark:text-blue-400 font-black flex items-center gap-1.5">
                   🏆 Battle Concluded • Verdict Final
                 </span>
               ) : (
-                <span className="text-[#0f3473] dark:text-blue-400 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#0f3473] animate-ping" />
+                <span className="text-[#00ADA5] dark:text-blue-400 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#00ADA5] animate-ping" />
                   Live Arena • 1v1 Direct Clash
                 </span>
               )}
             </span>
             <div className="flex items-center gap-2.5">
               {/* Live Countdown Timer Badge */}
-              <span className={`text-xs font-mono font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 shadow-sm bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 border-[#0f3473]/20`}>
+              <span className={`text-xs font-mono font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 shadow-sm bg-[#00ADA5]/10 text-[#00ADA5] dark:text-blue-400 border-[#00ADA5]/20`}>
                 <Clock className="w-3.5 h-3.5 text-current" />
                 <span>{secondsRemaining <= 0 || activeBattle.status === 'FINISHED' ? 'TIME EXPIRED' : `ENDS IN: ${formatTimer(secondsRemaining)}`}</span>
               </span>
-              <span className="text-xs font-mono text-[#0f3473] dark:text-blue-400 font-bold bg-[#0f3473]/10 px-3 py-1 rounded-full border border-[#0f3473]/20">
+              <span className="text-xs font-mono text-[#00ADA5] dark:text-blue-400 font-bold bg-[#00ADA5]/10 px-3 py-1 rounded-full border border-[#00ADA5]/20">
                 Pool: {(activeBattle.stakesFp || 100) * 2} FP Prize
               </span>
             </div>
@@ -228,13 +228,13 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
           {/* Winner Crowning Announcement Banner when battle time expires */}
           {(secondsRemaining <= 0 || activeBattle.status === 'FINISHED') && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-[#0f3473]/10 border-2 border-[#0f3473]/40 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#00ADA5]/10 border-2 border-[#00ADA5]/40 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
               <div className="flex items-center gap-3 text-center sm:text-left">
-                <div className="w-12 h-12 rounded-2xl bg-[#0f3473]/20 border border-[#0f3473]/30 flex items-center justify-center text-2xl shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-[#00ADA5]/20 border border-[#00ADA5]/30 flex items-center justify-center text-2xl shrink-0">
                   👑
                 </div>
                 <div>
-                  <span className="text-[10px] font-mono font-black uppercase text-[#0f3473] dark:text-blue-400 tracking-wider">
+                  <span className="text-[10px] font-mono font-black uppercase text-[#00ADA5] dark:text-blue-400 tracking-wider">
                     Official Match Winner
                   </span>
                   <h3 className="text-lg sm:text-xl font-black font-mono flex items-center gap-2 justify-center sm:justify-start" style={{ color: 'var(--color-text-primary)' }}>
@@ -245,7 +245,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                         ? `@${activeBattle.userB?.username} WON!`
                         : 'HONORABLE DRAW!'}
                     </span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-[#0f3473]/20 text-[#0f3473] dark:text-blue-400 border border-[#0f3473]/30 font-bold">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-[#00ADA5]/20 text-[#00ADA5] dark:text-blue-400 border border-[#00ADA5]/30 font-bold">
                       {votesA > votesB
                         ? `${votesA} vs ${votesB} Votes (${pctA}%)`
                         : votesB > votesA
@@ -270,13 +270,13 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
             }}
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#0f3473]/10 border border-[#0f3473]/30 flex items-center justify-center text-[#0f3473] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#00ADA5]/10 border border-[#00ADA5]/30 flex items-center justify-center text-[#00ADA5] shrink-0">
                 <Swords className="w-5 h-5 animate-pulse" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-black text-[#0f3473] dark:text-blue-400 font-mono">@{activeBattle.userA?.username || 'Challenger'}</span>
-                  <span className="text-[11px] font-mono text-[#0f3473] dark:text-blue-400 uppercase font-black px-2 py-0.5 bg-[#0f3473]/10 rounded-md border border-[#0f3473]/20">
+                  <span className="text-sm font-black text-[#00ADA5] dark:text-blue-400 font-mono">@{activeBattle.userA?.username || 'Challenger'}</span>
+                  <span className="text-[11px] font-mono text-[#00ADA5] dark:text-blue-400 uppercase font-black px-2 py-0.5 bg-[#00ADA5]/10 rounded-md border border-[#00ADA5]/20">
                     CHALLENGED
                   </span>
                   <span className="text-sm font-black font-mono" style={{ color: 'var(--color-text-primary)' }}>
@@ -384,7 +384,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold font-mono text-[#0f3473] dark:text-blue-400 uppercase tracking-wider flex items-center gap-1.5">
+              <span className="text-xs font-bold font-mono text-[#00ADA5] dark:text-blue-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Swords className="w-3.5 h-3.5" />
                 Live Spectator Vote Standings
               </span>
@@ -398,26 +398,26 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           </div>
 
           {/* Live Victory Progress Bar */}
-          <div className="w-full h-3 rounded-full overflow-hidden flex border" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+          <div className="w-full h-2.5 rounded-full overflow-hidden flex border p-0.5" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
             <div
-              className="h-full bg-[#0f3473] transition-all duration-500"
+              className="h-full rounded-full bg-gradient-to-r from-[#00ADA5] to-[#028AC4] transition-all duration-500"
               style={{ width: `${pctA}%` }}
               title={`@${activeBattle.userA?.username}: ${votesA} votes (${pctA}%)`}
             />
             <div
-              className="h-full bg-neutral-400 dark:bg-neutral-600 transition-all duration-500"
+              className="h-full rounded-full bg-neutral-300 dark:bg-neutral-700 transition-all duration-500"
               style={{ width: `${pctB}%` }}
               title={`@${activeBattle.userB?.username}: ${votesB} votes (${pctB}%)`}
             />
           </div>
 
           <div className="flex items-center justify-between text-xs font-mono font-bold">
-            <span className="text-[#0f3473] dark:text-blue-400 flex items-center gap-1">
+            <span className="text-[#00ADA5] dark:text-blue-400 flex items-center gap-1">
               @{activeBattle.userA?.username}: {votesA.toLocaleString()} Votes ({pctA}%)
-              {votesA > votesB && <span className="text-[10px] px-1.5 py-0.2 bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 border border-[#0f3473]/20 rounded font-bold">👑 LEADING</span>}
+              {votesA > votesB && <span className="text-[10px] px-1.5 py-0.2 bg-[#00ADA5]/10 text-[#00ADA5] dark:text-blue-400 border border-[#00ADA5]/20 rounded font-bold">👑 LEADING</span>}
             </span>
             <span className="flex items-center gap-1" style={{ color: 'var(--color-text-secondary)' }}>
-              {votesB > votesA && <span className="text-[10px] px-1.5 py-0.2 bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 border border-[#0f3473]/20 rounded font-bold">👑 LEADING</span>}
+              {votesB > votesA && <span className="text-[10px] px-1.5 py-0.2 bg-[#00ADA5]/10 text-[#00ADA5] dark:text-blue-400 border border-[#00ADA5]/20 rounded font-bold">👑 LEADING</span>}
               @{activeBattle.userB?.username}: {votesB.toLocaleString()} Votes ({pctB}%)
             </span>
           </div>
@@ -428,11 +428,11 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
           {/* Side A */}
           <div
             className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col justify-between space-y-4 shadow-sm ${
-              activeBattle.userVote === 'A' ? 'border-[#0f3473] shadow-lg ring-1 ring-[#0f3473]/50' : ''
+              activeBattle.userVote === 'A' ? 'border-[#00ADA5] shadow-lg ring-1 ring-[#00ADA5]/50' : ''
             }`}
             style={{
               backgroundColor: 'var(--color-surface)',
-              borderColor: activeBattle.userVote === 'A' ? '#0f3473' : 'var(--color-border)',
+              borderColor: activeBattle.userVote === 'A' ? '#00ADA5' : 'var(--color-border)',
             }}
           >
             <div className="space-y-3.5">
@@ -443,10 +443,10 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                     <img
                       src={activeBattle.userA.avatar}
                       alt={activeBattle.userA?.username || 'Side A'}
-                      className="w-11 h-11 rounded-xl object-cover border-2 border-[#0f3473] shadow-sm shrink-0"
+                      className="w-11 h-11 rounded-xl object-cover border-2 border-[#00ADA5] shadow-sm shrink-0"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-xl bg-[#0f3473]/10 border-2 border-[#0f3473] shadow-sm shrink-0 flex items-center justify-center text-[#0f3473] font-mono font-bold text-base">
+                    <div className="w-11 h-11 rounded-xl bg-[#00ADA5]/10 border-2 border-[#00ADA5] shadow-sm shrink-0 flex items-center justify-center text-[#00ADA5] font-mono font-bold text-base">
                       {(activeBattle.userA?.username || 'A')[0].toUpperCase()}
                     </div>
                   )}
@@ -455,7 +455,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                       <h3 className="text-sm sm:text-base font-black truncate max-w-[140px] sm:max-w-none" style={{ color: 'var(--color-text-primary)' }}>
                         @{activeBattle.userA?.username || 'Side A'}
                       </h3>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-black bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 border border-[#0f3473]/20 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-black bg-[#00ADA5]/10 text-[#00ADA5] dark:text-blue-400 border border-[#00ADA5]/20 shrink-0">
                         L{activeBattle.userA?.level || 1}
                       </span>
                     </div>
@@ -484,7 +484,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer shrink-0 ${
                       currentUser.followingUserIds?.includes(activeBattle.userA?.userId)
                         ? 'border text-neutral-600'
-                        : 'bg-[#0f3473] hover:bg-[#1a4494] text-white shadow-sm'
+                        : 'bg-[#00ADA5] hover:bg-[#028AC4] text-white shadow-sm'
                     }`}
                     style={currentUser.followingUserIds?.includes(activeBattle.userA?.userId) ? {
                       backgroundColor: 'var(--color-surface-secondary)',
@@ -497,11 +497,11 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
               </div>
 
               {/* Stance Pill Banner */}
-              <div className="px-3.5 py-2.5 rounded-xl bg-[#0f3473]/10 border border-[#0f3473]/20 space-y-0.5">
-                <span className="text-[9px] uppercase font-mono font-black tracking-wider text-[#0f3473] dark:text-blue-400 block">
+              <div className="px-3.5 py-2.5 rounded-xl bg-[#00ADA5]/10 border border-[#00ADA5]/20 space-y-0.5">
+                <span className="text-[9px] uppercase font-mono font-black tracking-wider text-[#00ADA5] dark:text-blue-400 block">
                   SIDE A STANCE
                 </span>
-                <p className="text-xs font-bold text-[#0f3473] dark:text-blue-400 leading-snug">
+                <p className="text-xs font-bold text-[#00ADA5] dark:text-blue-400 leading-snug">
                   {activeBattle.userA?.stance || 'PRO'}
                 </p>
               </div>
@@ -522,7 +522,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
             {/* Footer Vote Action & Stats */}
             <div className="pt-3 border-t space-y-2.5" style={{ borderColor: 'var(--color-border)' }}>
               <div className="flex items-center justify-between text-xs font-mono font-bold">
-                <span className="text-[#0f3473] dark:text-blue-400">{pctA}% Captured</span>
+                <span className="text-[#00ADA5] dark:text-blue-400">{pctA}% Captured</span>
                 <span style={{ color: 'var(--color-text-muted)' }}>{votesA} Spectator Votes</span>
               </div>
               

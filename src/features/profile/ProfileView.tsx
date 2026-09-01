@@ -158,9 +158,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full sm:w-auto">
-            {/* Visual Avatar Frame with #0f3473 Ring */}
+            {/* Visual Avatar Frame with #00ADA5 Ring */}
             <div className="relative group shrink-0">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full p-[3px] transition-all duration-300 bg-[#0f3473] shadow-md">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full p-[3px] transition-all duration-300 bg-[#00ADA5] shadow-md">
                 <div className="w-full h-full rounded-full bg-white dark:bg-neutral-900 overflow-hidden relative border border-white/20">
                   <img
                     src={user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
@@ -192,7 +192,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute -top-1 -left-1 p-1.5 rounded-full border text-[#0f3473] dark:text-blue-400 hover:scale-110 transition-all shadow-md cursor-pointer sm:hidden"
+                className="absolute -top-1 -left-1 p-1.5 rounded-full border text-[#00ADA5] dark:text-blue-400 hover:scale-110 transition-all shadow-md cursor-pointer sm:hidden"
                 style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
                 title="Upload Photo"
               >
@@ -205,7 +205,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onChange={handleAvatarChange}
                 className="hidden"
               />
-              <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full font-mono font-black text-[10px] shadow-sm bg-[#0f3473] text-white border border-white/30">
+              <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full font-mono font-black text-[10px] shadow-sm bg-[#00ADA5] text-white border border-white/30">
                 LVL {user.level}
               </span>
             </div>
@@ -217,7 +217,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   style={{
                     backgroundColor: 'var(--color-surface-secondary)',
                     borderColor: 'var(--color-border)',
-                    color: '#0f3473',
+                    color: '#00ADA5',
                   }}
                 >
                   {user.freakId}
@@ -232,7 +232,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       color: 'var(--color-text-secondary)',
                     }}
                   >
-                    <MapPin className="w-2.5 h-2.5 text-[#0f3473] dark:text-blue-400" />
+                    <MapPin className="w-2.5 h-2.5 text-[#00ADA5] dark:text-blue-400" />
                     <span>{user.country}</span>
                   </span>
                 )}
@@ -248,7 +248,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 @{user.username}
               </h1>
               <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                <span className="text-xs font-bold font-mono text-[#0f3473] dark:text-blue-400">
+                <span className="text-xs font-bold font-mono text-[#00ADA5] dark:text-blue-400">
                   {user.title}
                 </span>
               </div>
@@ -270,7 +270,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </button>
             <button
               onClick={() => onOpenShare(`Freak Profile: @${user.username}`, `Level ${user.level} ${user.title} • ${user.fp.toLocaleString()} FP`, 'PROFILE', {})}
-              className="p-2 rounded-xl bg-[#0f3473] text-white hover:bg-[#1a4494] transition-colors cursor-pointer shadow-sm shrink-0"
+              className="p-2 rounded-xl bg-[#00ADA5] text-white hover:bg-[#028AC4] transition-colors cursor-pointer shadow-sm shrink-0"
               title="Share Profile"
             >
               <Share2 className="w-4 h-4" />
@@ -313,24 +313,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <span className="font-bold uppercase tracking-wider text-xs" style={{ color: 'var(--color-text-primary)' }}>
                     Level {user.level} Progression
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 font-bold border border-[#0f3473]/20">
+                  <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#00ADA5]/10 text-[#00ADA5] dark:text-blue-400 font-bold border border-[#00ADA5]/20">
                     {fpNeededForNext.toLocaleString()} FP to LVL {user.level + 1}
                   </span>
                 </div>
-                <span className="text-[#0f3473] dark:text-blue-400 font-bold text-xs sm:text-sm">
+                <span className="text-[#00ADA5] dark:text-blue-400 font-bold text-xs sm:text-sm">
                   {currentLevelFp.toLocaleString()} / {costForNext.toLocaleString()} FP ({progress}%)
                 </span>
               </div>
 
               {/* Progress Track */}
               <div
-                className="w-full h-3 rounded-full overflow-hidden border p-0.5 relative bg-neutral-200 dark:bg-neutral-800"
+                className="w-full h-2.5 rounded-full overflow-hidden border p-0.5 relative"
                 style={{
+                  backgroundColor: 'var(--color-surface)',
                   borderColor: 'var(--color-border)',
                 }}
               >
                 <div
-                  className="h-full bg-[#0f3473] rounded-full transition-all duration-500 shadow-sm"
+                  className="h-full bg-gradient-to-r from-[#00ADA5] to-[#028AC4] rounded-full transition-all duration-500 shadow-sm"
                   style={{ width: `${progress}%`, minWidth: '8px' }}
                 />
               </div>
@@ -346,12 +347,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
           >
             <div className="flex items-center justify-center gap-1 mb-0.5">
-              <Sparkles className="w-3 h-3 text-[#0f3473] dark:text-blue-400" />
-              <span className="text-[10px] font-mono uppercase font-bold text-[#0f3473] dark:text-blue-400">
+              <Sparkles className="w-3 h-3 text-[#00ADA5] dark:text-blue-400" />
+              <span className="text-[10px] font-mono uppercase font-bold text-[#00ADA5] dark:text-blue-400">
                 FREAK POINTS
               </span>
             </div>
-            <span className="text-xl font-black text-[#0f3473] dark:text-blue-400 font-mono tracking-tight">
+            <span className="text-xl font-black text-[#00ADA5] dark:text-blue-400 font-mono tracking-tight">
               {user.fp.toLocaleString()}
             </span>
             <span className="text-[9px] font-mono block text-neutral-400">FP Balance</span>
@@ -363,12 +364,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
           >
             <div className="flex items-center justify-center gap-1 mb-0.5">
-              <Zap className="w-3 h-3 text-[#0f3473] dark:text-blue-400" />
-              <span className="text-[10px] font-mono uppercase font-bold text-[#0f3473] dark:text-blue-400">
+              <Zap className="w-3 h-3 text-[#00ADA5] dark:text-blue-400" />
+              <span className="text-[10px] font-mono uppercase font-bold text-[#00ADA5] dark:text-blue-400">
                 TOTAL FP EARN
               </span>
             </div>
-            <span className="text-xl font-black text-[#0f3473] dark:text-blue-400 font-mono tracking-tight">
+            <span className="text-xl font-black text-[#00ADA5] dark:text-blue-400 font-mono tracking-tight">
               {(user.totalFpEarned || user.fp).toLocaleString()}
             </span>
             <span className="text-[9px] font-mono block text-neutral-400">Lifetime Earned</span>
@@ -380,12 +381,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}
           >
             <div className="flex items-center justify-center gap-1 mb-0.5">
-              <Trophy className="w-3 h-3 text-[#0f3473] dark:text-blue-400" />
-              <span className="text-[10px] font-mono uppercase font-bold text-[#0f3473] dark:text-blue-400">
+              <Trophy className="w-3 h-3 text-[#00ADA5] dark:text-blue-400" />
+              <span className="text-[10px] font-mono uppercase font-bold text-[#00ADA5] dark:text-blue-400">
                 GLOBAL RANK
               </span>
             </div>
-            <span className="text-xl font-black font-mono text-[#0f3473] dark:text-blue-400">
+            <span className="text-xl font-black font-mono text-[#00ADA5] dark:text-blue-400">
               #{user.globalRank || 1}
             </span>
             <span className="text-[9px] font-mono block text-neutral-400">Leaderboard</span>
@@ -441,7 +442,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <button
             onClick={() => setActiveSubTab('POSTS')}
             className={`flex items-center gap-2 px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer ${activeSubTab === 'POSTS'
-                ? 'border-[#0f3473] text-[#0f3473] dark:text-blue-400 bg-[#0f3473]/5'
+                ? 'border-[#00ADA5] text-[#00ADA5] dark:text-blue-400 bg-[#00ADA5]/5'
                 : 'border-transparent hover:opacity-80'
               }`}
             style={activeSubTab !== 'POSTS' ? { color: 'var(--color-text-secondary)' } : {}}
@@ -453,7 +454,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <button
             onClick={() => setActiveSubTab('SAVED')}
             className={`flex items-center gap-2 px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer ${activeSubTab === 'SAVED'
-                ? 'border-[#0f3473] text-[#0f3473] dark:text-blue-400 bg-[#0f3473]/5'
+                ? 'border-[#00ADA5] text-[#00ADA5] dark:text-blue-400 bg-[#00ADA5]/5'
                 : 'border-transparent hover:opacity-80'
               }`}
             style={activeSubTab !== 'SAVED' ? { color: 'var(--color-text-secondary)' } : {}}
