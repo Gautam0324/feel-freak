@@ -21,11 +21,11 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
   // Proportions: Balanced icon height and text size
   const config = {
-    xs: { height: 32, textSize: 'text-2xl', gap: 'gap-2' },
-    sm: { height: 40, textSize: 'text-3xl', gap: 'gap-2.5' },
-    md: { height: 50, textSize: 'text-3xl sm:text-4xl', gap: 'gap-3' },
-    lg: { height: 64, textSize: 'text-4xl sm:text-5xl', gap: 'gap-3.5' },
-    xl: { height: 80, textSize: 'text-5xl sm:text-6xl', gap: 'gap-4' },
+    xs: { height: 42, textSize: 'text-2xl', gap: 'gap-0' },
+    sm: { height: 60, textSize: 'text-3xl', gap: 'gap-0' },
+    md: { height: 85, textSize: 'text-3xl sm:text-4xl', gap: 'gap-0' },
+    lg: { height: 85, textSize: 'text-4xl sm:text-5xl', gap: 'gap-0' },
+    xl: { height: 95, textSize: 'text-5xl sm:text-6xl', gap: 'gap-0' },
   }[size];
 
   // Image Logo Element
