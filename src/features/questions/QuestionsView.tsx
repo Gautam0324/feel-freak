@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Question, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
@@ -26,6 +26,10 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
   onOpenShare,
 }) => {
   const [selectedTribeId, setSelectedTribeId] = useState('ALL');
+  const [visibleCount, setVisibleCount] = useState(10);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
   const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
   const [commentsMap, setCommentsMap] = useState<Record<string, any[]>>({});
   const [loadingComments, setLoadingComments] = useState(false);
@@ -36,6 +40,11 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
   const [replyText, setReplyText] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
   const commentFileRef = useRef<HTMLInputElement>(null);
+
+  // Reset pagination on filter change
+  useEffect(() => {
+    setVisibleCount(10);
+  }, [selectedTribeId]);
 
   const handleCommentImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -114,15 +123,64 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
     }
   };
 
-  const filtered = questions.filter((q) => {
-    if (!q) return false;
-    return (
-      selectedTribeId === 'ALL' ||
-      q.communityId === selectedTribeId ||
-      q.communityName?.toLowerCase() === selectedTribeId.toLowerCase() ||
-      q.category?.toLowerCase() === selectedTribeId.toLowerCase()
+  const calculateAffinity = React.useCallback((q: Question): { score: number; isMatch: boolean } => {
+    if (!currentUser) return { score: 0, isMatch: false };
+    const followed = new Set(currentUser.followingCommunityIds || []);
+    if (currentUser.favoriteCommunityId) followed.add(currentUser.favoriteCommunityId);
+    if (q.communityId && followed.has(q.communityId)) return { score: 100, isMatch: true };
+    const qCat = (q.category || '').toLowerCase();
+    const userInterests = Object.keys(currentUser.interests || {}).map(k => k.toLowerCase());
+    for (const fId of followed) {
+      const c = communities.find(comm => comm.id === fId);
+      if (c && (c.name.toLowerCase() === q.communityName?.toLowerCase() || c.category.toLowerCase() === qCat)) {
+        return { score: 80, isMatch: true };
+      }
+    }
+    if (qCat && userInterests.some(k => qCat.includes(k) || k.includes(qCat))) return { score: 50, isMatch: true };
+    return { score: 0, isMatch: false };
+  }, [currentUser, communities]);
+
+  const filtered = questions
+    .filter((q) => {
+      if (!q) return false;
+      return (
+        selectedTribeId === 'ALL' ||
+        q.communityId === selectedTribeId ||
+        q.communityName?.toLowerCase() === selectedTribeId.toLowerCase() ||
+        q.category?.toLowerCase() === selectedTribeId.toLowerCase()
+      );
+    })
+    .sort((a, b) => {
+      if (selectedTribeId === 'ALL' && currentUser) {
+        const affA = calculateAffinity(a).score;
+        const affB = calculateAffinity(b).score;
+        if (affA > 0 && affB === 0) return -1;
+        if (affB > 0 && affA === 0) return 1;
+      }
+      return 0;
+    });
+
+  // Infinite scroll observer: load next batch of 10 items on scroll
+  useEffect(() => {
+    if (!observerRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && visibleCount < filtered.length) {
+          setIsLoadingMore(true);
+          setTimeout(() => {
+            setVisibleCount((prev) => Math.min(prev + 10, filtered.length));
+            setIsLoadingMore(false);
+          }, 250);
+        }
+      },
+      { threshold: 0.1, rootMargin: '250px' }
     );
-  });
+
+    observer.observe(observerRef.current);
+    return () => observer.disconnect();
+  }, [visibleCount, filtered.length]);
+
+  const visibleQuestions = filtered.slice(0, visibleCount);
 
   return (
     <div className="flex flex-col gap-6 pb-16">
@@ -158,7 +216,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
       </div>
 
       {/* Tribe Filter Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b no-scrollbar" style={{ borderColor: 'var(--color-border)' }}>
         <button
           onClick={() => setSelectedTribeId('ALL')}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
@@ -197,7 +255,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
 
       {/* Questions Grid */}
       <div className="flex flex-col gap-4">
-        {filtered.map((q: any) => {
+        {visibleQuestions.map((q: any) => {
           const isPoll = (q.options && q.options.length > 0) || (q.votesYes > 0 || q.votesNo > 0);
           const isQnA = !isPoll;
           const total = q.votesYes + q.votesNo || 1;
@@ -225,6 +283,11 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                       <HelpCircle className="w-3 h-3 text-[#00ADA5]" /> POLL
                     </span>
                   )}
+                  {calculateAffinity(q).isMatch && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 uppercase flex items-center gap-1">
+                      ✨ For You
+                    </span>
+                  )}
                   <span className="text-base">{q.communityIcon}</span>
                   <span className="font-bold uppercase" style={{ color: 'var(--color-text-primary)' }}>{q.communityName}</span>
                   <span className="text-neutral-400">•</span>
@@ -241,7 +304,24 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                     </span>
                   )}
                   <button
-                    onClick={() => onOpenShare(q.title, isQnA ? 'FeelFreak Q&A' : 'FeelFreak Quick Poll', 'VERDICT', { id: q.id, slug: q.slug, questionId: q.id, votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
+                    onClick={() => onOpenShare(
+                      q.title,
+                      q.description || (q.options?.length ? 'FeelFreak Community Poll' : 'FeelFreak Quick Poll'),
+                      'VERDICT',
+                      {
+                        id: q.id,
+                        slug: q.slug,
+                        questionId: q.id,
+                        options: q.options,
+                        votesA: q.votesYes,
+                        votesB: q.votesNo,
+                        sideA: q.options?.[0]?.text || 'YES',
+                        sideB: q.options?.[1]?.text || 'NO',
+                        category: q.category,
+                        communityName: q.communityName,
+                        authorUsername: q.authorUsername,
+                      }
+                    )}
                     className="p-1.5 rounded-lg border hover:opacity-80 transition-opacity"
                     style={{
                       backgroundColor: 'var(--color-surface-secondary)',
@@ -586,6 +666,31 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
             </div>
           );
         })}
+
+        {/* Infinite Scroll Bottom Trigger & Loader */}
+        {visibleCount < filtered.length && (
+          <div ref={observerRef} className="py-8 flex flex-col items-center justify-center gap-2">
+            <Loader2 className="w-5 h-5 text-[#00ADA5] animate-spin" />
+            <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
+              Loading more questions ({visibleCount} of {filtered.length})...
+            </span>
+          </div>
+        )}
+
+        {filtered.length > 0 && visibleCount >= filtered.length && (
+          <div
+            className="py-8 text-center text-xs font-mono border-t"
+            style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
+          >
+            ✓ You have explored all {filtered.length} questions & polls
+          </div>
+        )}
+
+        {filtered.length === 0 && (
+          <div className="py-16 text-center text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
+            No questions found for this tribe yet.
+          </div>
+        )}
       </div>
     </div>
   );

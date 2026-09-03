@@ -122,7 +122,7 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
       {/* Board & Regional Country Selectors */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--color-border)' }}>
         {/* Tier Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
           {[
             { id: 'GLOBAL', label: 'All-Time FP' },
             { id: 'RISING', label: '🚀 Rising Freaks' },
@@ -273,10 +273,36 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
                 <div className="flex items-center gap-6 shrink-0">
                   <div className="text-right font-mono">
                     <span className="text-sm font-bold text-[#00ADA5] dark:text-teal-400 block">
-                      {(entry.score ?? user.fp ?? 0).toLocaleString()} FP
+                      {activeBoard === 'RISING' ? (
+                        `+${(entry.score ?? entry.rankDelta ?? 0).toLocaleString()} Ranks`
+                      ) : activeBoard === 'DEBATE' ? (
+                        `${(entry.score ?? user.stats?.debatesWon ?? 0).toLocaleString()} Wins`
+                      ) : activeBoard === 'PREDICTION' ? (
+                        `${(entry.score ?? user.stats?.predictionsCorrect ?? 0).toLocaleString()} Correct`
+                      ) : activeBoard === 'CAPTAINS' ? (
+                        `${(entry.score ?? user.reputation ?? 100).toLocaleString()} Rep`
+                      ) : activeBoard === 'WEEKLY' ? (
+                        `${(entry.score ?? 0).toLocaleString()} Pts`
+                      ) : (
+                        `${(entry.score ?? user.totalFpEarned ?? user.fp ?? 0).toLocaleString()} FP`
+                      )}
                     </span>
                     <span className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
-                      {user.stats?.debatesWon || 0} Debates Won
+                      {entry.secondaryLabel || (
+                        activeBoard === 'DEBATE' ? (
+                          `${user.stats?.debatesWon || 0} Victories`
+                        ) : activeBoard === 'PREDICTION' ? (
+                          `${user.stats?.predictionsCorrect || 0} Predictions`
+                        ) : activeBoard === 'RISING' ? (
+                          `Global Rank #${user.globalRank || entry.rank}`
+                        ) : activeBoard === 'WEEKLY' ? (
+                          `${user.streakDays || 1}d Streak`
+                        ) : activeBoard === 'CAPTAINS' ? (
+                          `${user.role || 'CAPTAIN'} • ${user.title || 'Leader'}`
+                        ) : (
+                          `${user.stats?.debatesWon || 0} Debates Won`
+                        )
+                      )}
                     </span>
                   </div>
 

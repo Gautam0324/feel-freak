@@ -32,16 +32,42 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
   const [challengeModalTake, setChallengeModalTake] = useState<HotTake | null>(null);
   const [challenging, setChallenging] = useState(false);
 
-  const filtered = hotTakes.filter((t) => {
-    if (!t) return false;
-    if (selectedTribeId === 'ALL') return true;
-    const comm = communities.find((c) => c.id === selectedTribeId);
-    return (
-      t.topic.toLowerCase() === selectedTribeId.toLowerCase() ||
-      (comm && t.topic.toLowerCase() === comm.category.toLowerCase()) ||
-      (comm && t.topic.toLowerCase() === comm.name.toLowerCase())
-    );
-  });
+  const calculateAffinity = React.useCallback((t: HotTake): { score: number; isMatch: boolean } => {
+    if (!currentUser) return { score: 0, isMatch: false };
+    const followed = new Set(currentUser.followingCommunityIds || []);
+    if (currentUser.favoriteCommunityId) followed.add(currentUser.favoriteCommunityId);
+    const tTopic = (t.topic || '').toLowerCase();
+    const userInterests = Object.keys(currentUser.interests || {}).map(k => k.toLowerCase());
+    for (const fId of followed) {
+      const c = communities.find(comm => comm.id === fId);
+      if (c && (c.name.toLowerCase().includes(tTopic) || c.category.toLowerCase().includes(tTopic) || tTopic.includes(c.category.toLowerCase()) || tTopic.includes(c.name.toLowerCase()))) {
+        return { score: 80, isMatch: true };
+      }
+    }
+    if (tTopic && userInterests.some(k => tTopic.includes(k) || k.includes(tTopic))) return { score: 50, isMatch: true };
+    return { score: 0, isMatch: false };
+  }, [currentUser, communities]);
+
+  const filtered = hotTakes
+    .filter((t) => {
+      if (!t) return false;
+      if (selectedTribeId === 'ALL') return true;
+      const comm = communities.find((c) => c.id === selectedTribeId);
+      return (
+        t.topic.toLowerCase() === selectedTribeId.toLowerCase() ||
+        (comm && t.topic.toLowerCase() === comm.category.toLowerCase()) ||
+        (comm && t.topic.toLowerCase() === comm.name.toLowerCase())
+      );
+    })
+    .sort((a, b) => {
+      if (selectedTribeId === 'ALL' && currentUser) {
+        const affA = calculateAffinity(a).score;
+        const affB = calculateAffinity(b).score;
+        if (affA > 0 && affB === 0) return -1;
+        if (affB > 0 && affA === 0) return 1;
+      }
+      return 0;
+    });
 
   const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,7 +178,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
       </div>
 
       {/* Tribe Filter Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto border-b pb-2" style={{ borderColor: 'var(--color-border)' }}>
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b pb-2 no-scrollbar" style={{ borderColor: 'var(--color-border)' }}>
         <button
           onClick={() => setSelectedTribeId('ALL')}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
@@ -254,6 +280,11 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0 ml-auto">
+                {calculateAffinity(take).isMatch && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 uppercase flex items-center gap-1 shrink-0 font-mono">
+                    ✨ For You
+                  </span>
+                )}
                 <span className="text-[10px] uppercase font-mono max-w-[110px] truncate" style={{ color: 'var(--color-text-muted)' }}>
                   #{take.topic}
                 </span>

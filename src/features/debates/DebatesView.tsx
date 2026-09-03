@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Debate, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
-import { Scale, MessageSquare, Share2 } from 'lucide-react';
+import { Scale, MessageSquare, Share2, Loader2 } from 'lucide-react';
 
 interface DebatesViewProps {
   debates: Debate[];
@@ -27,17 +27,70 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
 }) => {
   const [selectedTribeId, setSelectedTribeId] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'RESOLVED'>('ALL');
+  const [visibleCount, setVisibleCount] = useState(10);
+  const observerRef = useRef<HTMLDivElement | null>(null);
 
-  const filtered = debates.filter((d) => {
-    if (!d) return false;
-    const matchTribe =
-      selectedTribeId === 'ALL' ||
-      d.communityId === selectedTribeId ||
-      d.communityName?.toLowerCase() === selectedTribeId.toLowerCase() ||
-      d.category?.toLowerCase() === selectedTribeId.toLowerCase();
-    const matchStatus = statusFilter === 'ALL' || d.status === statusFilter;
-    return matchTribe && matchStatus;
-  });
+  useEffect(() => {
+    setVisibleCount(10);
+  }, [selectedTribeId, statusFilter]);
+
+  const calculateAffinity = React.useCallback((d: Debate): { score: number; isMatch: boolean } => {
+    if (!currentUser) return { score: 0, isMatch: false };
+    const followed = new Set(currentUser.followingCommunityIds || []);
+    if (currentUser.favoriteCommunityId) followed.add(currentUser.favoriteCommunityId);
+    if (d.communityId && followed.has(d.communityId)) return { score: 100, isMatch: true };
+    const dCat = (d.category || '').toLowerCase();
+    const userInterests = Object.keys(currentUser.interests || {}).map(k => k.toLowerCase());
+    for (const fId of followed) {
+      const c = communities.find(comm => comm.id === fId);
+      if (c && (c.name.toLowerCase() === d.communityName?.toLowerCase() || c.category.toLowerCase() === dCat)) {
+        return { score: 80, isMatch: true };
+      }
+    }
+    if (dCat && userInterests.some(k => dCat.includes(k) || k.includes(dCat))) return { score: 50, isMatch: true };
+    return { score: 0, isMatch: false };
+  }, [currentUser, communities]);
+
+  const filtered = debates
+    .filter((d) => {
+      if (!d) return false;
+      const matchTribe =
+        selectedTribeId === 'ALL' ||
+        d.communityId === selectedTribeId ||
+        d.communityName?.toLowerCase() === selectedTribeId.toLowerCase() ||
+        d.category?.toLowerCase() === selectedTribeId.toLowerCase();
+      const matchStatus = statusFilter === 'ALL' || d.status === statusFilter;
+      return matchTribe && matchStatus;
+    })
+    .sort((a, b) => {
+      if (selectedTribeId === 'ALL' && currentUser) {
+        const affA = calculateAffinity(a).score;
+        const affB = calculateAffinity(b).score;
+        if (affA > 0 && affB === 0) return -1;
+        if (affB > 0 && affA === 0) return 1;
+      }
+      return 0;
+    });
+
+  // Infinite scroll observer: load next batch of 10 debates
+  useEffect(() => {
+    if (!observerRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && visibleCount < filtered.length) {
+          setTimeout(() => {
+            setVisibleCount((prev) => Math.min(prev + 10, filtered.length));
+          }, 250);
+        }
+      },
+      { threshold: 0.1, rootMargin: '250px' }
+    );
+
+    observer.observe(observerRef.current);
+    return () => observer.disconnect();
+  }, [visibleCount, filtered.length]);
+
+  const visibleDebates = filtered.slice(0, visibleCount);
 
   return (
     <div className="flex flex-col gap-6 pb-12">
@@ -77,7 +130,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
 
       {/* Tribe Pills & Status Filters */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--color-border)' }}>
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 no-scrollbar">
           <button
             onClick={() => setSelectedTribeId('ALL')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
@@ -138,7 +191,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
 
       {/* Debates Cards */}
       <div className="flex flex-col gap-4">
-        {filtered.map((deb) => {
+        {visibleDebates.map((deb) => {
           const total = deb.votesA + deb.votesB || 1;
           const pctA = Math.round((deb.votesA / total) * 100);
           const pctB = Math.round((deb.votesB / total) * 100);
@@ -160,6 +213,11 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                   <span className="text-[10px] text-[#00ADA5] dark:text-teal-400 font-bold uppercase truncate max-w-[120px]">
                     {deb.communityName}
                   </span>
+                  {calculateAffinity(deb).isMatch && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 uppercase flex items-center gap-1 shrink-0 font-mono">
+                      ✨ For You
+                    </span>
+                  )}
                   <span className="text-neutral-400 shrink-0">•</span>
                   <div className="flex items-center gap-1.5 min-w-0">
                     <div className="w-5 h-5 rounded-full bg-[#00ADA5]/10 border border-[#00ADA5]/30 text-[#00ADA5] dark:text-teal-400 font-bold text-[10px] flex items-center justify-center font-mono shrink-0">
@@ -376,6 +434,31 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
             </div>
           );
         })}
+
+        {/* Infinite Scroll Bottom Trigger & Loader */}
+        {visibleCount < filtered.length && (
+          <div ref={observerRef} className="py-8 flex flex-col items-center justify-center gap-2">
+            <Loader2 className="w-5 h-5 text-[#00ADA5] animate-spin" />
+            <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
+              Loading more debates ({visibleCount} of {filtered.length})...
+            </span>
+          </div>
+        )}
+
+        {filtered.length > 0 && visibleCount >= filtered.length && (
+          <div
+            className="py-8 text-center text-xs font-mono border-t"
+            style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
+          >
+            ✓ You have explored all {filtered.length} active debates
+          </div>
+        )}
+
+        {filtered.length === 0 && (
+          <div className="py-16 text-center text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
+            No debates found for this tribe yet.
+          </div>
+        )}
       </div>
     </div>
   );

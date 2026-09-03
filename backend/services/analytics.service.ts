@@ -185,13 +185,13 @@ export class AnalyticsService {
     this.isRunning = true;
 
     console.log('[FeelFreak Analytics] 📊 Initializing High-Volume GA4 Traffic Engine (1k - 3k Concurrent Active Target)...');
-    await this.refreshUserList();
 
-    // Stream initial high-capacity burst
-    this.dispatchTrafficBurst().catch(e => console.warn('[GA4 Stream Warning]', e.message));
-
-    // Continuous parallel streaming every 3 to 6 seconds to sustain 1k - 3k 30-min window active users
-    this.scheduleNextStream();
+    // Warm-up delay: Start background analytics streaming after 12s so initial web requests load in sub-100ms
+    setTimeout(async () => {
+      await this.refreshUserList();
+      this.dispatchTrafficBurst().catch(e => console.warn('[GA4 Stream Warning]', e.message));
+      this.scheduleNextStream();
+    }, 12000);
   }
 
   private static scheduleNextStream() {

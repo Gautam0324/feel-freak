@@ -305,12 +305,15 @@ input:-webkit-autofill:active {
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
-.no-scrollbar::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar,
+[class*="overflow-x-auto"]::-webkit-scrollbar {
   display: none;
 }
 
 /* Hide scrollbar for IE, Edge and Firefox */
-.no-scrollbar {
+.no-scrollbar,
+[class*="overflow-x-auto"] {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+

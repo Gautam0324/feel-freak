@@ -369,3 +369,13 @@ export interface UserRedemption {
   redeemedAt: string;
 }
 
+export interface LeaderboardEntry {
+  rank: number;
+  user: User;
+  score: number;
+  rankDelta: number;
+  metricLabel?: string;
+  secondaryLabel?: string;
+  highlightTag?: string;
+}
+

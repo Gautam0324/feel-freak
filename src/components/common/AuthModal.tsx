@@ -44,6 +44,14 @@ interface AuthModalProps {
 
 const DEFAULT_TRIBES = [
   {
+    id: 'comm_sports',
+    name: 'Sports Freaks',
+    icon: '⚽',
+    tagline: 'GOAT debates, cricket rivalries, UCL nights, F1 & clutch plays',
+    category: 'Sports',
+    badge: 'High Voltage ⚡',
+  },
+  {
     id: 'comm_ai',
     name: 'AI Freaks',
     icon: '🤖',

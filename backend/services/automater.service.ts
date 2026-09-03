@@ -336,6 +336,85 @@ const AUTO_CONTENT_POOL = [
       'One person usually secretly hopes for more if the opportunity presents itself.',
       'Boundary lines get blurred the moment late-night emotional venting starts.'
     ]
+  },
+
+  // 7. Sports Freaks (Sports)
+  {
+    type: 'POLL',
+    title: 'Who is the undisputed Football GOAT of our generation: Messi or Cristiano Ronaldo?',
+    description: 'World Cup glory & pure playmaking genius vs 5 Champions Leagues, unmatched goalscoring & elite mentality.',
+    communityId: 'comm_sports',
+    category: 'Sports',
+    options: [
+      'Lionel Messi — World Cup, 8 Ballon d’Ors & pure playmaking genius',
+      'Cristiano Ronaldo — 5 UCLs, international goals record & unmatched clutch mentality',
+      'Both are equal titans — Enjoy them both while they still play'
+    ],
+    replies: [
+      'Messi completing football in Qatar 2022 sealed the debate permanently.',
+      'Ronaldo conquered the Premier League, La Liga, and Serie A. That versatility is unreal.'
+    ]
+  },
+  {
+    type: 'POLL',
+    title: 'Who is India’s greatest match-winner in modern cricket history?',
+    description: 'Master of chases, greatest captain finisher, or dominant hitman opener.',
+    communityId: 'comm_sports',
+    category: 'Sports',
+    options: [
+      'Virat Kohli — Master of high-pressure chases & red-ball warrior',
+      'MS Dhoni — Captain Cool, ICC treble winner & greatest finisher',
+      'Rohit Sharma — 3 ODI double centuries & fearless T20 leader',
+      'Sachin Tendulkar — The OG god who carried a billion hopes for 24 years'
+    ],
+    replies: [
+      'Kohli chasing under lights with run-rate over 9 is an unmatched psychological weapon.',
+      'Dhoni taking games to the final over and winning them with calm nerves will never be duplicated.'
+    ]
+  },
+  {
+    type: 'DEBATE',
+    title: 'Is Test Cricket the supreme purest form of sports, or is T20 the unavoidable future?',
+    description: '5 days of gritty tactical stamina and bowling nuance vs 3 hours of explosive power hitting and entertainment.',
+    sideA: 'Test Cricket (The Ultimate Pure Crucible)',
+    sideB: 'T20 Cricket (The Fast-Paced Global Future)',
+    communityId: 'comm_sports',
+    category: 'Sports',
+    repliesA: [
+      'A tense Day 5 session where 3 wickets are needed in 10 overs has more drama than 50 T20 matches.',
+      'Test cricket tests a player’s mind, technique, and courage across 15 sessions.'
+    ],
+    repliesB: [
+      'Modern fans do not have 5 days to watch a match. T20 brought cricket to America and the Olympics.',
+      'Franchise T20 leagues gave life-changing financial security to hundreds of domestic players.'
+    ]
+  },
+  {
+    type: 'DEBATE',
+    title: 'Should VAR (Video Assistant Referee) in football be abolished or kept with major reforms?',
+    description: 'VAR was supposed to end controversial refereeing mistakes, but millimeter offside lines and 5-minute pauses have disrupted match flow.',
+    sideA: 'Abolish VAR (Bring back raw referee flow & stadium celebrations)',
+    sideB: 'Keep & Reform VAR (Mathematical accuracy is essential for million-dollar decisions)',
+    communityId: 'comm_sports',
+    category: 'Sports',
+    repliesA: [
+      'You can’t even celebrate a last-minute goal anymore because you have to wait 3 minutes for lines on a screen.',
+      'Mistakes were part of the human drama of the beautiful game.'
+    ],
+    repliesB: [
+      'When trophies and $100M prize money are at stake, getting the call right is all that matters.',
+      'Semi-automated offside technology makes the calls in seconds now.'
+    ]
+  },
+  {
+    type: 'HOT_TAKE',
+    content: 'Individual awards like the Ballon d’Or in team sports are 70% PR, marketing hype, and narrative rather than actual on-pitch performance.',
+    topic: 'Sports'
+  },
+  {
+    type: 'HOT_TAKE',
+    content: 'The IPL and Premier League are commercially massive, but nothing in modern sport matches the raw emotional intensity of the Cricket World Cup or UEFA Champions League knockout nights.',
+    topic: 'Sports'
   }
 ];
 
@@ -512,25 +591,21 @@ export class AutomaterService {
    * 1. 5-minute continuous argument & poll engagement engine
    * 2. Intelligent pacing for up to 50 posts per day
    */
-  public static startAutomater(baseIntervalMinutes = 28) {
+  public static startAutomater(baseIntervalMinutes = 20) {
     if (this.isRunning) return;
     this.isRunning = true;
     const progress = this.getProgressData();
-    console.log(`[FeelFreak Automater] ⏸️ Automated new post generation is currently PAUSED.`);
+    console.log(`[FeelFreak Automater] 🚀 Post Generator ACTIVE (Text-only mode, Image Generation DISABLED)`);
+    console.log(`[FeelFreak Automater] 📊 Progress today: ${progress.todayCount || 0}/${this.MAX_DAILY_POSTS} posts | 5-Min Continuous Arguments & Polls active`);
 
-    // If PAUSE_AUTOMATED_POSTS is set to false, resume automated post cycles
-    if (process.env.PAUSE_AUTOMATED_POSTS === 'false') {
-      console.log(`[FeelFreak Automater] 🚀 Service active (Today's Progress: ${progress.todayCount || 0}/${this.MAX_DAILY_POSTS} | 5-Min Continuous Arguments & Polls)`);
-
-      // 1. Run first automated post burst after 5s
-      setTimeout(() => {
-        this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Post cycle error:', err));
-        this.scheduleNextCycle(baseIntervalMinutes);
-      }, 5000);
-    }
+    // 1. Run first automated post cycle after 3 seconds
+    setTimeout(() => {
+      this.executeAutomatedCycle().catch(err => console.error('[FeelFreak Automater] Post cycle error:', err));
+      this.scheduleNextCycle(baseIntervalMinutes);
+    }, 3000);
 
     // 2. Start continuous 5-minute background pulse for new arguments, comments, rebuttals & live votes
-    // this.startContinuousEngagementPulse();
+    this.startContinuousEngagementPulse();
   }
 
   /**
@@ -727,12 +802,8 @@ export class AutomaterService {
         const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
         const questionId = `q_auto_${Date.now()}`;
         
-        // AI Image generation for questions (Paused by default to save latency & quota)
-        let chosenImage: string | undefined = undefined;
-        const isImageGenPaused = process.env.PAUSE_IMAGE_GENERATION !== 'false';
-        if (!isImageGenPaused && (isBrandComparison || template.isBrand || template.imageUrl)) {
-          chosenImage = await OpenAIService.generateImageForTopic(template.title, template.category);
-        }
+        // Image generation explicitly disabled per user instruction
+        const chosenImage: string | undefined = undefined;
 
         const newQuestion = {
           id: questionId,

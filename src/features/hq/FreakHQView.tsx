@@ -231,7 +231,60 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   const levelProgress = Math.min(100, Math.max(5, Math.round((currentLevelFp / costForNext) * 100)));
   const activeMission = missions.find(m => !m.claimed) || missions[0];
 
-  // Unify everything into a single chronological feed, memoized for instant 60fps rendering
+  // Personalization score calculator based on user's selected Freak persona, followed tribes & interests
+  const calculateAffinity = React.useCallback((item: any): { score: number; isMatch: boolean; reason?: string } => {
+    if (!user) return { score: 0, isMatch: false };
+    let score = 0;
+    let reason = '';
+
+    const followedCommIds = new Set(user.followingCommunityIds || []);
+    if (user.favoriteCommunityId) followedCommIds.add(user.favoriteCommunityId);
+
+    // 1. Direct Community ID Match (Highest Priority: +100)
+    if (item.communityId && followedCommIds.has(item.communityId)) {
+      score += 100;
+      reason = 'Followed Tribe';
+    }
+
+    // 2. Favorite Community Bonus (+50)
+    if (user.favoriteCommunityId && item.communityId === user.favoriteCommunityId) {
+      score += 50;
+      reason = 'Favorite Tribe';
+    }
+
+    // 3. User Interests Match (+60)
+    const userInterestKeys = Object.keys(user.interests || {}).map(k => k.toLowerCase());
+    const itemCat = (item.category || item.topic || '').toLowerCase();
+    const itemCommName = (item.communityName || '').toLowerCase();
+
+    // Check if user interests or followed tribes match category or community
+    for (const followedId of followedCommIds) {
+      const comm = communities.find(c => c.id === followedId);
+      if (comm) {
+        if (comm.name.toLowerCase() === itemCommName || (comm.category && comm.category.toLowerCase() === itemCat)) {
+          score += 60;
+          if (!reason) reason = comm.name;
+        }
+      }
+    }
+
+    if (itemCat && userInterestKeys.some(k => itemCat.includes(k) || k.includes(itemCat))) {
+      score += 40;
+      if (!reason) reason = item.category || item.topic;
+    }
+
+    // 4. Stance Tag / Persona Keyword Match (e.g. Sports, e/acc, Bull, Contrarian)
+    if (user.stanceTag) {
+      const tagLower = user.stanceTag.toLowerCase();
+      if (itemCat && (tagLower.includes(itemCat) || itemCat.includes(tagLower))) {
+        score += 30;
+      }
+    }
+
+    return { score, isMatch: score > 0, reason };
+  }, [user, communities]);
+
+  // Unify everything into a single chronological feed with personalized prioritization
   const filteredFeed = React.useMemo(() => {
     const parseItemDate = (d: any): number => {
       if (!d) return 0;
@@ -243,24 +296,46 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
     };
 
     const unified = [
-      ...debates.map((d) => ({ ...d, feedItemType: 'DEBATE' as const, sortDate: parseItemDate(d.createdAt) })),
-      ...hotTakes.map((h) => ({ ...h, feedItemType: 'HOT_TAKE' as const, sortDate: parseItemDate(h.createdAt) })),
-      ...questions.map((q) => ({ ...q, feedItemType: 'QUESTION' as const, sortDate: parseItemDate(q.createdAt) })),
-    ].sort((a, b) => b.sortDate - a.sortDate);
+      ...debates.map((d) => {
+        const aff = calculateAffinity(d);
+        return { ...d, feedItemType: 'DEBATE' as const, sortDate: parseItemDate(d.createdAt), affinityScore: aff.score, isPersonalizedMatch: aff.isMatch, matchReason: aff.reason };
+      }),
+      ...hotTakes.map((h) => {
+        const aff = calculateAffinity(h);
+        return { ...h, feedItemType: 'HOT_TAKE' as const, sortDate: parseItemDate(h.createdAt), affinityScore: aff.score, isPersonalizedMatch: aff.isMatch, matchReason: aff.reason };
+      }),
+      ...questions.map((q) => {
+        const aff = calculateAffinity(q);
+        return { ...q, feedItemType: 'QUESTION' as const, sortDate: parseItemDate(q.createdAt), affinityScore: aff.score, isPersonalizedMatch: aff.isMatch, matchReason: aff.reason };
+      }),
+    ];
 
-    return unified.filter((item) => {
+    const filtered = unified.filter((item) => {
       if (feedFilter === 'ALL') return true;
       if (feedFilter === 'DEBATES') return item.feedItemType === 'DEBATE';
       if (feedFilter === 'HOT_TAKES') return item.feedItemType === 'HOT_TAKE';
       if (feedFilter === 'POLLS') return item.feedItemType === 'QUESTION';
       if (feedFilter === 'MY_TRIBES') {
-        if (item.feedItemType === 'DEBATE') return user?.followingCommunityIds?.includes((item as Debate).communityId);
-        if (item.feedItemType === 'QUESTION') return user?.followingCommunityIds?.includes((item as Question).communityId);
-        return true;
+        if (item.feedItemType === 'DEBATE') return user?.followingCommunityIds?.includes((item as Debate).communityId) || item.isPersonalizedMatch;
+        if (item.feedItemType === 'QUESTION') return user?.followingCommunityIds?.includes((item as Question).communityId) || item.isPersonalizedMatch;
+        return item.isPersonalizedMatch;
       }
       return true;
     });
-  }, [debates, hotTakes, questions, feedFilter, user?.followingCommunityIds]);
+
+    // When viewing "For You" (ALL) or "My Tribes", prioritize user's chosen Freak persona/tribes at the top
+    if (user && (user.followingCommunityIds?.length > 0 || user.favoriteCommunityId || Object.keys(user.interests || {}).length > 0)) {
+      return filtered.sort((a, b) => {
+        // High affinity items ranked above non-affinity items
+        if (a.affinityScore > 0 && b.affinityScore === 0) return -1;
+        if (b.affinityScore > 0 && a.affinityScore === 0) return 1;
+        // Within same affinity tier, sort chronologically (latest first)
+        return b.sortDate - a.sortDate;
+      });
+    }
+
+    return filtered.sort((a, b) => b.sortDate - a.sortDate);
+  }, [debates, hotTakes, questions, feedFilter, user, calculateAffinity]);
 
   return (
     <div className="w-full max-w-full overflow-hidden flex flex-col gap-5 sm:gap-6 pb-16">
@@ -907,6 +982,11 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#00ADA5]/10 text-[#00ADA5] border border-[#00ADA5]/25 uppercase flex items-center gap-1 shrink-0 font-mono">
                           <Scale className="w-3 h-3 text-[#00ADA5]" /> DEBATE
                         </span>
+                        {item.isPersonalizedMatch && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 uppercase flex items-center gap-1 shrink-0 font-mono">
+                            ✨ For You
+                          </span>
+                        )}
                         <span className="font-bold uppercase text-[11px] truncate max-w-[120px]" style={{ color: 'var(--color-text-secondary)' }}>
                           {deb.communityName}
                         </span>
@@ -1196,9 +1276,16 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
                       {/* Tag & Topic Row */}
                       <div className="flex items-center justify-between text-[10px] font-mono">
-                        <span className="font-bold px-2 py-0.5 rounded bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 border border-[#0f3473]/20 uppercase flex items-center gap-1">
-                          <Flame className="w-3 h-3 text-[#0f3473] dark:text-blue-400" /> HOT TAKE
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold px-2 py-0.5 rounded bg-[#0f3473]/10 text-[#0f3473] dark:text-blue-400 border border-[#0f3473]/20 uppercase flex items-center gap-1">
+                            <Flame className="w-3 h-3 text-[#0f3473] dark:text-blue-400" /> HOT TAKE
+                          </span>
+                          {item.isPersonalizedMatch && (
+                            <span className="font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 uppercase flex items-center gap-1">
+                              ✨ For You
+                            </span>
+                          )}
+                        </div>
                         <span className="uppercase truncate max-w-[140px]" style={{ color: 'var(--color-text-muted)' }}>
                           #{take.topic}
                         </span>
@@ -1354,15 +1441,22 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between text-[10px] font-mono">
-                        {isQnA ? (
-                          <span className="font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase flex items-center gap-1">
-                            <MessageSquare className="w-3 h-3 text-emerald-500" /> Q&A DISCUSSION
-                          </span>
-                        ) : (
-                          <span className="font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-600 border border-cyan-500/20 uppercase flex items-center gap-1">
-                            <HelpCircle className="w-3 h-3 text-cyan-500" /> POLL
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          {isQnA ? (
+                            <span className="font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase flex items-center gap-1">
+                              <MessageSquare className="w-3 h-3 text-emerald-500" /> Q&A DISCUSSION
+                            </span>
+                          ) : (
+                            <span className="font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-600 border border-cyan-500/20 uppercase flex items-center gap-1">
+                              <HelpCircle className="w-3 h-3 text-cyan-500" /> POLL
+                            </span>
+                          )}
+                          {item.isPersonalizedMatch && (
+                            <span className="font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 uppercase flex items-center gap-1">
+                              ✨ For You
+                            </span>
+                          )}
+                        </div>
                         <span className="font-bold uppercase truncate max-w-[150px]" style={{ color: 'var(--color-text-secondary)' }}>
                           {q.communityName}
                         </span>
@@ -1578,7 +1672,24 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         </button>
 
                         <button
-                          onClick={() => onOpenShare(q.title, 'FeelFreak Quick Poll', 'VERDICT', { id: q.id, slug: q.slug, questionId: q.id, votesA: q.votesYes, votesB: q.votesNo, sideA: 'YES', sideB: 'NO' })}
+                          onClick={() => onOpenShare(
+                            q.title,
+                            q.description || (q.options?.length ? 'FeelFreak Community Poll' : 'FeelFreak Quick Poll'),
+                            'VERDICT',
+                            {
+                              id: q.id,
+                              slug: q.slug,
+                              questionId: q.id,
+                              options: q.options,
+                              votesA: q.votesYes,
+                              votesB: q.votesNo,
+                              sideA: q.options?.[0]?.text || 'YES',
+                              sideB: q.options?.[1]?.text || 'NO',
+                              category: q.category,
+                              communityName: q.communityName,
+                              authorUsername: q.authorUsername,
+                            }
+                          )}
                           className="hover:text-[#0f3473] dark:hover:text-blue-400 transition-colors cursor-pointer p-1"
                           title="Share"
                         >

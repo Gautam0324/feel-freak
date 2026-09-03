@@ -1,10 +1,26 @@
 {
-  "date": "2026-08-26",
-  "todayCount": 23,
+  "date": "2026-09-03",
+  "todayCount": 2,
   "dailyTarget": 50,
-  "lastPostedAt": "2026-08-26T06:30:27.979Z",
-  "totalPostsAllTime": 3,
+  "lastPostedAt": "2026-09-03T05:35:19.642Z",
+  "totalPostsAllTime": 5,
   "history": [
+    {
+      "id": "q_auto_1788413713649",
+      "type": "QUESTION",
+      "title": "How do you balance the pursuit of a high-paying job with the need for personal fulfillment?",
+      "author": "noah_sanchez_3352",
+      "timestamp": "2026-09-03T05:35:19.642Z",
+      "countNumberToday": 2
+    },
+    {
+      "id": "take_auto_1788413454926",
+      "type": "HOT_TAKE",
+      "title": "Texting may be fast, but it's killing real conversations and the genuine connect",
+      "author": "manuel_thomas_7354",
+      "timestamp": "2026-09-03T05:30:55.114Z",
+      "countNumberToday": 1
+    },
     {
       "id": "take_auto_1787725827832",
       "type": "HOT_TAKE",

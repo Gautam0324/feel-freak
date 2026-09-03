@@ -170,25 +170,13 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
     setTimeout(() => setToast(null), 3500);
   };
 
-  // Initial Data Fetch
+  // Progressive Data Fetch (Fast Critical First, Secondary in Background)
   const loadAppData = async () => {
     try {
-      setLoading(true);
-      const [
-        meData,
-        debatesData,
-        questionsData,
-        hotTakesData,
-        predictionsData,
-        battlesData,
-        communitiesData,
-      ] = await Promise.all([
+      // 1. Critical first render: Load User Auth, Communities & HQ Debates
+      const [meData, debatesData, communitiesData] = await Promise.all([
         api.getMe().catch(() => null),
         api.getDebates().catch(() => []),
-        api.getQuestions().catch(() => ({ questions: [], daily: undefined })),
-        api.getHotTakes().catch(() => []),
-        api.getPredictions().catch(() => []),
-        api.getBattles().catch(() => []),
         api.getCommunities().catch(() => []),
       ]);
 
@@ -206,15 +194,20 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
       }
 
       setDebates(debatesData || []);
-      setQuestions(questionsData?.questions || []);
-      setDailyQuestion(questionsData?.daily);
-      setHotTakes(hotTakesData || []);
-      setPredictions(predictionsData || []);
-      setBattles(battlesData || []);
       setCommunities(communitiesData || []);
+      setLoading(false); // Screen is now interactive immediately!
+
+      // 2. Progressive background load for remaining tabs (Non-blocking)
+      api.getQuestions().then(res => {
+        setQuestions(res?.questions || []);
+        setDailyQuestion(res?.daily);
+      }).catch(console.warn);
+
+      api.getHotTakes().then(res => setHotTakes(res || [])).catch(console.warn);
+      api.getBattles().then(res => setBattles(res || [])).catch(console.warn);
+      api.getPredictions().then(res => setPredictions(res || [])).catch(console.warn);
     } catch (e) {
       console.error('Failed loading FeelFreak data', e);
-    } finally {
       setLoading(false);
     }
   };
