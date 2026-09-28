@@ -283,9 +283,9 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
       };
     }
 
-    // Real-Time Smooth Background Synchronization (15s Interval, paused when hidden or typing)
+    // Real-Time Smooth Background Synchronization (30s Interval + on focus)
     // Non-disruptive: polls live state without re-rendering active inputs or resetting user focus
-    const interval = setInterval(async () => {
+    const syncData = async () => {
       // Pause background sync when document is in background/tab not focused
       if (typeof document !== 'undefined' && document.hidden) return;
 
@@ -354,9 +354,20 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
       } catch (err) {
         // silent background sync
       }
-    }, 15000); // 15s gentle background sync to prevent scrolling lag and CPU thrash
+    };
 
-    return () => clearInterval(interval);
+    const interval = setInterval(syncData, 30000);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncData();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, []);
 
   // Gamification & Action Handlers

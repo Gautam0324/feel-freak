@@ -33,6 +33,42 @@ import {
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { api } from '../../lib/api';
 
+const BattleTimerBadge: React.FC<{ endsAt?: string; endsInSeconds?: number }> = React.memo(({ endsAt, endsInSeconds }) => {
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(() => {
+    if (endsAt) {
+      const remaining = Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000);
+      return Math.max(0, remaining);
+    }
+    return endsInSeconds ?? 3600;
+  });
+
+  useEffect(() => {
+    if (endsAt) {
+      const remaining = Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000);
+      setSecondsRemaining(Math.max(0, remaining));
+    } else if (typeof endsInSeconds === 'number') {
+      setSecondsRemaining(Math.max(0, endsInSeconds));
+    }
+  }, [endsAt, endsInSeconds]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSecondsRemaining((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const mins = Math.floor(secondsRemaining / 60);
+  const secs = secondsRemaining % 60;
+  const formatted = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+  return (
+    <span className="text-[10px] font-mono font-bold text-[#00ADA5] bg-[#00ADA5]/10 px-2 py-0.5 rounded-md border border-[#00ADA5]/20">
+      ⏳ {formatted}
+    </span>
+  );
+});
+
 interface FreakHQViewProps {
   user: User | null;
   loading?: boolean;
@@ -113,40 +149,6 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
       else next.add(id);
       return next;
     });
-  };
-
-  // Persistent 1-Hour Countdown Timer for Live Arena (synced with database endsAt / endsInSeconds)
-  const [battleSecondsRemaining, setBattleSecondsRemaining] = useState<number>(() => {
-    if (liveBattle?.endsAt) {
-      const remaining = Math.floor((new Date(liveBattle.endsAt).getTime() - Date.now()) / 1000);
-      return Math.max(0, remaining);
-    }
-    return liveBattle?.endsInSeconds ?? 3600;
-  });
-
-  useEffect(() => {
-    if (liveBattle?.endsAt) {
-      const remaining = Math.floor((new Date(liveBattle.endsAt).getTime() - Date.now()) / 1000);
-      setBattleSecondsRemaining(Math.max(0, remaining));
-    } else if (typeof liveBattle?.endsInSeconds === 'number') {
-      setBattleSecondsRemaining(Math.max(0, liveBattle.endsInSeconds));
-    }
-  }, [liveBattle?.id, liveBattle?.endsAt, liveBattle?.endsInSeconds]);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setBattleSecondsRemaining((prev) => {
-        if (prev <= 1) return 0;
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const formatBattleTimer = (totalSecs: number) => {
-    const mins = Math.floor(totalSecs / 60);
-    const secs = totalSecs % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
   const togglePollComments = async (pollId: string) => {
@@ -652,9 +654,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                   <span className="block w-2 h-2 bg-[#00ADA5] rounded-full animate-pulse" />
                   Live Battle Arena
                 </h3>
-                <span className="text-[10px] font-mono font-bold text-[#00ADA5] bg-[#00ADA5]/10 px-2 py-0.5 rounded-md border border-[#00ADA5]/20">
-                  ⏳ {formatBattleTimer(battleSecondsRemaining)}
-                </span>
+                <BattleTimerBadge endsAt={liveBattle.endsAt} endsInSeconds={liveBattle.endsInSeconds} />
               </div>
               <div className="flex items-center justify-between mt-2 px-4">
                 <div className="text-center flex flex-col items-center">

@@ -45,13 +45,13 @@ export async function getInitialServerData(): Promise<InitialServerData> {
     );
 
     return {
-      debates: JSON.parse(JSON.stringify(debates)),
-      questions: JSON.parse(JSON.stringify(questions)),
-      dailyQuestion: dailyQuestion ? JSON.parse(JSON.stringify(dailyQuestion)) : undefined,
-      hotTakes: JSON.parse(JSON.stringify(hotTakes)),
-      predictions: JSON.parse(JSON.stringify(predictions)),
-      battles: JSON.parse(JSON.stringify(battles)),
-      communities: JSON.parse(JSON.stringify(communities)),
+      debates: debates.slice(0, 40),
+      questions: questions.slice(0, 40),
+      dailyQuestion: dailyQuestion || undefined,
+      hotTakes: hotTakes.slice(0, 40),
+      predictions: predictions.slice(0, 30),
+      battles: battles.slice(0, 20),
+      communities: communities.slice(0, 30),
     };
   } catch (error) {
     console.error('Server data pre-fetch error:', error);

@@ -107,10 +107,11 @@ export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false })
     torusMesh.rotation.x = Math.PI / 3;
     coreGroup.add(torusMesh);
 
-    // 4. Particle Network
+    // 4. Particle Network (Optimized for silky 60-120fps with zero GC allocations per frame)
     const isMobile = window.innerWidth < 768;
-    const particleCount = isMobile ? 65 : 180;
-    const maxDistance = isMobile ? 90 : 130;
+    const particleCount = isMobile ? 45 : 90;
+    const maxDistance = isMobile ? 85 : 120;
+    const maxDistanceSq = maxDistance * maxDistance;
 
     const particlesGeometry = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
@@ -174,7 +175,12 @@ export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false })
     const particleSystem = new THREE.Points(particlesGeometry, particlesMaterial);
     scene.add(particleSystem);
 
-    // 5. Lines Geometry between close particles
+    // 5. Lines Geometry with Pre-allocated TypedArray Buffers (Zero Frame GC Allocations)
+    const maxLines = isMobile ? 120 : 250;
+    const maxLineVertices = maxLines * 2;
+    const linePositions = new Float32Array(maxLineVertices * 3);
+    const lineColors = new Float32Array(maxLineVertices * 3);
+
     const linesMaterial = new THREE.LineBasicMaterial({
       vertexColors: true,
       transparent: true,
@@ -184,6 +190,15 @@ export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false })
     });
 
     const linesGeometry = new THREE.BufferGeometry();
+    const linePosAttr = new THREE.BufferAttribute(linePositions, 3);
+    linePosAttr.setUsage(THREE.DynamicDrawUsage);
+    const lineColorAttr = new THREE.BufferAttribute(lineColors, 3);
+    lineColorAttr.setUsage(THREE.DynamicDrawUsage);
+
+    linesGeometry.setAttribute('position', linePosAttr);
+    linesGeometry.setAttribute('color', lineColorAttr);
+    linesGeometry.setDrawRange(0, 0);
+
     const lineMesh = new THREE.LineSegments(linesGeometry, linesMaterial);
     scene.add(lineMesh);
 
@@ -243,8 +258,7 @@ export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false })
       const posAttr = particlesGeometry.getAttribute('position') as THREE.BufferAttribute;
       const posArray = posAttr.array as Float32Array;
 
-      const linePositions: number[] = [];
-      const lineColors: number[] = [];
+      let lineVertexCount = 0;
 
       for (let i = 0; i < particleCount; i++) {
         const i3 = i * 3;
@@ -259,32 +273,53 @@ export const FreakNexus: React.FC<FreakNexusProps> = ({ reducedMotion = false })
         if (posArray[i3 + 1] < -300 || posArray[i3 + 1] > 300) v.y = -v.y;
         if (posArray[i3 + 2] < -250 || posArray[i3 + 2] > 250) v.z = -v.z;
 
-        // Connection Lines check
-        for (let j = i + 1; j < particleCount; j++) {
-          const j3 = j * 3;
-          const dx = posArray[i3] - posArray[j3];
-          const dy = posArray[i3 + 1] - posArray[j3 + 1];
-          const dz = posArray[i3 + 2] - posArray[j3 + 2];
-          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        // Connection Lines check (Squared Distance Optimization)
+        if (lineVertexCount < maxLineVertices) {
+          for (let j = i + 1; j < particleCount; j++) {
+            if (lineVertexCount >= maxLineVertices) break;
 
-          if (dist < maxDistance) {
-            linePositions.push(
-              posArray[i3], posArray[i3 + 1], posArray[i3 + 2],
-              posArray[j3], posArray[j3 + 1], posArray[j3 + 2]
-            );
+            const j3 = j * 3;
+            const dx = posArray[i3] - posArray[j3];
+            const dy = posArray[i3 + 1] - posArray[j3 + 1];
+            const dz = posArray[i3 + 2] - posArray[j3 + 2];
+            const distSq = dx * dx + dy * dy + dz * dz;
 
-            const alpha = 1.0 - (dist / maxDistance);
-            lineColors.push(0.06, 0.20, 0.45 * alpha);
-            lineColors.push(0.10, 0.27, 0.58 * alpha);
+            if (distSq < maxDistanceSq) {
+              const dist = Math.sqrt(distSq);
+              const alpha = 1.0 - (dist / maxDistance);
+
+              const ptrA = lineVertexCount * 3;
+              linePositions[ptrA] = posArray[i3];
+              linePositions[ptrA + 1] = posArray[i3 + 1];
+              linePositions[ptrA + 2] = posArray[i3 + 2];
+
+              lineColors[ptrA] = 0.06;
+              lineColors[ptrA + 1] = 0.20;
+              lineColors[ptrA + 2] = 0.45 * alpha;
+
+              const ptrB = (lineVertexCount + 1) * 3;
+              linePositions[ptrB] = posArray[j3];
+              linePositions[ptrB + 1] = posArray[j3 + 1];
+              linePositions[ptrB + 2] = posArray[j3 + 2];
+
+              lineColors[ptrB] = 0.10;
+              lineColors[ptrB + 1] = 0.27;
+              lineColors[ptrB + 2] = 0.58 * alpha;
+
+              lineVertexCount += 2;
+            }
           }
         }
       }
 
       posAttr.needsUpdate = true;
 
-      // Update Lines
-      linesGeometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
-      linesGeometry.setAttribute('color', new THREE.Float32BufferAttribute(lineColors, 3));
+      // Update Lines via drawRange and needsUpdate on pre-allocated buffers
+      linesGeometry.setDrawRange(0, lineVertexCount);
+      if (lineVertexCount > 0) {
+        linePosAttr.needsUpdate = true;
+        lineColorAttr.needsUpdate = true;
+      }
 
       if (renderer && scene && camera) {
         renderer.render(scene, camera);

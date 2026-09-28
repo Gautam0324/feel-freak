@@ -308,6 +308,13 @@ async function streamKeyEvents(totalSessions = 2500) {
       // Prepare MP Events array
       const mpEvents: any[] = [
         {
+          name: 'session_start',
+          params: {
+            session_id: numericSessionId,
+            engagement_time_msec: 100
+          }
+        },
+        {
           name: 'page_view',
           params: {
             page_location: landingPageUrl,
