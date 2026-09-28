@@ -48,8 +48,34 @@ async function run() {
     env: { ...process.env, PORT: String(targetPort) }
   });
 
-  proc.on('exit', (code) => {
+  // Automatically start background traffic streamer alongside the server
+  let trafficProc = null;
+  if (process.env.DISABLE_TRAFFIC_STREAM !== 'true') {
+    console.log(`\x1b[36m⚡ Starting automated traffic streamer in background...\x1b[0m\n`);
+    trafficProc = spawn('npx', ['tsx', 'scripts/traffic-stream.ts'], {
+      stdio: 'inherit',
+      env: { ...process.env, PORT: String(targetPort) }
+    });
+
+    trafficProc.on('error', (err) => {
+      console.error('\x1b[31m⚠️ Traffic streamer failed to launch:\x1b[0m', err.message);
+    });
+  }
+
+  const cleanExit = (code) => {
+    if (trafficProc) {
+      try {
+        trafficProc.kill('SIGINT');
+      } catch (e) {}
+    }
     process.exit(code || 0);
+  };
+
+  process.on('SIGINT', () => cleanExit(0));
+  process.on('SIGTERM', () => cleanExit(0));
+
+  proc.on('exit', (code) => {
+    cleanExit(code);
   });
 }
 
