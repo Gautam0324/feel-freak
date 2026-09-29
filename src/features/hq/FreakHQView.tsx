@@ -240,11 +240,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
     let score = 0;
     let reason = '';
 
-    // 0. User's Own Post (Top Priority: +500) - Author should always see their newly created posts at the top
+    // 0. User's Own Post (Top Priority: +500)
     if (
       (item.authorId && (item.authorId === user.id || item.authorId === user.username)) ||
-      (item.authorUsername && (item.authorUsername === user.username || item.authorUsername === user.id)) ||
-      (item.author && (item.author === user.name || item.author === user.username))
+      (item.authorUsername && (item.authorUsername === user.username || item.authorUsername === user.id))
     ) {
       score += 500;
       reason = 'Your Post';

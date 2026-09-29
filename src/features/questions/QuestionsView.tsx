@@ -129,8 +129,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
     // 0. User's Own Post (Top Priority: +500)
     if (
       (q.authorId && (q.authorId === currentUser.id || q.authorId === currentUser.username)) ||
-      (q.authorUsername && (q.authorUsername === currentUser.username || q.authorUsername === currentUser.id)) ||
-      (q.author && (q.author === currentUser.name || q.author === currentUser.username))
+      (q.authorUsername && (q.authorUsername === currentUser.username || q.authorUsername === currentUser.id))
     ) {
       return { score: 500, isMatch: true };
     }
