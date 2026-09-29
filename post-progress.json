@@ -1,8 +1,17 @@
 {
   "date": "2026-09-29",
-  "todayCount": 0,
+  "todayCount": 1,
   "dailyTarget": 50,
-  "lastPostedAt": null,
-  "totalPostsAllTime": 0,
-  "history": []
+  "lastPostedAt": "2026-09-29T09:14:36.298Z",
+  "totalPostsAllTime": 1,
+  "history": [
+    {
+      "id": "q_auto_1790673270289",
+      "type": "QUESTION",
+      "title": "Would you sacrifice your mental health for a big paycheck?",
+      "author": "freja_schulz_2134",
+      "timestamp": "2026-09-29T09:14:36.298Z",
+      "countNumberToday": 1
+    }
+  ]
 }

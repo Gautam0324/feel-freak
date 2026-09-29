@@ -384,66 +384,52 @@ Return ONLY valid JSON matching this format:
 
     try {
       const prompt = params.type === 'QUESTION'
-        ? `Generate ONE viral, deep, thought-provoking Question (Quora / Reddit / AskReddit / ExplainLikeImFive style) about human psychology, career decisions, lifestyle trade-offs, technology dilemmas, relationships, food, travel, or money.
-REQUIREMENTS:
-- Speak like a real curious person on Reddit/Quora asking for genuine perspectives and real life experiences.
-- Keep the language simple, relatable, and authentic.
-- Include a high-quality relevant Unsplash image keyword or URL topic (e.g. workspace, cozy cafe, coding, solo travel, supercar, relationship).
+        ? `Generate ONE deeply authentic, viral, relatable Question (r/AskReddit, Quora, or r/LifeProTips style) that feels written by a real person sharing a genuine life dilemma, career trade-off, relationship reality, money decision, or tech observation.
+STRICT REDDIT / QUORA RULES:
+- NO robotic questions like "What are the benefits of..." or generic AI textbook phrases.
+- Frame it as a first-person dilemma, thought experiment, or harsh truth test (e.g. "What is an unspoken corporate rule that changed how you work?", "Would you rather earn $150k at a soul-crushing job or $70k at your dream job?").
+- Include 3 to 4 distinct, highly opinionated options with realistic perspectives if framed as a poll.
+- Include a high-quality relevant Unsplash image topic keyword.
 
 CATEGORIES & TRIBES:
-- AI (comm_ai)
-- Money (comm_money)
-- Startup (comm_startup)
-- Relationship (comm_relationship)
-- Gaming (comm_gaming)
-- Travel (comm_travel)
-- Technology (comm_technology)
-- Business (comm_business)
-- Life (comm_life)
-- Movies & Music (comm_movies_music)
-- Entertainment (comm_entertainment)
-- Fashion (comm_fashion)
-- Food (comm_food)
-- Sports (comm_sports)`
-        : params.isBrand
-        ? `Generate ONE brand-new, fresh, punchy brand showdown or comparison topic for ${params.type}.
-CRITICAL INSTRUCTIONS FOR VARIETY & SIMPLICITY:
-- DO NOT use the boring formula "Brand A vs Brand B: Which one is better for X?".
-- Write in simple, casual, conversational English that real people talk in on Twitter / Reddit / WhatsApp.
-- Frame each question with a unique catchy angle, dilemma, or trade-off.
-
-CREATIVE FRAMING EXAMPLES:
-- "If you had to pick one phone for the next 5 years: iPhone or Samsung Galaxy?"
-- "Tesla Model S Plaid or Porsche Taycan Turbo: Raw tech speed vs luxury driving soul?"
-- "Who actually wins the sneaker game right now: Nike or Adidas?"
-- "Swiggy vs Zomato: Which app gets food to your doorstep faster on a Friday night?"
-- "Spotify or Apple Music: Is lossless audio worth giving up Spotify's AI discover weekly?"
-- "Booking.com zero hidden fees vs MakeMyTrip flight discounts: Where do you book your trips?"
-
-Categories & Tribes to choose from:
 - AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`
-        : `Generate ONE brand-new, viral, punchy, conversational question or debate for ${params.type}.
-CRITICAL INSTRUCTIONS FOR QUALITY:
-- Use simple, everyday, human language (no academic jargon or cliches).
-- Ask high-conviction questions about modern realities, dilemma trade-offs, lifestyle choices, money habits, or tech decisions.
-- Make it impossible NOT to have an opinion.
+        : params.isBrand
+        ? `Generate ONE high-stakes, real-world comparison or brand showdown for ${params.type} that people passionately debate on Twitter, Reddit, and WhatsApp groups.
+STRICT RULES FOR AUTHENTICITY:
+- DO NOT use the boring formula "Brand A vs Brand B: Which one is better for X?".
+- Write in casual, sharp conversational English with real trade-offs (e.g., pricing vs luxury, open-source freedom vs polished ecosystem, speed vs reliability).
+- Examples: "If you could only keep one subscription for the rest of your life: YouTube Premium or Spotify?", "iPhone battery longevity vs Samsung camera zoom: What actually matters on a daily basis?".
 
-Categories & Tribes to choose from:
+Categories & Tribes:
+- AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`
+        : `Generate ONE controversial, high-conviction, thought-provoking debate topic or hot take for ${params.type} (r/unpopularopinion, Hacker News, or r/changemyview style).
+STRICT RULES:
+- Make it impossible for someone NOT to have a strong opinion.
+- Touch upon real modern tensions: work-life balance, AI anxiety, wealth building, dating dynamics, health fads, or societal shifts.
+- If DEBATE: Frame Side A and Side B with strong, steelmanned convictions rather than weak generic labels.
+- If HOT_TAKE: 1-2 punchy, unapologetic sentences that challenge mainstream consensus.
+
+Categories & Tribes:
 - AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`;
 
-      const systemPrompt = `You are the lead content creator for FeelFreak. Return ONLY valid JSON:
+      const systemPrompt = `You are a viral Reddit and Quora content architect. You create high-engagement, deeply relatable human questions, debates, and hot takes that spark hundreds of comments. Return ONLY valid JSON:
 {
   "type": "${params.type}",
   "isBrand": ${params.isBrand},
-  "title": "A catchy, conversational, punchy question or title",
-  "description": "1-3 sentences providing real-life context or personal dilemma in simple, relatable words",
-  "sideA": "Option A / Pro Stance (required if DEBATE)",
-  "sideB": "Option B / Con Stance (required if DEBATE)",
-  "content": "A bold, punchy 1-2 sentence hot take (required if HOT_TAKE)",
-  "topic": "Category name",
-  "options": ["Option 1", "Option 2", "Option 3", "Option 4"] (required if POLL),
-  "category": "AI" | "Money" | "Startup" | "Relationship" | "Gaming" | "Travel" | "Technology" | "Business" | "Life" | "Movies & Music" | "Entertainment" | "Fashion" | "Food" | "Sports",
-  "communityId": "comm_ai" | "comm_money" | "comm_startup" | "comm_relationship" | "comm_gaming" | "comm_travel" | "comm_technology" | "comm_business" | "comm_life" | "comm_movies_music" | "comm_entertainment" | "comm_fashion" | "comm_food" | "comm_sports"
+  "title": "A catchy, authentic, conversational question or debate title",
+  "description": "1-3 sentences with relatable personal context or dilemma without academic cliches",
+  "sideA": "Steel-manned Pro argument (required if DEBATE)",
+  "sideB": "Steel-manned Con argument (required if DEBATE)",
+  "content": "A sharp, contrarian 1-2 sentence take (required if HOT_TAKE)",
+  "topic": "Category topic",
+  "options": [
+    {"id": "opt_1", "text": "Realistic Option 1", "votes": 0},
+    {"id": "opt_2", "text": "Realistic Option 2", "votes": 0},
+    {"id": "opt_3", "text": "Realistic Option 3", "votes": 0},
+    {"id": "opt_4", "text": "Realistic Option 4", "votes": 0}
+  ] (required if POLL),
+  "category": "Technology" | "Business" | "Finance" | "Life" | "Health & Wellness" | "Entertainment" | "Automobile" | "Lifestyle" | "Food & Drinks" | "Reading" | "Sports" | "Shoes" | "Fashion" | "Pet" | "Art",
+  "communityId": "comm_ai" | "comm_money" | "comm_startup" | "comm_relationship" | "comm_gaming" | "comm_travel" | "comm_technology" | "comm_business" | "comm_life" | "comm_movies_music" | "comm_entertainment" | "comm_fashion" | "comm_food" | "comm_sports" | "comm_health_wellness" | "comm_automobile" | "comm_real_estate" | "comm_shoes" | "comm_pet" | "comm_art"
 }`;
 
       const response = await openai.chat.completions.create({

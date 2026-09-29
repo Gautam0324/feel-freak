@@ -633,7 +633,7 @@ export class AutomaterService {
     await store.ensureLoaded();
     const botUsers = Array.from(store.users.values()).filter(u => {
       if (!u.id || u.username === 'admin') return false;
-      return u.id.startsWith('u_gen_') || (u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt'));
+      return u.id.startsWith('u_bot_') || u.id.startsWith('u_gen_') || (u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt'));
     });
     if (botUsers.length < 5) return;
 
@@ -762,7 +762,7 @@ export class AutomaterService {
 
       const botUsers = Array.from(store.users.values()).filter(u => {
         if (!u.id || u.username === 'admin') return false;
-        return u.id.startsWith('u_gen_') || (u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt'));
+        return u.id.startsWith('u_bot_') || u.id.startsWith('u_gen_') || (u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt'));
       });
 
       if (botUsers.length < 5) {
