@@ -60,13 +60,15 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
       );
     })
     .sort((a, b) => {
-      if (selectedTribeId === 'ALL' && currentUser) {
-        const affA = calculateAffinity(a).score;
-        const affB = calculateAffinity(b).score;
-        if (affA > 0 && affB === 0) return -1;
-        if (affB > 0 && affA === 0) return 1;
-      }
-      return 0;
+      const parseDate = (d: any): number => {
+        if (!d) return 0;
+        if (typeof d === 'number') return d;
+        if (typeof d === 'string' && /^\d+$/.test(d)) return parseInt(d, 10);
+        const normalized = typeof d === 'string' && d.includes(' ') ? d.replace(' ', 'T') + 'Z' : String(d);
+        const time = new Date(normalized).getTime();
+        return isNaN(time) ? new Date(d).getTime() || 0 : time;
+      };
+      return parseDate(b.createdAt) - parseDate(a.createdAt);
     });
 
   const handlePost = async (e: React.FormEvent) => {

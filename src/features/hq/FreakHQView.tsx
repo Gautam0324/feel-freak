@@ -240,13 +240,23 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
     let score = 0;
     let reason = '';
 
+    // 0. User's Own Post (Top Priority: +500) - Author should always see their newly created posts at the top
+    if (
+      (item.authorId && (item.authorId === user.id || item.authorId === user.username)) ||
+      (item.authorUsername && (item.authorUsername === user.username || item.authorUsername === user.id)) ||
+      (item.author && (item.author === user.name || item.author === user.username))
+    ) {
+      score += 500;
+      reason = 'Your Post';
+    }
+
     const followedCommIds = new Set(user.followingCommunityIds || []);
     if (user.favoriteCommunityId) followedCommIds.add(user.favoriteCommunityId);
 
     // 1. Direct Community ID Match (Highest Priority: +100)
     if (item.communityId && followedCommIds.has(item.communityId)) {
       score += 100;
-      reason = 'Followed Tribe';
+      if (!reason) reason = 'Followed Tribe';
     }
 
     // 2. Favorite Community Bonus (+50)
@@ -326,17 +336,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
       return true;
     });
 
-    // When viewing "For You" (ALL) or "My Tribes", prioritize user's chosen Freak persona/tribes at the top
-    if (user && (user.followingCommunityIds?.length > 0 || user.favoriteCommunityId || Object.keys(user.interests || {}).length > 0)) {
-      return filtered.sort((a, b) => {
-        // High affinity items ranked above non-affinity items
-        if (a.affinityScore > 0 && b.affinityScore === 0) return -1;
-        if (b.affinityScore > 0 && a.affinityScore === 0) return 1;
-        // Within same affinity tier, sort chronologically (latest first)
-        return b.sortDate - a.sortDate;
-      });
-    }
-
+    // Sort strictly chronologically: latest post always on top (no criteria)
     return filtered.sort((a, b) => b.sortDate - a.sortDate);
   }, [debates, hotTakes, questions, feedFilter, user, calculateAffinity]);
 

@@ -126,6 +126,14 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
 
   const calculateAffinity = React.useCallback((q: Question): { score: number; isMatch: boolean } => {
     if (!currentUser) return { score: 0, isMatch: false };
+    // 0. User's Own Post (Top Priority: +500)
+    if (
+      (q.authorId && (q.authorId === currentUser.id || q.authorId === currentUser.username)) ||
+      (q.authorUsername && (q.authorUsername === currentUser.username || q.authorUsername === currentUser.id)) ||
+      (q.author && (q.author === currentUser.name || q.author === currentUser.username))
+    ) {
+      return { score: 500, isMatch: true };
+    }
     const followed = new Set(currentUser.followingCommunityIds || []);
     if (currentUser.favoriteCommunityId) followed.add(currentUser.favoriteCommunityId);
     if (q.communityId && followed.has(q.communityId)) return { score: 100, isMatch: true };
@@ -152,13 +160,15 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
       );
     })
     .sort((a, b) => {
-      if (selectedTribeId === 'ALL' && currentUser) {
-        const affA = calculateAffinity(a).score;
-        const affB = calculateAffinity(b).score;
-        if (affA > 0 && affB === 0) return -1;
-        if (affB > 0 && affA === 0) return 1;
-      }
-      return 0;
+      const parseDate = (d: any): number => {
+        if (!d) return 0;
+        if (typeof d === 'number') return d;
+        if (typeof d === 'string' && /^\d+$/.test(d)) return parseInt(d, 10);
+        const normalized = typeof d === 'string' && d.includes(' ') ? d.replace(' ', 'T') + 'Z' : String(d);
+        const time = new Date(normalized).getTime();
+        return isNaN(time) ? new Date(d).getTime() || 0 : time;
+      };
+      return parseDate(b.createdAt) - parseDate(a.createdAt);
     });
 
   // Infinite scroll observer: load next batch of 10 items on scroll
