@@ -592,6 +592,10 @@ export class AutomaterService {
    * 2. Intelligent pacing for up to 50 posts per day
    */
   public static startAutomater(baseIntervalMinutes = 20) {
+    if (process.env.PAUSE_AUTOMATED_POSTS === 'true') {
+      console.log('[FeelFreak Automater] ⏸️ Automated post generator is currently paused via environment.');
+      return;
+    }
     if (this.isRunning) return;
     this.isRunning = true;
     const progress = this.getProgressData();

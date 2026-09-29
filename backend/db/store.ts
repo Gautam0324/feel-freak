@@ -55,10 +55,34 @@ class DataStore {
 
   public async initFromDb(): Promise<void> {
     try {
-      // 1. Load active users from MySQL
-      const [userRows] = await pool.query<any[]>('SELECT * FROM users ORDER BY total_fp_earned DESC LIMIT 500');
+      // Load all key tables concurrently in parallel for sub-second startup
+      const [
+        [userRows],
+        [commRows],
+        [debRows],
+        [qRows],
+        [htRows],
+        [pRows],
+        [battleRows],
+        [achRows],
+        [argRows],
+        [chatRows]
+      ] = await Promise.all([
+        pool.query<any[]>('SELECT * FROM users ORDER BY total_fp_earned DESC LIMIT 200'),
+        pool.query<any[]>('SELECT * FROM communities'),
+        pool.query<any[]>('SELECT * FROM debates ORDER BY created_timestamp DESC LIMIT 100'),
+        pool.query<any[]>('SELECT * FROM questions ORDER BY created_timestamp DESC LIMIT 100'),
+        pool.query<any[]>('SELECT * FROM hot_takes ORDER BY created_timestamp DESC LIMIT 100'),
+        pool.query<any[]>('SELECT * FROM predictions ORDER BY created_timestamp DESC LIMIT 50'),
+        pool.query<any[]>('SELECT * FROM freak_battles ORDER BY created_timestamp DESC LIMIT 30').catch(() => [[]] as any),
+        pool.query<any[]>('SELECT * FROM achievements LIMIT 50'),
+        pool.query<any[]>('SELECT * FROM debate_arguments ORDER BY created_timestamp DESC LIMIT 500').catch(() => [[]] as any),
+        pool.query<any[]>('SELECT * FROM chat_messages ORDER BY created_timestamp ASC LIMIT 100').catch(() => [[]] as any),
+      ]);
+
+      // 1. Process users
       this.users.clear();
-      for (const u of userRows) {
+      for (const u of userRows || []) {
         const parsed: User = {
           id: u.id,
           username: u.username,
@@ -101,10 +125,9 @@ class DataStore {
         this.users.set(parsed.id, parsed);
       }
 
-      // 2. Load communities from MySQL
-      const [commRows] = await pool.query<any[]>('SELECT * FROM communities');
+      // 2. Process communities
       this.communities.clear();
-      for (const c of commRows) {
+      for (const c of commRows || []) {
         const parsedComm: Community = {
           id: c.id,
           name: c.name,
@@ -127,10 +150,9 @@ class DataStore {
         this.communities.set(parsedComm.id, parsedComm);
       }
 
-      // 3. Load debates from MySQL
-      const [debRows] = await pool.query<any[]>('SELECT * FROM debates ORDER BY created_timestamp DESC');
+      // 3. Process debates
       this.debates.clear();
-      for (const d of debRows) {
+      for (const d of debRows || []) {
         const parsedDebate: Debate = {
           id: d.id,
           title: d.title,
@@ -158,10 +180,9 @@ class DataStore {
         this.debates.set(parsedDebate.id, parsedDebate);
       }
 
-      // 4. Load questions from MySQL
-      const [qRows] = await pool.query<any[]>('SELECT * FROM questions ORDER BY created_timestamp DESC');
+      // 4. Process questions
       this.questions.clear();
-      for (const q of qRows) {
+      for (const q of qRows || []) {
         const parsedQ: Question = {
           id: q.id,
           title: q.title,
@@ -188,10 +209,9 @@ class DataStore {
         this.questions.set(parsedQ.id, parsedQ);
       }
 
-      // 5. Load hot takes from MySQL
-      const [htRows] = await pool.query<any[]>('SELECT * FROM hot_takes ORDER BY created_timestamp DESC');
+      // 5. Process hot takes
       this.hotTakes.clear();
-      for (const ht of htRows) {
+      for (const ht of htRows || []) {
         const parsedHT: HotTake = {
           id: ht.id,
           authorId: ht.author_id,
@@ -213,10 +233,9 @@ class DataStore {
         this.hotTakes.set(parsedHT.id, parsedHT);
       }
 
-      // 6. Load predictions from MySQL
-      const [pRows] = await pool.query<any[]>('SELECT * FROM predictions ORDER BY created_timestamp DESC');
+      // 6. Process predictions
       this.predictions.clear();
-      for (const p of pRows) {
+      for (const p of pRows || []) {
         const parsedP: Prediction = {
           id: p.id,
           title: p.title,
@@ -233,100 +252,38 @@ class DataStore {
         this.predictions.set(parsedP.id, parsedP);
       }
 
-      // 6.5 Load Freak Battles from MySQL (and seed live AI bot battle if none exist)
-      try {
-        const [battleRows] = await pool.query<any[]>('SELECT * FROM freak_battles ORDER BY created_timestamp DESC');
-        this.battles.clear();
-        for (const b of battleRows) {
-          const createdAt = b.created_at || new Date().toISOString();
-          let endsAt = b.ends_at;
-          if (!endsAt) {
-            endsAt = new Date(new Date(createdAt).getTime() + 3600 * 1000).toISOString();
-          }
-
-          const msRemaining = Math.max(0, new Date(endsAt).getTime() - Date.now());
-          const endsInSeconds = Math.floor(msRemaining / 1000);
-
-          const parsedBattle: FreakBattle = {
-            id: b.id,
-            topic: b.topic,
-            userA: typeof b.user_a === 'string' ? JSON.parse(b.user_a) : b.user_a,
-            userB: typeof b.user_b === 'string' ? JSON.parse(b.user_b) : b.user_b,
-            status: b.status || 'LIVE',
-            currentRound: b.current_round || 1,
-            totalRounds: b.total_rounds || 3,
-            spectatorCount: b.spectator_count || 128,
-            winner: b.winner,
-            endsInSeconds,
-            endsAt,
-            createdAt,
-          };
-          this.battles.set(parsedBattle.id, parsedBattle);
+      // 7. Process freak battles
+      this.battles.clear();
+      for (const b of battleRows || []) {
+        const createdAt = b.created_at || new Date().toISOString();
+        let endsAt = b.ends_at;
+        if (!endsAt) {
+          endsAt = new Date(new Date(createdAt).getTime() + 3600 * 1000).toISOString();
         }
 
-        // If no battles exist in MySQL, generate a vibrant LIVE battle between two active bots
-        if (this.battles.size === 0) {
-          const sampleUsers = Array.from(this.users.values()).filter(u => u.username !== 'admin');
-          const botA: any = sampleUsers[0] || { id: 'u_bot_1', username: 'Liam_Smith_2091', level: 6, avatar: null, reputation: 120 };
-          const botB: any = sampleUsers[1] || { id: 'u_bot_2', username: 'Emma_Taylor_4412', level: 7, avatar: null, reputation: 135 };
+        const msRemaining = Math.max(0, new Date(endsAt).getTime() - Date.now());
+        const endsInSeconds = Math.floor(msRemaining / 1000);
 
-          const liveBotBattle: FreakBattle = {
-            id: 'battle_live_ai_arena_1',
-            topic: 'Should AI Code Generators replace junior software engineers by 2027?',
-            userA: {
-              userId: botA.id,
-              username: botA.username,
-              avatar: botA.avatar || '',
-              level: botA.level || 5,
-              reputation: botA.reputation || 120,
-              stance: 'PRO (AI will automate junior roles)',
-              votes: 142,
-            },
-            userB: {
-              userId: botB.id,
-              username: botB.username,
-              avatar: botB.avatar || '',
-              level: botB.level || 6,
-              reputation: botB.reputation || 135,
-              stance: 'CON (Junior devs are critical to train future architects)',
-              votes: 119,
-            },
-            status: 'LIVE',
-            currentRound: 2,
-            totalRounds: 3,
-            spectatorCount: 489,
-            endsInSeconds: 300,
-            createdAt: new Date().toISOString(),
-          };
-
-          this.battles.set(liveBotBattle.id, liveBotBattle);
-
-          pool.query(
-            `INSERT INTO freak_battles (id, topic, user_a, user_b, status, current_round, total_rounds, spectator_count, ends_in_seconds, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE status = VALUES(status)`,
-            [
-              liveBotBattle.id,
-              liveBotBattle.topic,
-              JSON.stringify(liveBotBattle.userA),
-              JSON.stringify(liveBotBattle.userB),
-              liveBotBattle.status,
-              liveBotBattle.currentRound,
-              liveBotBattle.totalRounds,
-              liveBotBattle.spectatorCount,
-              liveBotBattle.endsInSeconds,
-              liveBotBattle.createdAt
-            ]
-          ).catch(e => console.warn('Battle seeding note:', e.message));
-        }
-      } catch (battleErr: any) {
-        console.warn('Freak battles load note:', battleErr.message);
+        const parsedBattle: FreakBattle = {
+          id: b.id,
+          topic: b.topic,
+          userA: typeof b.user_a === 'string' ? JSON.parse(b.user_a) : b.user_a,
+          userB: typeof b.user_b === 'string' ? JSON.parse(b.user_b) : b.user_b,
+          status: b.status || 'LIVE',
+          currentRound: b.current_round || 1,
+          totalRounds: b.total_rounds || 3,
+          spectatorCount: b.spectator_count || 128,
+          winner: b.winner,
+          endsInSeconds,
+          endsAt,
+          createdAt,
+        };
+        this.battles.set(parsedBattle.id, parsedBattle);
       }
 
-      // 7. Load achievements from MySQL
-      const [achRows] = await pool.query<any[]>('SELECT * FROM achievements');
+      // 8. Process achievements
       this.achievements.clear();
-      for (const a of achRows) {
+      for (const a of achRows || []) {
         const parsedAch: Achievement = {
           id: a.id,
           name: a.name,
@@ -341,10 +298,9 @@ class DataStore {
         this.achievements.set(parsedAch.id, parsedAch);
       }
 
-      // 8. Load debate arguments from MySQL
-      const [argRows] = await pool.query<any[]>('SELECT * FROM debate_arguments ORDER BY created_timestamp DESC');
+      // 9. Process debate arguments
       this.debateArguments.clear();
-      for (const arg of argRows) {
+      for (const arg of argRows || []) {
         const parsedArg: DebateArgument = {
           id: arg.id,
           debateId: arg.debate_id,
@@ -366,10 +322,9 @@ class DataStore {
         this.debateArguments.set(parsedArg.debateId, list);
       }
 
-      // 10. Load recent chat messages from MySQL
-      const [chatRows] = await pool.query<any[]>('SELECT * FROM chat_messages ORDER BY created_timestamp ASC');
+      // 10. Process chat messages
       this.chatMessages.clear();
-      for (const msg of chatRows) {
+      for (const msg of chatRows || []) {
         const key = `${msg.room_type}_${msg.room_id}`;
         const parsedMsg: ChatMessage = {
           id: msg.id,
@@ -410,6 +365,9 @@ class DataStore {
       value,
       expiry: Date.now() + ttlSeconds * 1000,
     });
+    import('./redis').then(({ CacheService }) => {
+      CacheService.set(key, value, ttlSeconds).catch(() => {});
+    }).catch(() => {});
   }
 
   public clearCachePrefix(prefix: string): void {
@@ -418,7 +376,11 @@ class DataStore {
         this.cache.delete(key);
       }
     }
+    import('./redis').then(({ CacheService }) => {
+      CacheService.delPrefix(prefix).catch(() => {});
+    }).catch(() => {});
   }
 }
 
 export const store = new DataStore();
+

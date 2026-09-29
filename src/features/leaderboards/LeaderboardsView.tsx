@@ -90,7 +90,7 @@ export const LeaderboardsView: React.FC<LeaderboardsViewProps> = ({ currentUser,
             }}
           >
             <img
-              src={currentUser.avatar}
+              src={currentUser.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${currentUser.username}`}
               alt={currentUser.username}
               className="w-10 h-10 rounded-full object-cover border-2 border-[#00ADA5]"
             />

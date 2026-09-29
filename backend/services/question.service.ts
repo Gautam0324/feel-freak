@@ -7,16 +7,28 @@ import { slugify } from '../utils/slugify';
 
 export class QuestionService {
   public static async getAllQuestions(category?: string): Promise<Question[]> {
+    await store.ensureLoaded();
+    
+    // Fast in-memory resolution (sub-10ms response)
+    let list = Array.from(store.questions.values());
+    if (category && category !== 'All') {
+      list = list.filter(q => q.category?.toLowerCase().includes(category.toLowerCase()));
+    }
+
+    if (list.length > 0) {
+      return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
+
     try {
-      let query = 'SELECT * FROM questions ORDER BY created_timestamp DESC';
+      let query = 'SELECT * FROM questions ORDER BY created_timestamp DESC LIMIT 100';
       const params: any[] = [];
       if (category && category !== 'All') {
-        query = 'SELECT * FROM questions WHERE category LIKE ? ORDER BY created_timestamp DESC';
+        query = 'SELECT * FROM questions WHERE category LIKE ? ORDER BY created_timestamp DESC LIMIT 100';
         params.push(`%${category}%`);
       }
       const [rows] = await pool.query<any[]>(query, params);
       
-      const list: Question[] = rows.map(q => ({
+      list = rows.map(q => ({
         id: q.id,
         slug: q.slug || slugify(q.title, q.id),
         title: q.title,
@@ -42,19 +54,14 @@ export class QuestionService {
         createdAt: q.created_at || new Date().toISOString(),
       }));
 
-      // Keep in-memory store synchronized
-      store.questions.clear();
+      // Update in-memory cache
       for (const q of list) {
         store.questions.set(q.id, q);
       }
 
       return list;
     } catch (e) {
-      let list = Array.from(store.questions.values());
-      if (category && category !== 'All') {
-        list = list.filter(q => q.category.toLowerCase().includes(category.toLowerCase()));
-      }
-      return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      return list;
     }
   }
 

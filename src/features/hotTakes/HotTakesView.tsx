@@ -235,7 +235,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
             <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <img
-                  src={take.authorAvatar}
+                  src={take.authorAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${take.authorUsername}`}
                   alt={take.authorUsername}
                   className="w-8 h-8 rounded-full object-cover border shrink-0"
                   style={{ borderColor: 'var(--color-border)' }}

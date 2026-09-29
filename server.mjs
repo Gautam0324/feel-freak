@@ -1,5 +1,7 @@
 import net from 'net';
 import { spawn } from 'child_process';
+import dotenv from 'dotenv';
+dotenv.config();
 
 const DEFAULT_PORT = parseInt(process.env.PORT || '3000', 10);
 const MAX_PORT_ATTEMPTS = 50;

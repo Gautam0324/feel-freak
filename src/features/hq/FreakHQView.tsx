@@ -1222,7 +1222,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         {/* Author Info */}
                         <div className="flex items-center gap-2 min-w-0">
                           <img
-                            src={take.authorAvatar}
+                            src={take.authorAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${take.authorUsername}`}
                             alt={take.authorUsername}
                             onClick={() => onSelectUser?.(take.authorUsername)}
                             className="w-7 h-7 rounded-full object-cover border cursor-pointer hover:border-amber-500 transition-colors shrink-0"

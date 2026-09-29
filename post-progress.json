@@ -1,49 +1,8 @@
 {
-  "date": "2026-09-03",
-  "todayCount": 2,
+  "date": "2026-09-29",
+  "todayCount": 0,
   "dailyTarget": 50,
-  "lastPostedAt": "2026-09-03T05:35:19.642Z",
-  "totalPostsAllTime": 5,
-  "history": [
-    {
-      "id": "q_auto_1788413713649",
-      "type": "QUESTION",
-      "title": "How do you balance the pursuit of a high-paying job with the need for personal fulfillment?",
-      "author": "noah_sanchez_3352",
-      "timestamp": "2026-09-03T05:35:19.642Z",
-      "countNumberToday": 2
-    },
-    {
-      "id": "take_auto_1788413454926",
-      "type": "HOT_TAKE",
-      "title": "Texting may be fast, but it's killing real conversations and the genuine connect",
-      "author": "manuel_thomas_7354",
-      "timestamp": "2026-09-03T05:30:55.114Z",
-      "countNumberToday": 1
-    },
-    {
-      "id": "take_auto_1787725827832",
-      "type": "HOT_TAKE",
-      "title": "The debate over remote work is heating up: is it the new normal or just a tempor",
-      "author": "julian_williams_2087",
-      "timestamp": "2026-08-26T06:30:27.979Z",
-      "countNumberToday": 23
-    },
-    {
-      "id": "q_auto_1787722675330",
-      "type": "QUESTION",
-      "title": "How do you decide between a stable job and pursuing your passion?",
-      "author": "aurora_clark_3272",
-      "timestamp": "2026-08-26T05:38:01.152Z",
-      "countNumberToday": 22
-    },
-    {
-      "id": "q_auto_1787721612646",
-      "type": "QUESTION",
-      "title": "Have you ever had to choose between a stable job and pursuing your passion? How did it go?",
-      "author": "alexander_smith_6660",
-      "timestamp": "2026-08-26T05:20:18.589Z",
-      "countNumberToday": 21
-    }
-  ]
+  "lastPostedAt": null,
+  "totalPostsAllTime": 0,
+  "history": []
 }

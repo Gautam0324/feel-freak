@@ -650,7 +650,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ currentUser }) => {
                         }}
                       >
                         <div className="flex items-center gap-2.5">
-                          <img src={u.avatar} className="w-8 h-8 rounded-lg bg-neutral-200 dark:bg-neutral-800" alt={u.username} />
+                          <img src={u.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${u.username}`} className="w-8 h-8 rounded-lg bg-neutral-200 dark:bg-neutral-800" alt={u.username} />
                           <div>
                             <span className="text-xs font-bold font-mono" style={{ color: 'var(--color-text-primary)' }}>@{u.username}</span>
                             <p className="text-[10px] font-mono" style={{ color: 'var(--color-text-secondary)' }}>

@@ -8,6 +8,21 @@ import { slugify } from '../utils/slugify';
 
 export class DebateService {
   public static async getAllDebates(category?: string, status?: string): Promise<Debate[]> {
+    await store.ensureLoaded();
+
+    // Fast in-memory resolution (sub-10ms response)
+    let list = Array.from(store.debates.values());
+    if (category && category !== 'All') {
+      list = list.filter(d => d.category?.toLowerCase().includes(category.toLowerCase()));
+    }
+    if (status && status !== 'ALL') {
+      list = list.filter(d => d.status === status);
+    }
+
+    if (list.length > 0) {
+      return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
+
     try {
       let query = 'SELECT * FROM debates';
       const conditions: string[] = [];
@@ -25,10 +40,10 @@ export class DebateService {
       if (conditions.length > 0) {
         query += ' WHERE ' + conditions.join(' AND ');
       }
-      query += ' ORDER BY created_timestamp DESC';
+      query += ' ORDER BY created_timestamp DESC LIMIT 100';
 
       const [rows] = await pool.query<any[]>(query, params);
-      const list: Debate[] = rows.map(d => ({
+      list = rows.map(d => ({
         id: d.id,
         slug: d.slug || slugify(d.title, d.id),
         title: d.title,
@@ -57,21 +72,13 @@ export class DebateService {
       }));
 
       // Keep in-memory store in sync
-      store.debates.clear();
       for (const deb of list) {
         store.debates.set(deb.id, deb);
       }
 
       return list;
     } catch (e) {
-      let list = Array.from(store.debates.values());
-      if (category && category !== 'All') {
-        list = list.filter(d => d.category.toLowerCase().includes(category.toLowerCase()));
-      }
-      if (status && status !== 'ALL') {
-        list = list.filter(d => d.status === status);
-      }
-      return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      return list;
     }
   }
 

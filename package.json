@@ -10,6 +10,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "test:redis": "npx tsx scripts/test-redis.ts",
     "traffic": "npx tsx scripts/traffic-stream.ts",
     "traffic:3k": "npx tsx scripts/traffic-burst-3k.ts",
     "traffic:1m-referral": "npx tsx scripts/push-1m-referrals.ts"
@@ -23,6 +24,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "gsap": "^3.15.0",
+    "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.546.0",
     "mime-types": "^3.0.2",
@@ -39,6 +41,7 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/canvas-confetti": "^1.9.0",
     "@types/express": "^5.0.6",
+    "@types/ioredis": "^4.28.10",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.14.0",
     "@types/react": "^19.0.0",
