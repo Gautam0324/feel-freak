@@ -453,7 +453,9 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                                 {String.fromCharCode(65 + idx)}
                               </span>
                               <span className="font-semibold truncate" style={{ color: 'var(--color-text-primary)' }}>
-                                {opt.text}
+                                {typeof opt.text === 'object' && opt.text !== null
+                                  ? (opt.text.text || opt.text.title || JSON.stringify(opt.text))
+                                  : (typeof opt === 'string' ? opt : String(opt.text || ''))}
                               </span>
                             </div>
 

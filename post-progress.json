@@ -1,10 +1,18 @@
 {
   "date": "2026-09-29",
-  "todayCount": 1,
+  "todayCount": 2,
   "dailyTarget": 50,
-  "lastPostedAt": "2026-09-29T09:14:36.298Z",
-  "totalPostsAllTime": 1,
+  "lastPostedAt": "2026-09-29T10:55:49.765Z",
+  "totalPostsAllTime": 2,
   "history": [
+    {
+      "id": "q_auto_1790679345554",
+      "type": "QUESTION",
+      "title": "Would you rather sacrifice your comfort for financial stability or chase your passion with the risk of financial struggle?",
+      "author": "ella_wagner_6020",
+      "timestamp": "2026-09-29T10:55:49.765Z",
+      "countNumberToday": 2
+    },
     {
       "id": "q_auto_1790673270289",
       "type": "QUESTION",

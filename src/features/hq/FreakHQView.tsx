@@ -1601,7 +1601,9 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                                       color: isSelected ? '#0f3473' : 'var(--color-text-primary)',
                                     }}
                                   >
-                                    {opt.text}
+                                    {typeof opt.text === 'object' && opt.text !== null
+                                      ? (opt.text.text || opt.text.title || JSON.stringify(opt.text))
+                                      : (typeof opt === 'string' ? opt : String(opt.text || ''))}
                                   </span>
                                 </div>
 

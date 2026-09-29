@@ -906,11 +906,17 @@ export class AutomaterService {
       } else if (template.type === 'POLL') {
         const comm = resolveCommunity(template.communityId, template.category);
         const pollId = `q_auto_${Date.now()}`;
-        const optionsList = template.options!.map((optText, idx) => ({
-          id: `opt_${idx + 1}`,
-          text: optText,
-          votes: 0
-        }));
+        const optionsList = (template.options || []).map((optItem: any, idx: number) => {
+          let text = typeof optItem === 'string' ? optItem : (optItem?.text || optItem?.title || String(optItem || ''));
+          while (typeof text === 'object' && text !== null) {
+            text = (text as any).text || (text as any).title || '';
+          }
+          return {
+            id: `opt_${idx + 1}`,
+            text: String(text || `Option ${idx + 1}`),
+            votes: typeof optItem === 'object' && optItem?.votes ? Number(optItem.votes) : 0
+          };
+        });
 
         const newQuestion = {
           id: pollId,
