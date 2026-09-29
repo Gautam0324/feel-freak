@@ -16,14 +16,18 @@ export class QuestionService {
     }
 
     if (list.length > 0) {
-      return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      return list.sort((a, b) => {
+        const tA = new Date(a.createdAt).getTime() || 0;
+        const tB = new Date(b.createdAt).getTime() || 0;
+        return tB - tA;
+      });
     }
 
     try {
-      let query = 'SELECT * FROM questions ORDER BY created_timestamp DESC LIMIT 100';
+      let query = 'SELECT * FROM questions ORDER BY created_timestamp DESC LIMIT 300';
       const params: any[] = [];
       if (category && category !== 'All') {
-        query = 'SELECT * FROM questions WHERE category LIKE ? ORDER BY created_timestamp DESC LIMIT 100';
+        query = 'SELECT * FROM questions WHERE category LIKE ? ORDER BY created_timestamp DESC LIMIT 300';
         params.push(`%${category}%`);
       }
       const [rows] = await pool.query<any[]>(query, params);
@@ -51,7 +55,7 @@ export class QuestionService {
         options: typeof q.options === 'string' ? JSON.parse(q.options || '[]') : (q.options || undefined),
         reactions: typeof q.reactions === 'string' ? JSON.parse(q.reactions || '{}') : (q.reactions || { LIKE: 0, LOVE: 0, FIRE: 0, MIND_BLOWN: 0, LAUGH: 0, INSIGHTFUL: 0 }),
         imageUrl: q.image_url || undefined,
-        createdAt: q.created_at || new Date().toISOString(),
+        createdAt: q.created_at || (q.created_timestamp ? new Date(q.created_timestamp).toISOString() : new Date().toISOString()),
       }));
 
       // Update in-memory cache

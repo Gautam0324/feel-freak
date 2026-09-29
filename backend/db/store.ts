@@ -68,16 +68,16 @@ class DataStore {
         [argRows],
         [chatRows]
       ] = await Promise.all([
-        pool.query<any[]>('SELECT * FROM users ORDER BY total_fp_earned DESC LIMIT 200'),
+        pool.query<any[]>('SELECT * FROM users ORDER BY total_fp_earned DESC LIMIT 500'),
         pool.query<any[]>('SELECT * FROM communities'),
-        pool.query<any[]>('SELECT * FROM debates ORDER BY created_timestamp DESC LIMIT 100'),
-        pool.query<any[]>('SELECT * FROM questions ORDER BY created_timestamp DESC LIMIT 100'),
-        pool.query<any[]>('SELECT * FROM hot_takes ORDER BY created_timestamp DESC LIMIT 100'),
-        pool.query<any[]>('SELECT * FROM predictions ORDER BY created_timestamp DESC LIMIT 50'),
-        pool.query<any[]>('SELECT * FROM freak_battles ORDER BY created_timestamp DESC LIMIT 30').catch(() => [[]] as any),
-        pool.query<any[]>('SELECT * FROM achievements LIMIT 50'),
-        pool.query<any[]>('SELECT * FROM debate_arguments ORDER BY created_timestamp DESC LIMIT 500').catch(() => [[]] as any),
-        pool.query<any[]>('SELECT * FROM chat_messages ORDER BY created_timestamp ASC LIMIT 100').catch(() => [[]] as any),
+        pool.query<any[]>('SELECT * FROM debates ORDER BY created_timestamp DESC LIMIT 300'),
+        pool.query<any[]>('SELECT * FROM questions ORDER BY created_timestamp DESC LIMIT 300'),
+        pool.query<any[]>('SELECT * FROM hot_takes ORDER BY created_timestamp DESC LIMIT 300'),
+        pool.query<any[]>('SELECT * FROM predictions ORDER BY created_timestamp DESC LIMIT 100'),
+        pool.query<any[]>('SELECT * FROM freak_battles ORDER BY created_timestamp DESC LIMIT 50').catch(() => [[]] as any),
+        pool.query<any[]>('SELECT * FROM achievements LIMIT 100'),
+        pool.query<any[]>('SELECT * FROM debate_arguments ORDER BY created_timestamp DESC LIMIT 1000').catch(() => [[]] as any),
+        pool.query<any[]>('SELECT * FROM chat_messages ORDER BY created_timestamp ASC LIMIT 200').catch(() => [[]] as any),
       ]);
 
       // 1. Process users
