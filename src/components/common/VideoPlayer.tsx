@@ -45,14 +45,67 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       setIsEnded(true);
     };
 
+    const handlePlay = () => setIsPlaying(true);
+    const handlePause = () => setIsPlaying(false);
+
     video.addEventListener('timeupdate', handleTimeUpdate);
     video.addEventListener('loadedmetadata', handleLoadedMetadata);
     video.addEventListener('ended', handleEnded);
+    video.addEventListener('play', handlePlay);
+    video.addEventListener('pause', handlePause);
 
     return () => {
       video.removeEventListener('timeupdate', handleTimeUpdate);
       video.removeEventListener('loadedmetadata', handleLoadedMetadata);
       video.removeEventListener('ended', handleEnded);
+      video.removeEventListener('play', handlePlay);
+      video.removeEventListener('pause', handlePause);
+    };
+  }, []);
+
+  // Autoplay when the video element scrolls into the center of the viewport (Reddit / Instagram / Twitter style)
+  useEffect(() => {
+    const container = containerRef.current;
+    const video = videoRef.current;
+    if (!container || !video) return;
+
+    // Use IntersectionObserver with center-focused rootMargin and visibility threshold
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          // If at least 40% of the video is visible and intersects the central viewport band
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.4) {
+            if (video.paused && !video.ended) {
+              video.play().then(() => {
+                setIsPlaying(true);
+                setIsEnded(false);
+              }).catch(() => {
+                // Browsers may block unmuted autoplay; ensure muted if needed
+                if (!video.muted) {
+                  video.muted = true;
+                  setIsMuted(true);
+                  video.play().catch(console.warn);
+                }
+              });
+            }
+          } else {
+            if (!video.paused) {
+              video.pause();
+              setIsPlaying(false);
+            }
+          }
+        });
+      },
+      {
+        threshold: [0, 0.4, 0.7, 1.0],
+        rootMargin: '-10% 0px -10% 0px', // triggers when centered in viewport
+      }
+    );
+
+    observer.observe(container);
+
+    return () => {
+      observer.disconnect();
     };
   }, []);
 
