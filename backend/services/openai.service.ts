@@ -515,4 +515,87 @@ Categories & Tribes:
 
     return list;
   }
+
+  /**
+   * AI Vision Image Moderation
+   * Inspects uploaded image buffer for aggressive, violent, NSFW, hateful, or abusive content
+   * using OpenAI Vision / Moderation API.
+   */
+  public static async moderateImage(imageBuffer: Buffer, mimeType: string): Promise<{
+    isSafe: boolean;
+    reason?: string;
+    flaggedCategory?: string;
+  }> {
+    const openai = getOpenAIClient();
+    if (!openai) {
+      // If OpenAI is not configured, allow upload
+      return { isSafe: true };
+    }
+
+    try {
+      const base64Data = imageBuffer.toString('base64');
+      const dataUrl = `data:${mimeType};base64,${base64Data}`;
+
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'system',
+            content: `You are an automated content safety and image moderation engine for a social debate platform.
+Inspect the provided image strictly for:
+1. Graphic violence, gore, blood, or physical brutality.
+2. Nudity, pornography, or sexually explicit content.
+3. Hate symbols, extremist propaganda, or targeted harassment/abuse.
+4. Dangerous, self-harm, or illegal aggressive activity.
+
+Benign, artistic, everyday screenshots, charts, brand logos, meme humor, and political debate figures are ALLOWED.
+
+Return ONLY a valid JSON object:
+{
+  "isSafe": true | false,
+  "flaggedCategory": "NONE" | "VIOLENCE" | "EXPLICIT" | "HATE" | "HARASSMENT" | "SELF_HARM",
+  "reason": "Brief human explanation if flagged, otherwise empty string"
+}`
+          },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: 'Analyze this image for aggressive, explicit, or unsafe content.'
+              },
+              {
+                type: 'image_url',
+                image_url: {
+                  url: dataUrl,
+                  detail: 'low' // Fast, low-latency, token-efficient inspection
+                }
+              }
+            ]
+          }
+        ],
+        response_format: { type: 'json_object' },
+        max_tokens: 150,
+        temperature: 0.1
+      });
+
+      const raw = response.choices[0]?.message?.content || '{}';
+      const parsed = JSON.parse(raw);
+
+      if (parsed.isSafe === false) {
+        return {
+          isSafe: false,
+          reason: parsed.reason || 'Image violated platform safety and community guidelines.',
+          flaggedCategory: parsed.flaggedCategory || 'UNSAFE_CONTENT'
+        };
+      }
+
+      return { isSafe: true };
+    } catch (err: any) {
+      console.warn('[OpenAI Vision Moderation] Inspection warning:', err.message);
+      // Fail-open or return safe on network timeout to avoid blocking legitimate user uploads
+      return { isSafe: true };
+    }
+  }
 }
+

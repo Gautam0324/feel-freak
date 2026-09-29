@@ -138,18 +138,23 @@ export const CreateModal: React.FC<CreateModalProps> = ({
     setPollOptions(next);
   };
 
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
   const processFile = async (file: File) => {
     if (!file) return;
     setUploadingImage(true);
+    setUploadError(null);
     try {
       const res = await api.uploadImage(file, 'post');
-      if (res && res.url) setImageUrl(res.url);
-    } catch (err) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') setImageUrl(reader.result);
-      };
-      reader.readAsDataURL(file);
+      if (res && res.url) {
+        setImageUrl(res.url);
+        setUploadError(null);
+      }
+    } catch (err: any) {
+      const message = err.message || 'Image rejected by content safety moderation';
+      setUploadError(message);
+      setImageUrl('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
     } finally {
       setUploadingImage(false);
     }
@@ -478,26 +483,50 @@ export const CreateModal: React.FC<CreateModalProps> = ({
             </div>
           )}
 
-          {/* Attached Image Preview (if attached) */}
-          {imageUrl && (
-            <div className="relative rounded-2xl overflow-hidden border max-h-52 group shadow-sm flex items-center justify-center bg-black/40" style={{ borderColor: 'var(--color-border)' }}>
-              <img src={imageUrl} alt="Attachment" className="max-h-52 w-full object-contain" />
+          {/* Vision Moderation Safety Rejection Alert */}
+          {uploadError && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center justify-between gap-2 animate-in fade-in duration-200">
+              <div className="flex items-center gap-2">
+                <span className="font-bold">⚠️ Safety Warning:</span>
+                <span>{uploadError}</span>
+              </div>
               <button
                 type="button"
-                onClick={() => setImageUrl('')}
-                className="absolute top-2.5 right-2.5 p-1.5 bg-black/80 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer shadow"
-                title="Remove attachment"
+                onClick={() => setUploadError(null)}
+                className="p-1 hover:bg-rose-500/20 rounded text-rose-500 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* Hidden File Input */}
+          {/* Attached Media Preview (Image or Video) */}
+          {imageUrl && (() => {
+            const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(imageUrl) || imageUrl.includes('/uploads/video/');
+            return (
+              <div className="relative rounded-2xl overflow-hidden border max-h-60 group shadow-sm flex items-center justify-center bg-black/40" style={{ borderColor: 'var(--color-border)' }}>
+                {isVideo ? (
+                  <video src={imageUrl} controls className="max-h-60 w-full object-contain rounded-2xl" />
+                ) : (
+                  <img src={imageUrl} alt="Attachment" className="max-h-60 w-full object-contain" />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setImageUrl('')}
+                  className="absolute top-2.5 right-2.5 p-1.5 bg-black/80 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer shadow z-20"
+                  title="Remove media"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* Hidden File Input for Image & Video */}
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/*,video/mp4,video/webm,video/quicktime"
             onChange={handleImageFile}
             className="hidden"
           />
@@ -519,14 +548,14 @@ export const CreateModal: React.FC<CreateModalProps> = ({
                   borderColor: 'var(--color-border)',
                   color: 'var(--color-text-secondary)',
                 }}
-                title="Attach an image or screenshot"
+                title="Attach an image, screenshot, or video"
               >
                 {uploadingImage ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <ImageIcon className="w-3.5 h-3.5 text-amber-500" />
                 )}
-                <span>{imageUrl ? 'Change Image' : 'Attach Image'}</span>
+                <span>{imageUrl ? 'Change Media' : 'Attach Image / Video'}</span>
               </button>
 
               <select

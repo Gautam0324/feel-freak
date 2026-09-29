@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Debate, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
+import { VideoPlayer } from '../../components/common/VideoPlayer';
 import { Scale, MessageSquare, Share2, Loader2 } from 'lucide-react';
 
 interface DebatesViewProps {
@@ -247,11 +248,21 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                 <h3 className="text-lg font-bold group-hover:text-[#00ADA5] dark:group-hover:text-teal-400 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
                   {deb.title}
                 </h3>
-                {deb.imageUrl && (
-                  <div className="mt-3 rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                    <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-80 object-contain" />
-                  </div>
-                )}
+                {deb.imageUrl && (() => {
+                  const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(deb.imageUrl) || deb.imageUrl.includes('/uploads/video/');
+                  if (isVideo) {
+                    return (
+                      <div className="mt-3">
+                        <VideoPlayer src={deb.imageUrl} />
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="mt-3 rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                      <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-80 object-contain" />
+                    </div>
+                  );
+                })()}
                 <p className="text-xs mt-2 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
                   {deb.description}
                 </p>

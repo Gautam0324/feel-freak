@@ -800,10 +800,18 @@ export class AutomaterService {
       const author = botUsers[Math.floor(Math.random() * botUsers.length)];
       const otherUsers = botUsers.filter(u => u.id !== author.id);
 
-      console.log(`[FeelFreak Automater] ⚡ Running auto-cycle [${isBrandComparison ? 'BRAND COMPARISON' : 'GENERIC'}] [${template.type}] by @${author.username} (${author.id})`);
+      const resolveCommunity = (commId?: string, cat?: string) => {
+        if (commId && store.communities.has(commId)) return store.communities.get(commId)!;
+        const allComms = Array.from(store.communities.values());
+        if (cat) {
+          const match = allComms.find(c => c.category?.toLowerCase() === cat.toLowerCase() || c.name.toLowerCase().includes(cat.toLowerCase()));
+          if (match) return match;
+        }
+        return allComms[Math.floor(Math.random() * allComms.length)] || allComms[0];
+      };
 
       if (template.type === 'QUESTION') {
-        const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
+        const comm = resolveCommunity(template.communityId, template.category);
         const questionId = `q_auto_${Date.now()}`;
         
         // Image generation explicitly disabled per user instruction
@@ -896,7 +904,7 @@ export class AutomaterService {
 
         console.log(`[FeelFreak Automater] ✅ Auto-Question (Q&A) published.`);
       } else if (template.type === 'POLL') {
-        const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
+        const comm = resolveCommunity(template.communityId, template.category);
         const pollId = `q_auto_${Date.now()}`;
         const optionsList = template.options!.map((optText, idx) => ({
           id: `opt_${idx + 1}`,
@@ -1006,7 +1014,7 @@ export class AutomaterService {
 
         console.log(`[FeelFreak Automater] ✅ Auto-Poll published with active argument threads & ${voters.length} bot votes.`);
       } else if (template.type === 'DEBATE') {
-        const comm = store.communities.get(template.communityId!) || Array.from(store.communities.values())[0];
+        const comm = resolveCommunity(template.communityId, template.category);
         const debateId = `deb_auto_${Date.now()}`;
 
         const newDebate = {

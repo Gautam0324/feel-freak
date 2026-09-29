@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Debate, DebateArgument, User } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
+import { VideoPlayer } from '../../components/common/VideoPlayer';
 import {
   ArrowLeft,
   ThumbsUp,
@@ -200,11 +201,21 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
           {debate.title}
         </h1>
 
-        {debate.imageUrl && (
-          <div className="rounded-2xl overflow-hidden border border-neutral-800 max-h-[28rem] bg-neutral-950/80 flex items-center justify-center">
-            <img src={debate.imageUrl} alt={debate.title} className="w-full max-h-[28rem] object-contain" />
-          </div>
-        )}
+        {debate.imageUrl && (() => {
+          const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(debate.imageUrl) || debate.imageUrl.includes('/uploads/video/');
+          if (isVideo) {
+            return (
+              <div className="my-3">
+                <VideoPlayer src={debate.imageUrl} />
+              </div>
+            );
+          }
+          return (
+            <div className="rounded-2xl overflow-hidden border border-neutral-800 max-h-[28rem] bg-neutral-950/80 flex items-center justify-center">
+              <img src={debate.imageUrl} alt={debate.title} className="w-full max-h-[28rem] object-contain" />
+            </div>
+          );
+        })()}
 
         <p className="text-sm text-neutral-300 leading-relaxed">
           {debate.description}

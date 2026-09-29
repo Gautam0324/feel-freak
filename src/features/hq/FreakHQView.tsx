@@ -31,6 +31,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { ReactionBar } from '../../components/common/ReactionBar';
+import { VideoPlayer } from '../../components/common/VideoPlayer';
 import { api } from '../../lib/api';
 
 const BattleTimerBadge: React.FC<{ endsAt?: string; endsInSeconds?: number }> = React.memo(({ endsAt, endsInSeconds }) => {
@@ -367,20 +368,40 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
         >
           What do you want to ask or debate?
         </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenCreate();
-          }}
-          className="px-4 py-2 rounded-xl text-white font-bold text-xs uppercase font-mono transition-all shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0 hover:opacity-95"
-          style={{
-            background: 'linear-gradient(135deg, #03B9B2, #0087DD)',
-          }}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Post</span>
-        </button>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenCreate('QUESTION');
+            }}
+            className="p-2 rounded-xl border text-[var(--color-text-secondary)] hover:text-[#00ADA5] hover:border-[#00ADA5]/50 transition-colors hidden sm:flex items-center gap-1 text-xs font-semibold cursor-pointer"
+            style={{
+              backgroundColor: 'var(--color-surface-secondary)',
+              borderColor: 'var(--color-border)',
+            }}
+            title="Upload an Image or Video"
+          >
+            <span className="text-sm">🎬</span>
+            <span className="hidden md:inline">Media</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenCreate();
+            }}
+            className="px-4 py-2 rounded-xl text-white font-bold text-xs uppercase font-mono transition-all shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0 hover:opacity-95"
+            style={{
+              background: 'linear-gradient(135deg, #03B9B2, #0087DD)',
+            }}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Post</span>
+          </button>
+        </div>
       </div>
       {/* Level & FP Indicator Banner */}
       <div
@@ -1021,11 +1042,21 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                       <h4 className="text-base sm:text-lg font-bold group-hover:text-amber-500 transition-colors" style={{ color: 'var(--color-text-primary)' }}>
                         {deb.title}
                       </h4>
-                      {deb.imageUrl && (
-                        <div className="mt-2.5 rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
-                          <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-80 object-contain" />
-                        </div>
-                      )}
+                      {deb.imageUrl && (() => {
+                        const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(deb.imageUrl) || deb.imageUrl.includes('/uploads/video/');
+                        if (isVideo) {
+                          return (
+                            <div className="mt-2.5 my-2">
+                              <VideoPlayer src={deb.imageUrl} />
+                            </div>
+                          );
+                        }
+                        return (
+                          <div className="mt-2.5 rounded-xl overflow-hidden border max-h-80 flex items-center justify-center" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+                            <img src={deb.imageUrl} alt={deb.title} className="w-full max-h-80 object-contain" />
+                          </div>
+                        );
+                      })()}
                       <p className="text-xs mt-1 leading-relaxed line-clamp-2" style={{ color: 'var(--color-text-secondary)' }}>
                         {deb.description}
                       </p>
@@ -1474,6 +1505,15 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                     )}
 
                     {q.imageUrl && (() => {
+                      const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(q.imageUrl) || q.imageUrl.includes('/uploads/video/');
+                      if (isVideo) {
+                        return (
+                          <div className="my-3">
+                            <VideoPlayer src={q.imageUrl} />
+                          </div>
+                        );
+                      }
+
                       // Extract brands from comparison title if present (e.g. "Apple Vision Pro vs Meta Quest 3")
                       const vsParts = q.title ? q.title.split(/\s+(?:vs\.?|versus)\s+/i) : [];
                       const cleanSideA = vsParts[0]?.split(/[:?]/)[0]?.trim() || '';

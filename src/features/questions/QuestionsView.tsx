@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Question, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
+import { VideoPlayer } from '../../components/common/VideoPlayer';
 import { HelpCircle, Plus, Share2, MessageSquare, Image as ImageIcon, X, Loader2 } from 'lucide-react';
 
 interface QuestionsViewProps {
@@ -345,6 +346,15 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
               )}
 
               {q.imageUrl && (() => {
+                const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(q.imageUrl) || q.imageUrl.includes('/uploads/video/');
+                if (isVideo) {
+                  return (
+                    <div className="my-3">
+                      <VideoPlayer src={q.imageUrl} />
+                    </div>
+                  );
+                }
+
                 const vsParts = q.title ? q.title.split(/\s+(?:vs\.?|versus)\s+/i) : [];
                 const cleanSideA = vsParts[0]?.split(/[:?]/)[0]?.trim() || '';
                 const cleanSideB = vsParts[1]?.split(/[:?]/)[0]?.trim() || '';
