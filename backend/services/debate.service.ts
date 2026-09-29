@@ -244,7 +244,8 @@ export class DebateService {
     debateId: string,
     userId: string,
     side: 'PRO' | 'CON',
-    content: string
+    content: string,
+    bypassVoteCheck: boolean = false
   ): { argument: DebateArgument; debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
     const debate = store.debates.get(debateId);
     const user = store.users.get(userId);
@@ -252,7 +253,7 @@ export class DebateService {
 
     const isAuthor = debate.authorId === user.id || debate.authorUsername === user.username;
 
-    if (!isAuthor) {
+    if (!isAuthor && !bypassVoteCheck) {
       if (!debate.userVote) {
         throw new Error('You must vote on this debate before submitting an argument');
       }

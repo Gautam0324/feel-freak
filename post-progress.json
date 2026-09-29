@@ -1,10 +1,18 @@
 {
   "date": "2026-09-29",
-  "todayCount": 2,
+  "todayCount": 3,
   "dailyTarget": 50,
-  "lastPostedAt": "2026-09-29T10:55:49.765Z",
-  "totalPostsAllTime": 2,
+  "lastPostedAt": "2026-09-29T11:01:03.167Z",
+  "totalPostsAllTime": 3,
   "history": [
+    {
+      "id": "deb_auto_1790679650732",
+      "type": "DEBATE",
+      "title": "Should the pursuit of a work-life balance be at the expense of career advancement?",
+      "author": "alexander_hoffmann_3030",
+      "timestamp": "2026-09-29T11:01:03.167Z",
+      "countNumberToday": 3
+    },
     {
       "id": "q_auto_1790679345554",
       "type": "QUESTION",

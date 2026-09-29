@@ -1108,12 +1108,12 @@ export class AutomaterService {
 
             // Ensure commenter has voted on their argued side first
             try {
-              DebateService.voteDebate(debateId, commenter.id, thread.side === 'PRO' ? 'A' : 'B');
+              await DebateService.voteDebate(debateId, commenter.id, thread.side === 'PRO' ? 'A' : 'B');
             } catch (e) {}
 
             try {
-              // Post root argument
-              const { argument } = DebateService.addArgument(debateId, commenter.id, thread.side, thread.argumentText);
+              // Post root argument (bypassVoteCheck = true since automater seeds debate arguments for bot accounts)
+              const { argument } = DebateService.addArgument(debateId, commenter.id, thread.side, thread.argumentText, true);
 
               // Post nested counter-rebuttals (1-2 replies)
               if (thread.rebuttals && thread.rebuttals.length > 0) {
