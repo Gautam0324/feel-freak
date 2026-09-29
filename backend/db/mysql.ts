@@ -20,3 +20,13 @@ export const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
 });
+
+// Auto-patch schema on startup so manual SQL migration is never needed
+(async function autoPatchSchema() {
+  try {
+    await pool.query('ALTER TABLE debates MODIFY COLUMN side_a TEXT NOT NULL, MODIFY COLUMN side_b TEXT NOT NULL');
+    console.log('[FeelFreak DB] Auto-patch: debates (side_a, side_b) set to TEXT.');
+  } catch (err: any) {
+    // Ignore if table doesn't exist yet or already altered
+  }
+})();
