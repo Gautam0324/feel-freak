@@ -332,11 +332,11 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                 return (
                   <div
                     key={coupon.id}
-                    className="group relative w-full min-h-[320px] [perspective:1200px] cursor-pointer"
+                    className="relative w-full min-h-[320px] [perspective:1200px]"
                   >
-                    {/* 3D Flip Rotator Wrapper (Flips on Hover & Tap) */}
+                    {/* 3D Flip Rotator Wrapper (Flips ONLY when clicking Details button) */}
                     <div
-                      className={`relative w-full h-full transition-transform duration-700 [transform-style:preserve-3d] ease-out rounded-2xl group-hover:[transform:rotateY(180deg)] ${
+                      className={`relative w-full h-full transition-transform duration-500 [transform-style:preserve-3d] ease-out rounded-2xl ${
                         isFlipped ? '[transform:rotateY(180deg)]' : ''
                       }`}
                     >
@@ -635,20 +635,36 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                           </div>
                         </div>
 
-                        {/* Flip Back Quick Action */}
-                        <div className="pt-3 border-t flex items-center justify-between" style={{ borderColor: 'var(--color-border)' }}>
-                          <span className="text-sm font-bold text-[#f97316]">
-                            {coupon.costFp.toLocaleString()} FP
-                          </span>
-
+                        {/* Flip Back & Direct Claim Action */}
+                        <div className="pt-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--color-border)' }}>
                           <button
                             type="button"
                             onClick={(e) => toggleFlip(coupon.id, e)}
-                            className="px-4 py-2 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs uppercase cursor-pointer flex items-center gap-1.5 shadow-sm"
+                            className="px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--color-surface-secondary)',
+                              borderColor: 'var(--color-border)',
+                              color: 'var(--color-text-secondary)',
+                            }}
                           >
                             <RotateCw className="w-3.5 h-3.5" />
-                            <span>Return to Front</span>
+                            <span>Front</span>
                           </button>
+
+                          {canAfford && meetsLevel && !isOut ? (
+                            <button
+                              onClick={() => handleRedeem(coupon)}
+                              disabled={redeemingId === coupon.id}
+                              className="px-4 py-1.5 rounded-xl bg-[#00ADA5] hover:bg-[#028AC4] text-white font-bold text-xs uppercase cursor-pointer flex items-center gap-1.5 shadow-sm"
+                            >
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>{redeemingId === coupon.id ? 'Claiming...' : `Claim (${coupon.costFp.toLocaleString()} FP)`}</span>
+                            </button>
+                          ) : (
+                            <span className="text-xs font-bold font-mono text-[#00ADA5]">
+                              {coupon.costFp.toLocaleString()} FP
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
