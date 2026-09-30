@@ -9,7 +9,7 @@ interface QuestionsViewProps {
   questions: Question[];
   communities?: Community[];
   dailyQuestion?: Question;
-  currentUser: User;
+  currentUser: User | null;
   onVoteQuestion: (questionId: string, vote: 'YES' | 'NO' | string) => void;
   onReactQuestion?: (questionId: string, reaction: any) => void;
   onOpenCreate: (initialTab?: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE') => void;
@@ -86,6 +86,10 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
 
   const handlePostComment = async (e: React.FormEvent, questionId: string) => {
     e.preventDefault();
+    if (!currentUser) {
+      onOpenCreate('POLL');
+      return;
+    }
     const textToSubmit = commentImageUrl 
       ? `${newCommentText.trim()}\n\n[img]${commentImageUrl}[/img]`
       : newCommentText.trim();
@@ -107,6 +111,10 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
   };
 
   const handleSendReply = async (questionId: string, parentCommentId: string) => {
+    if (!currentUser) {
+      onOpenCreate('POLL');
+      return;
+    }
     if (!replyText.trim() || submittingComment) return;
     setSubmittingComment(true);
     try {

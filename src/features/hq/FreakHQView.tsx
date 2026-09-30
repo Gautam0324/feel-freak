@@ -35,15 +35,11 @@ import { VideoPlayer } from '../../components/common/VideoPlayer';
 import { api } from '../../lib/api';
 
 const BattleTimerBadge: React.FC<{ endsAt?: string; endsInSeconds?: number }> = React.memo(({ endsAt, endsInSeconds }) => {
-  const [secondsRemaining, setSecondsRemaining] = useState<number>(() => {
-    if (endsAt) {
-      const remaining = Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000);
-      return Math.max(0, remaining);
-    }
-    return endsInSeconds ?? 3600;
-  });
+  const [mounted, setMounted] = useState(false);
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(() => endsInSeconds ?? 3600);
 
   useEffect(() => {
+    setMounted(true);
     if (endsAt) {
       const remaining = Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000);
       setSecondsRemaining(Math.max(0, remaining));
@@ -64,8 +60,8 @@ const BattleTimerBadge: React.FC<{ endsAt?: string; endsInSeconds?: number }> = 
   const formatted = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 
   return (
-    <span className="text-[10px] font-mono font-bold text-[#00ADA5] bg-[#00ADA5]/10 px-2 py-0.5 rounded-md border border-[#00ADA5]/20">
-      ⏳ {formatted}
+    <span className="text-[10px] font-mono font-bold text-[#00ADA5] bg-[#00ADA5]/10 px-2 py-0.5 rounded-md border border-[#00ADA5]/20" suppressHydrationWarning>
+      ⏳ {mounted ? formatted : '00:00'}
     </span>
   );
 });
@@ -174,6 +170,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
 
   const handlePostPollComment = async (e: React.FormEvent, pollId: string) => {
     e.preventDefault();
+    if (!user) {
+      onOpenCreate('POLL');
+      return;
+    }
     if (!newCommentText.trim() || submittingComment) return;
     setSubmittingComment(true);
     try {
@@ -196,6 +196,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
   };
 
   const handleSendPollReply = async (pollId: string, commentId: string) => {
+    if (!user) {
+      onOpenCreate('POLL');
+      return;
+    }
     if (!replyText.trim()) return;
     try {
       const res = await api.replyQuestionComment(pollId, commentId, replyText.trim());
@@ -1275,6 +1279,10 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                         {!isAuthor && (
                           <button
                             onClick={async () => {
+                              if (!user) {
+                                onOpenCreate('QUESTION'); // opens auth modal
+                                return;
+                              }
                               try {
                                 const isFollowing = user?.followingUserIds?.includes(take.authorId);
                                 if (isFollowing) {

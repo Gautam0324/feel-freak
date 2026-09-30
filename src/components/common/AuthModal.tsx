@@ -465,6 +465,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 lg:p-10 overflow-y-auto">
+      {/* Complete Heavy Blur & Dimmed Backdrop Overlay */}
+      <div 
+        onClick={canClose && onClose ? onClose : undefined}
+        className={`fixed inset-0 backdrop-blur-xl transition-all duration-300 ${
+          isLight ? 'bg-slate-900/40 backdrop-saturate-150' : 'bg-black/80 backdrop-saturate-150'
+        }`}
+        style={{ backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)' }}
+      />
+
       {/* 1. Full-Screen Interactive Three.js Background */}
       <FreakNexus />
 
@@ -481,7 +490,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       {/* 3. Dual-Pane Futuristic Identity Portal */}
       <div
         ref={panelRef}
-        className={`relative z-10 w-full max-w-5xl rounded-[2.5rem] shadow-2xl backdrop-blur-2xl border my-auto overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[660px] transition-colors duration-200 ${isLight
+        onClick={(e) => e.stopPropagation()}
+        className={`relative z-10 w-full max-w-5xl rounded-[2.5rem] shadow-2xl border my-auto overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[660px] transition-colors duration-200 ${isLight
           ? 'bg-white/95 border-slate-200 shadow-slate-300/60'
           : 'bg-[#090b13]/90 border-white/[0.09] shadow-purple-950/40'
           }`}

@@ -16,10 +16,11 @@ import {
 
 interface DebateDetailViewProps {
   debateId: string;
-  currentUser: User;
+  currentUser: User | null;
   onBack: () => void;
   onVoteDebate: (debateId: string, side: 'A' | 'B') => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
+  onRequireAuth?: () => void;
 }
 
 export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
@@ -28,6 +29,7 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
   onBack,
   onVoteDebate,
   onOpenShare,
+  onRequireAuth,
 }) => {
   const [data, setData] = useState<{ debate: Debate; arguments: DebateArgument[] } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,6 +89,10 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
 
   const handleAddArgument = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      onRequireAuth?.();
+      return;
+    }
     const finalContent = argImageUrl 
       ? `${argContent.trim()}\n\n[img]${argImageUrl}[/img]`
       : argContent.trim();
@@ -114,6 +120,10 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
   };
 
   const handleUpvoteArg = async (argId: string) => {
+    if (!currentUser) {
+      onRequireAuth?.();
+      return;
+    }
     try {
       const res = await api.upvoteArgument(debateId, argId);
       if (res && res.argument) {
@@ -131,7 +141,11 @@ export const DebateDetailView: React.FC<DebateDetailViewProps> = ({
   };
 
   const handleSendReply = async (argId: string) => {
-    if (!replyText.trim() || !currentUser) return;
+    if (!currentUser) {
+      onRequireAuth?.();
+      return;
+    }
+    if (!replyText.trim()) return;
     const textToSend = replyText.trim();
     setReplyText('');
 

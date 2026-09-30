@@ -5,10 +5,11 @@ import { Swords, Plus, Send, Clock, Flame } from 'lucide-react';
 
 interface FreakBattlesViewProps {
   battles: FreakBattle[];
-  currentUser: User;
+  currentUser: User | null;
   onVoteBattle: (battleId: string, side: 'A' | 'B') => void;
   onCreateBattle: (data: any) => Promise<void>;
   onRespondChallenge?: (battleId: string, action: 'ACCEPT' | 'REJECT') => Promise<void>;
+  onRequireAuth?: () => void;
 }
 
 export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
@@ -17,6 +18,7 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
   onVoteBattle,
   onCreateBattle,
   onRespondChallenge,
+  onRequireAuth,
 }) => {
   const [selectedBattleId, setSelectedBattleId] = useState<string>(battles[0]?.id || '');
   const [chatMsg, setChatMsg] = useState('');
@@ -25,15 +27,11 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
   const activeBattle: any = battles.find(b => b.id === selectedBattleId) || battles[0];
 
   // Persistent 1-Hour Live Countdown Timer synchronized with Database endsAt / endsInSeconds
-  const [secondsRemaining, setSecondsRemaining] = useState<number>(() => {
-    if (activeBattle?.endsAt) {
-      const remaining = Math.floor((new Date(activeBattle.endsAt).getTime() - Date.now()) / 1000);
-      return Math.max(0, remaining);
-    }
-    return activeBattle?.endsInSeconds ?? 3600;
-  });
+  const [mounted, setMounted] = useState(false);
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(() => activeBattle?.endsInSeconds ?? 3600);
 
   useEffect(() => {
+    setMounted(true);
     if (activeBattle?.endsAt) {
       const remaining = Math.floor((new Date(activeBattle.endsAt).getTime() - Date.now()) / 1000);
       setSecondsRemaining(Math.max(0, remaining));
@@ -79,6 +77,10 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      onRequireAuth?.();
+      return;
+    }
     if (!chatMsg.trim()) return;
     setChatMessages(prev => [
       ...prev,
@@ -89,6 +91,10 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
 
   const handleScheduleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      onRequireAuth?.();
+      return;
+    }
     setSubmitting(true);
     try {
       await onCreateBattle({
@@ -128,7 +134,13 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
         </div>
 
         <button
-          onClick={() => setShowScheduleModal(true)}
+          onClick={() => {
+            if (!currentUser) {
+              onRequireAuth?.();
+              return;
+            }
+            setShowScheduleModal(true);
+          }}
           className="text-white px-5 py-2.5 rounded-xl font-black uppercase text-xs transition-all shadow-sm cursor-pointer hover:opacity-95"
           style={{
             background: 'linear-gradient(135deg, #01C9BB, #057ED5)',
@@ -216,9 +228,9 @@ export const FreakBattlesView: React.FC<FreakBattlesViewProps> = ({
             </span>
             <div className="flex items-center gap-2.5">
               {/* Live Countdown Timer Badge */}
-              <span className={`text-xs font-mono font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 shadow-sm bg-[#00ADA5]/10 text-[#00ADA5] dark:text-blue-400 border-[#00ADA5]/20`}>
+              <span className={`text-xs font-mono font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 shadow-sm bg-[#00ADA5]/10 text-[#00ADA5] dark:text-blue-400 border-[#00ADA5]/20`} suppressHydrationWarning>
                 <Clock className="w-3.5 h-3.5 text-current" />
-                <span>{secondsRemaining <= 0 || activeBattle.status === 'FINISHED' ? 'TIME EXPIRED' : `ENDS IN: ${formatTimer(secondsRemaining)}`}</span>
+                <span>{!mounted ? 'ENDS IN: --:--' : (secondsRemaining <= 0 || activeBattle.status === 'FINISHED' ? 'TIME EXPIRED' : `ENDS IN: ${formatTimer(secondsRemaining)}`)}</span>
               </span>
               <span className="text-xs font-mono text-[#00ADA5] dark:text-blue-400 font-bold bg-[#00ADA5]/10 px-3 py-1 rounded-full border border-[#00ADA5]/20">
                 Pool: {(activeBattle.stakesFp || 100) * 2} FP Prize

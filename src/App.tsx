@@ -158,6 +158,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   } | null>(null);
 
   const handleOpenCreate = (tab: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE' = 'QUESTION') => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     setCreateModalInitialTab(tab);
     setShowCreateModal(true);
   };
@@ -370,8 +374,20 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
     };
   }, []);
 
+  const requireAuth = (callback: () => void) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
+    callback();
+  };
+
   // Gamification & Action Handlers
   const handleStreakCheckIn = async () => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     try {
       const res = await api.streakCheckIn();
       if (res && res.user) {
@@ -390,6 +406,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleClaimMission = async (missionId: string) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     try {
       const res = await api.claimMission(missionId);
       setMissions(prev => prev.map(m => m.id === missionId ? res.mission : m));
@@ -404,6 +424,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleVoteDebate = async (debateId: string, side: 'A' | 'B') => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     try {
       const res = await api.voteDebate(debateId, side);
       setDebates(prev => prev.map(d => d.id === debateId ? res.debate : d));
@@ -426,6 +450,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleVoteQuestion = async (questionId: string, vote: 'YES' | 'NO' | string) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     try {
       const res = await api.voteQuestion(questionId, vote);
       setQuestions(prev => prev.map(q => q.id === questionId ? res.question : q));
@@ -451,6 +479,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleReactHotTake = async (takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE') => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     try {
       const res = await api.reactHotTake(takeId, reaction);
       setHotTakes(prev => prev.map(h => h.id === takeId ? res.hotTake : h));
@@ -473,6 +505,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleReactDebate = async (debateId: string, reaction: any) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     setDebates(prev => prev.map(d => {
       if (d.id !== debateId) return d;
       const current = d.userReaction;
@@ -494,6 +530,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleReactQuestion = async (questionId: string, reaction: any) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     setQuestions(prev => prev.map(q => {
       if (q.id !== questionId) return q;
       const current = q.userReaction;
@@ -515,6 +555,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleSocialReactHotTake = async (takeId: string, reaction: any) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     setHotTakes(prev => prev.map(t => {
       if (t.id !== takeId) return t;
       const current = t.userSocialReaction;
@@ -536,6 +580,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleVoteBattle = async (battleId: string, side: 'A' | 'B') => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     try {
       const res = await api.voteBattle(battleId, side);
       setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
@@ -553,6 +601,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleRespondChallenge = async (battleId: string, action: 'ACCEPT' | 'REJECT') => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     try {
       const res = await api.respondToBattleChallenge(battleId, action);
       setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
@@ -569,6 +621,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleEnterPrediction = async (predictionId: string, optionId: string, amountFP: number) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     const res = await api.enterPrediction(predictionId, optionId, amountFP);
     setPredictions(prev => prev.map(p => p.id === predictionId ? res.prediction : p));
     if (currentUser) {
@@ -579,6 +635,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleToggleJoinCommunity = async (communityId: string) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     try {
       const res = await api.toggleJoinCommunity(communityId);
       setCommunities(prev => prev.map(c => c.id === communityId ? res.community : c));
@@ -607,6 +667,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
 
   // Create Submissions Handlers
   const handleSubmitDebate = async (data: any) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     const res = await api.createDebate(data);
     setDebates(prev => [res.debate, ...prev]);
     if (currentUser) setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
@@ -615,6 +679,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleSubmitQuestion = async (data: any) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     const res = await api.createQuestion(data);
     setQuestions(prev => [res.question, ...prev]);
     if (currentUser) setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
@@ -623,6 +691,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleSubmitHotTake = async (content: string, topic: string) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     const res = await api.createHotTake(content, topic);
     setHotTakes(prev => [res.hotTake, ...prev]);
     if (currentUser) setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
@@ -631,6 +703,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleSubmitPrediction = async (data: any) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     const res = await api.createPrediction(data);
     setPredictions(prev => [res, ...prev]);
     triggerRewardConfetti();
@@ -638,6 +714,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleSubmitCommunity = async (data: any) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     const res = await api.createCommunity(data);
     setCommunities(prev => [res.community, ...prev]);
     if (currentUser) setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
@@ -646,12 +726,20 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
 
   const handleUpdateProfile = async (data: Partial<User>) => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     const updated = await api.updateProfile(data);
     setCurrentUser(updated);
     showToast('Freak Profile Updated!');
   };
 
   const handleDeletePost = async (postId: string, postType: 'DEBATE' | 'HOT_TAKE' | 'QUESTION') => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return;
+    }
     try {
       if (postType === 'DEBATE') {
         await api.deleteDebate(postId);
@@ -689,21 +777,6 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
     return (
       <ThemeProvider userThemePreference={currentUser?.themePreference}>
         <Preloader onComplete={() => setShowPreloader(false)} />
-      </ThemeProvider>
-    );
-  }
-
-  if (!currentUser && !loading) {
-    return (
-      <ThemeProvider userThemePreference={currentUser?.themePreference}>
-        <div className="min-h-screen flex items-center justify-center p-4 bg-transparent">
-          <AuthModal
-            onSuccess={handleAuthSuccess}
-            initialMode="login"
-            canClose={false}
-            availableCommunities={communities}
-          />
-        </div>
       </ThemeProvider>
     );
   }
@@ -844,6 +917,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               onBack={() => navigateToTab('debates')}
               onVoteDebate={handleVoteDebate}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+              onRequireAuth={() => setShowAuthModal(true)}
             />
           ) : selectedCommunitySlug ? (
             <CommunityDetailView
@@ -872,6 +946,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               onReactQuestion={handleReactQuestion}
               onToggleJoinCommunity={handleToggleJoinCommunity}
               onChallengeHost={async (opponentUsername, topic) => {
+                if (!currentUser) {
+                  setShowAuthModal(true);
+                  return;
+                }
                 try {
                   const b = await api.createBattle({
                     opponentUsername,
@@ -914,6 +992,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               onSocialReact={handleSocialReactHotTake}
               onCreateTake={handleSubmitHotTake}
               onChallengeHost={async (opponentUsername, topic) => {
+                if (!currentUser) {
+                  setShowAuthModal(true);
+                  return;
+                }
                 try {
                   const b = await api.createBattle({
                     opponentUsername,
@@ -936,7 +1018,12 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               currentUser={currentUser}
               onVoteBattle={handleVoteBattle}
               onRespondChallenge={handleRespondChallenge}
+              onRequireAuth={() => setShowAuthModal(true)}
               onCreateBattle={async (data) => {
+                if (!currentUser) {
+                  setShowAuthModal(true);
+                  return;
+                }
                 const b = await api.createBattle(data);
                 setBattles(prev => [b, ...prev]);
                 showToast('1v1 Battle Arena Scheduled!', '+50 FP');
@@ -978,6 +1065,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               currentUser={currentUser}
               onUpdateUser={(updated) => setCurrentUser(prev => prev ? { ...prev, ...updated } : prev)}
               showToast={(msg, sub) => showToast(msg, sub)}
+              onRequireAuth={() => setShowAuthModal(true)}
             />
           ) : activeTab === 'profile' ? (
             <ProfileView
@@ -1051,6 +1139,10 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
             setInspectedUsername(null);
           }}
           onChallengeUser={async (opponentUsername, topic) => {
+            if (!currentUser) {
+              setShowAuthModal(true);
+              return;
+            }
             try {
               const b = await api.createBattle({
                 opponentUsername,
@@ -1066,13 +1158,15 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
             }
           }}
           onFollowToggle={(targetUserId, isNowFollowing) => {
-            if (currentUser) {
-              const nextFollowing = isNowFollowing
-                ? [...(currentUser.followingUserIds || []).filter(id => id !== targetUserId), targetUserId]
-                : (currentUser.followingUserIds || []).filter(id => id !== targetUserId);
-              setCurrentUser({ ...currentUser, followingUserIds: nextFollowing });
-              showToast(isNowFollowing ? `Following @${inspectedUsername}` : `Unfollowed @${inspectedUsername}`);
+            if (!currentUser) {
+              setShowAuthModal(true);
+              return;
             }
+            const nextFollowing = isNowFollowing
+              ? [...(currentUser.followingUserIds || []).filter(id => id !== targetUserId), targetUserId]
+              : (currentUser.followingUserIds || []).filter(id => id !== targetUserId);
+            setCurrentUser({ ...currentUser, followingUserIds: nextFollowing });
+            showToast(isNowFollowing ? `Following @${inspectedUsername}` : `Unfollowed @${inspectedUsername}`);
           }}
         />
       )}

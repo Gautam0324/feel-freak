@@ -25,15 +25,17 @@ import {
 } from 'lucide-react';
 
 interface RedeemViewProps {
-  currentUser: User;
+  currentUser: User | null;
   onUpdateUser?: (updatedUser: Partial<User>) => void;
   showToast?: (title: string, sub?: string) => void;
+  onRequireAuth?: () => void;
 }
 
 export const RedeemView: React.FC<RedeemViewProps> = ({
   currentUser,
   onUpdateUser,
   showToast,
+  onRequireAuth,
 }) => {
   const [activeTab, setActiveTab] = useState<'BROWSE' | 'MY_COUPONS'>('BROWSE');
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -78,12 +80,24 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
   }, []);
 
   const handleRedeem = async (coupon: Coupon) => {
-    if (currentUser.fp < coupon.costFp) {
-      showToast?.('Insufficient FP!', `You need ${coupon.costFp - currentUser.fp} more FP to claim this coupon.`);
+    if (!currentUser) {
+      if (onRequireAuth) {
+        onRequireAuth();
+      } else {
+        showToast?.('Login Required', 'Please log in or sign up to redeem rewards.');
+      }
       return;
     }
 
-    if (currentUser.level < coupon.minLevel) {
+    const userFp = currentUser?.fp ?? 0;
+    const userLevel = currentUser?.level ?? 1;
+
+    if (userFp < coupon.costFp) {
+      showToast?.('Insufficient FP!', `You need ${coupon.costFp - userFp} more FP to claim this coupon.`);
+      return;
+    }
+
+    if (userLevel < coupon.minLevel) {
       showToast?.('Level Locked!', `Reach Level ${coupon.minLevel} to unlock this exclusive reward.`);
       return;
     }
@@ -194,7 +208,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
               </span>
               <div className="flex items-center gap-1.5">
                 <span className="text-2xl font-black font-mono text-[#00ADA5] dark:text-blue-400">
-                  {currentUser.fp.toLocaleString()}
+                  {(currentUser?.fp ?? 0).toLocaleString()}
                 </span>
                 <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text-secondary)' }}>FP</span>
               </div>
@@ -308,8 +322,10 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
               {filteredCoupons.map((coupon) => {
-                const canAfford = currentUser.fp >= coupon.costFp;
-                const meetsLevel = currentUser.level >= coupon.minLevel;
+                const userFp = currentUser?.fp ?? 0;
+                const userLevel = currentUser?.level ?? 1;
+                const canAfford = !currentUser ? true : userFp >= coupon.costFp;
+                const meetsLevel = !currentUser ? true : userLevel >= coupon.minLevel;
                 const isOut = coupon.claimedQuantity >= coupon.totalQuantity;
                 const isFlipped = flippedCardIds.has(coupon.id);
 
@@ -502,7 +518,7 @@ export const RedeemView: React.FC<RedeemViewProps> = ({
                                   color: 'var(--color-text-muted)',
                                 }}
                               >
-                                Need {coupon.costFp - currentUser.fp} FP
+                                Need {coupon.costFp - (currentUser?.fp ?? 0)} FP
                               </button>
                             ) : (
                               <button

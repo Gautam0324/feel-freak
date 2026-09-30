@@ -1,10 +1,178 @@
 {
-  "date": "2026-09-29",
-  "todayCount": 3,
+  "date": "2026-09-30",
+  "todayCount": 8,
   "dailyTarget": 50,
-  "lastPostedAt": "2026-09-29T11:01:03.167Z",
-  "totalPostsAllTime": 3,
+  "lastPostedAt": "2026-09-30T07:54:39.162Z",
+  "totalPostsAllTime": 24,
   "history": [
+    {
+      "id": "deb_auto_1790754774935",
+      "type": "DEBATE",
+      "title": "Tesla vs. Ford: Is innovation worth the price tag?",
+      "author": "sebastian_thompson_2724",
+      "timestamp": "2026-09-30T07:54:39.162Z",
+      "countNumberToday": 8
+    },
+    {
+      "id": "take_auto_1790748836313",
+      "type": "HOT_TAKE",
+      "title": "At the end of the day, why settle for just getting things done when you can also",
+      "author": "alvaro_wright_9559",
+      "timestamp": "2026-09-30T06:13:56.348Z",
+      "countNumberToday": 7
+    },
+    {
+      "id": "q_auto_1790746855205",
+      "type": "POLL",
+      "title": "Is the hustle culture destroying our work-life balance or pushing us to our full potential?",
+      "author": "elizabeth_allen_9521",
+      "timestamp": "2026-09-30T05:41:06.311Z",
+      "countNumberToday": 6
+    },
+    {
+      "id": "q_auto_1790745411071",
+      "type": "QUESTION",
+      "title": "Would you sacrifice your free time for a better paycheck or prioritize work-life balance?",
+      "author": "andrea_mitchell_1472",
+      "timestamp": "2026-09-30T05:16:57.683Z",
+      "countNumberToday": 5
+    },
+    {
+      "id": "deb_auto_1790736372953",
+      "type": "DEBATE",
+      "title": "Real Madrid vs FC Barcelona: Which football club defined the modern era?",
+      "author": "mateo_wright_4941",
+      "timestamp": "2026-09-30T03:47:56.788Z",
+      "countNumberToday": 4
+    },
+    {
+      "id": "q_auto_1790740040088",
+      "type": "POLL",
+      "title": "Is going to university still worth the debt in 2026?",
+      "author": "clara_richard_6434",
+      "timestamp": "2026-09-30T03:47:33.761Z",
+      "countNumberToday": 3
+    },
+    {
+      "id": "deb_auto_1790732714716",
+      "type": "DEBATE",
+      "title": "Is the 4-Day Work Week the Future of Productivity or a Recipe for Mediocrity?",
+      "author": "elizabeth_nilsson_9980",
+      "timestamp": "2026-09-30T01:45:28.049Z",
+      "countNumberToday": 2
+    },
+    {
+      "id": "deb_auto_1790728447620",
+      "type": "DEBATE",
+      "title": "Is prioritizing work-life balance detrimental to career success?",
+      "author": "leonardo_karlsson_7794",
+      "timestamp": "2026-09-30T00:34:20.993Z",
+      "countNumberToday": 1
+    },
+    {
+      "id": "q_auto_1790725388424",
+      "type": "QUESTION",
+      "title": "If you could only choose one: a stable but boring job or a risky one that sparks joy?",
+      "author": "francesco_torres_5550",
+      "timestamp": "2026-09-29T23:43:12.998Z",
+      "countNumberToday": 16
+    },
+    {
+      "id": "take_auto_1790721714003",
+      "type": "HOT_TAKE",
+      "title": "If you find your entire identity wrapped in your job, you're not living—you're s",
+      "author": "harper_schneider_2126",
+      "timestamp": "2026-09-29T22:41:54.038Z",
+      "countNumberToday": 15
+    },
+    {
+      "id": "deb_auto_1790717480002",
+      "type": "DEBATE",
+      "title": "Is the 'Hustle Culture' Destroying Our Happiness?",
+      "author": "jackson_romano_8837",
+      "timestamp": "2026-09-29T21:40:54.003Z",
+      "countNumberToday": 14
+    },
+    {
+      "id": "deb_auto_1790714370621",
+      "type": "DEBATE",
+      "title": "Are Single-Player story games better than competitive Multiplayer games?",
+      "author": "hugo_martin_4025",
+      "timestamp": "2026-09-29T20:39:51.982Z",
+      "countNumberToday": 13
+    },
+    {
+      "id": "deb_auto_1790710726257",
+      "type": "DEBATE",
+      "title": "Is pursuing a passion worth sacrificing financial stability?",
+      "author": "alma_robinson_1721",
+      "timestamp": "2026-09-29T20:39:35.753Z",
+      "countNumberToday": 12
+    },
+    {
+      "id": "take_auto_1790707051323",
+      "type": "HOT_TAKE",
+      "title": "The glorification of work-life balance is simply a way to disguise poor work eth",
+      "author": "louis_brown_5552",
+      "timestamp": "2026-09-29T18:37:31.384Z",
+      "countNumberToday": 11
+    },
+    {
+      "id": "q_auto_1790703378283",
+      "type": "QUESTION",
+      "title": "Would you choose job security over your passion?",
+      "author": "finn_robert_7507",
+      "timestamp": "2026-09-29T17:36:24.462Z",
+      "countNumberToday": 10
+    },
+    {
+      "id": "deb_auto_1790699706981",
+      "type": "DEBATE",
+      "title": "Is the relentless pursuit of work-life balance overrated in today's economy?",
+      "author": "leonardo_carter_7276",
+      "timestamp": "2026-09-29T16:35:22.605Z",
+      "countNumberToday": 9
+    },
+    {
+      "id": "q_auto_1790696039395",
+      "type": "POLL",
+      "title": "Is the pursuit of passion more valuable than job stability in today's economy?",
+      "author": "alessandro_rivera_1147",
+      "timestamp": "2026-09-29T15:34:09.815Z",
+      "countNumberToday": 8
+    },
+    {
+      "id": "take_auto_1790684855381",
+      "type": "HOT_TAKE",
+      "title": "The 9-to-5 work schedule is a prison disguised as a productivity booster, keepin",
+      "author": "emma_sanchez_6094",
+      "timestamp": "2026-09-29T12:27:35.423Z",
+      "countNumberToday": 7
+    },
+    {
+      "id": "q_auto_1790683266944",
+      "type": "QUESTION",
+      "title": "Would you choose a high-profile job that makes you miserable or a low-paying one that fulfills you?",
+      "author": "ava_rivera_3854",
+      "timestamp": "2026-09-29T12:01:13.897Z",
+      "countNumberToday": 6
+    },
+    {
+      "id": "take_auto_1790681350906",
+      "type": "HOT_TAKE",
+      "title": "Chasing the mythical work-life balance is just an excuse for mediocrity; if you ",
+      "author": "alejandro_dubois_5971",
+      "timestamp": "2026-09-29T11:29:11.041Z",
+      "countNumberToday": 5
+    },
+    {
+      "id": "q_auto_1790679874799",
+      "type": "QUESTION",
+      "title": "Am I wrong for questioning my job security after my boss hinted at layoffs?",
+      "author": "john_leroy_8919",
+      "timestamp": "2026-09-29T11:04:38.998Z",
+      "countNumberToday": 4
+    },
     {
       "id": "deb_auto_1790679650732",
       "type": "DEBATE",
