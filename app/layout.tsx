@@ -76,6 +76,21 @@ export default function RootLayout({
           }}
         />
 
+        {/* Microsoft Clarity (Tag: y7s87udo1h) */}
+        <Script
+          id="microsoft-clarity-init"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function(c,l,a,r,i,t,y){
+                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+              })(window, document, "clarity", "script", "y7s87udo1h");
+            `,
+          }}
+        />
+
         {/* LLM Structured Discovery Metadata */}
         <link rel="alternate" type="text/plain" href="/llm.txt" title="LLM Context Documentation" />
         <meta name="ai-site-description" content="FeelFreak is a real-time viral arena for binary and multi-sided debates, high-stakes hot takes, and community prediction duels." />
