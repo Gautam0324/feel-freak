@@ -235,54 +235,122 @@ const AUTO_CONTENT_POOL = [
 
   // 5. Travel Freaks (Lifestyle)
   {
-    type: 'POLL',
-    title: 'If you could move to any country tomorrow with all expenses paid, where are you going?',
-    description: 'Pick your dream destination for food, lifestyle, safety, and culture.',
+    type: 'DEBATE',
+    title: 'Should I buy a lightweight soft-shell suitcase or a hard-shell suitcase for my trips?',
+    description: 'Soft-shell gives you expandable exterior front pockets, while hard-shell protects fragile souvenirs and sheds rain.',
+    sideA: 'Soft-Shell (Flexible Front Pockets & Give)',
+    sideB: 'Hard-Shell (Impact & Weather Protection)',
     communityId: 'comm_travel',
-    category: 'Lifestyle',
-    options: [
-      'Japan (Clean, ultra-safe, incredible food & culture)',
-      'Italy / Spain (Mediterranean lifestyle, wine & relaxed pace)',
-      'Switzerland / Norway (Breathtaking mountains & high quality of life)',
-      'Thailand / Bali (Tropical paradise & warm community)'
+    category: 'Travel',
+    repliesA: [
+      'Front zipper pockets are crucial when you need to pull your laptop or passport out at airport security.',
+      'Soft bags squeeze into tight overhead bins much more easily.'
     ],
-    replies: [
-      'Japan is like visiting the year 3000 while staying grounded in ancient respect.',
-      'Give me Italian pasta and sunsets by the Amalfi coast forever.'
+    repliesB: [
+      'Polycarbonate hard-shells protect delicate electronics, perfume bottles, and never get soaked in tarmac rain.',
+      'Airport baggage handlers destroy fabric seams over time.'
     ]
   },
   {
     type: 'POLL',
-    title: 'What is the biggest travel red flag when visiting a new city?',
-    description: 'What is the one thing that ruins your trip or warns you to leave immediately?',
+    title: 'Should I travel with cabin luggage only or check a larger suitcase so I can pack more?',
+    description: 'Weighing airport agility and zero baggage claim waits against outfit variety and liquids freedom.',
     communityId: 'comm_travel',
-    category: 'Lifestyle',
+    category: 'Travel',
     options: [
-      'Aggressive street scammers & pickpockets everywhere',
-      'Overpriced tourist food with translated menus & pushy waiters',
-      'Extremely dirty streets & poor public safety at night',
-      'Rude locals who are visibly annoyed by tourists'
+      'Cabin only — Zero luggage wait, zero lost baggage risk, total mobility',
+      'Checked bag — Pack full skincare bottles, winter coats & shopping souvenirs',
+      'Carry-on outbound, checked bag with shopping on the return flight',
+      'Depends on trip length (Carry-on under 5 days, checked bag for 1+ weeks)'
     ],
     replies: [
-      'If restaurant staff are grabbing your arm on the street, run the other way.',
-      'Feeling unsafe walking back to your hotel after 10 PM ruins the whole vibe.'
+      'Once an airline loses your bag on day one of a dream holiday, you never check a bag again.',
+      'For winter trips with heavy coats and boots, carry-on only is pure delusion.'
     ]
   },
   {
     type: 'DEBATE',
-    title: 'Is Solo Travel the ultimate confidence builder or is travel meant to be shared?',
-    description: 'Traveling alone teaches radical independence, but exploring new wonders with someone you love creates shared memories.',
-    sideA: 'Solo Travel Is The Best Teacher',
-    sideB: 'Travel Is 10x Better Shared With Loved Ones',
+    title: 'Should I pay more for a direct flight or save money with a connecting layover flight?',
+    description: 'Saving 30-40% airfare cash versus saving 6 to 10 hours of exhaustion and missed connection risks.',
+    sideA: 'Direct Flight (Time & Energy Is Worth The Cash)',
+    sideB: 'Connecting Flight (Pocket The Savings For Destination)',
     communityId: 'comm_travel',
-    category: 'Lifestyle',
+    category: 'Travel',
     repliesA: [
-      'You answer to nobody, go wherever you want, and discover who you really are.',
-      'When you are alone, you actually talk to locals instead of staying in your bubble.'
+      'Your vacation days are limited. Arriving refreshed on day one without losing a day in transit is priceless.',
+      'Layovers multiply the risk of delayed flights, lost baggage, and missed connections.'
     ],
     repliesB: [
-      'An amazing sunset or incredible meal feels empty when you can’t look at someone and say "wow".',
-      'Having a travel buddy makes stressful moments fun adventures.'
+      'If the price difference is $300+, that pays for 3 nights of luxury dining and experiences in the destination.',
+      'A relaxed 2-hour lounge stop lets you stretch your legs and break up a grueling flight.'
+    ]
+  },
+  {
+    type: 'POLL',
+    title: 'Should I stay in a hotel with daily service or rent an apartment with a kitchen?',
+    description: 'Comparing daily housekeeping and concierge assistance against private space and home-cooked breakfasts.',
+    communityId: 'comm_travel',
+    category: 'Travel',
+    options: [
+      'Hotel — 24/7 front desk, luggage hold, daily fresh towels & zero chores',
+      'Apartment / Airbnb — Separate bedrooms, laundry washer & local neighborhood feel',
+      'Hotel for short weekend trips, Apartment for 5+ day stays',
+      'Boutique Apart-hotel (Best blend of hotel desk + kitchen amenities)'
+    ],
+    replies: [
+      'I am on holiday; I refuse to wash dishes, take out the trash, or do laundry on vacation.',
+      'Having a washing machine and a fridge for breakfast saves hundreds of dollars for families.'
+    ]
+  },
+  {
+    type: 'DEBATE',
+    title: 'Should I pay more to stay in the city centre or book a cheaper hotel farther out?',
+    description: 'Walking out your front door directly into attractions versus saving 40% on hotel rates near metro lines.',
+    sideA: 'City Centre (Walkability & Zero Wasted Commute)',
+    sideB: 'Farther Out (Better Amenities & Huge Cost Savings)',
+    communityId: 'comm_travel',
+    category: 'Travel',
+    repliesA: [
+      'The money you save staying in the suburbs gets eaten up by late-night Uber fares and train tickets.',
+      'Being able to pop back into your hotel room for a 30-minute afternoon rest is pure luxury.'
+    ],
+    repliesB: [
+      'Suburban hotels offer twice the room size, quieter sleep, and better breakfast for half the price.',
+      'Modern metro systems get you into the city centre in 15 minutes anyway.'
+    ]
+  },
+  {
+    type: 'POLL',
+    title: 'Should I buy a travel eSIM, get a local physical SIM, or use international roaming?',
+    description: 'Instant digital connectivity vs local rates vs home carrier convenience.',
+    communityId: 'comm_travel',
+    category: 'Travel',
+    options: [
+      'Travel eSIM (Airalo / Maya) — Instant QR setup before boarding, keeps WhatsApp number',
+      'Local physical SIM at airport kiosk — Cheaper rates with local phone number for calls',
+      'Home carrier international roaming pack — Zero setup, seamless family coverage',
+      'Rely purely on free hotel/cafe Wi-Fi (Offline maps mode)'
+    ],
+    replies: [
+      'eSIM has made airport SIM card queues obsolete. You land, toggle cellular, and book your Uber immediately.',
+      'Local SIMs give you unlimited high-speed 5G data at a third of tourist eSIM prices.'
+    ]
+  },
+  {
+    type: 'DEBATE',
+    title: 'Should I explore 1 destination deeply (Slow Travel) or visit 4-5 cities in the same trip?',
+    description: 'Deep cultural immersion in one region versus checking off famous bucket-list landmarks.',
+    sideA: 'Slow Travel (1 City/Region Deeply)',
+    sideB: 'Multi-City Tour (See As Much As Possible)',
+    communityId: 'comm_travel',
+    category: 'Travel',
+    repliesA: [
+      'Packing suitcases every 2 days and living on train platforms turns your vacation into an exhausting checklist.',
+      'You only find authentic hidden gems and make local friendships when you stay somewhere for a full week.'
+    ],
+    repliesB: [
+      'When flying halfway across the world, it makes no sense to visit only one town when 4 iconic capitals are 2 hours away.',
+      'You can always come back later to the one place you loved most.'
     ]
   },
 

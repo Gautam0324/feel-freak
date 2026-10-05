@@ -26,8 +26,7 @@ export class UserService {
     try {
       const { pool } = await import('../db/mysql');
       const [rows] = await pool.query<any[]>(
-        `SELECT id, username, display_name as displayName, avatar, role, fp, level, debates_won as debatesWon, 
-                debates_total as debatesTotal, bio, follower_ids as followerIds, following_user_ids as followingUserIds
+        `SELECT id, username, display_name as displayName, avatar, role, fp, level, bio, stats, following_user_ids as followingUserIds
          FROM users 
          WHERE LOWER(username) LIKE ? OR LOWER(display_name) LIKE ? 
          LIMIT ?`,
@@ -35,13 +34,18 @@ export class UserService {
       );
 
       if (rows && rows.length > 0) {
-        const dbUsers = rows.map((r: any) => ({
-          ...r,
-          followerIds: typeof r.followerIds === 'string' ? JSON.parse(r.followerIds || '[]') : (r.followerIds || []),
-          followingUserIds: typeof r.followingUserIds === 'string' ? JSON.parse(r.followingUserIds || '[]') : (r.followingUserIds || []),
-          followersCount: (r.followerIds ? JSON.parse(r.followerIds || '[]').length : 0),
-          followingCount: (r.followingUserIds ? JSON.parse(r.followingUserIds || '[]').length : 0),
-        }));
+        const dbUsers = rows.map((r: any) => {
+          const stats = typeof r.stats === 'string' ? JSON.parse(r.stats || '{}') : (r.stats || {});
+          const followingUserIds = typeof r.followingUserIds === 'string' ? JSON.parse(r.followingUserIds || '[]') : (r.followingUserIds || []);
+          return {
+            ...r,
+            stats,
+            debatesWon: stats.debatesWon || 0,
+            debatesTotal: stats.debatesParticipated || 0,
+            followingUserIds,
+            followingCount: Array.isArray(followingUserIds) ? followingUserIds.length : 0,
+          };
+        });
 
         // Merge memory and DB users by ID without duplicates
         const userMap = new Map<string, User>();
