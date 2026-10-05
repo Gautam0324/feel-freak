@@ -1096,12 +1096,22 @@ export class AutomaterService {
         const comm = resolveCommunity(template.communityId, template.category);
         const debateId = `deb_auto_${Date.now()}`;
 
+        // Generate Ultra-HD AI Image for debate topic
+        let debateImage: string | undefined = template.imageUrl;
+        if (!debateImage) {
+          try {
+            debateImage = await OpenAIService.generateImageForTopic(template.title!, template.category || comm.category);
+          } catch (e: any) {
+            console.warn('[FeelFreak Automater] Image generation note:', e.message);
+          }
+        }
+
         const newDebate = {
           id: debateId,
           slug: slugify(template.title!, debateId),
           title: template.title!,
           description: template.description || '',
-          imageUrl: template.imageUrl || undefined,
+          imageUrl: debateImage || undefined,
           communityId: comm.id,
           communityName: comm.name,
           communityIcon: comm.icon,
@@ -1123,14 +1133,16 @@ export class AutomaterService {
         };
 
         store.debates.set(debateId, newDebate);
+        const mysqlTimestamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
         await pool.query(
-          `INSERT INTO debates (id, slug, title, description, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, side_a, side_b, votes_a, votes_b, total_votes, category, ends_at, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+          `INSERT INTO debates (id, slug, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, side_a, side_b, votes_a, votes_b, total_votes, category, ends_at, created_at, created_timestamp)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
           [
             newDebate.id,
             newDebate.slug,
             newDebate.title,
             newDebate.description,
+            newDebate.imageUrl || null,
             newDebate.communityId,
             newDebate.communityName,
             newDebate.communityIcon,
@@ -1144,7 +1156,8 @@ export class AutomaterService {
             0,
             0,
             newDebate.category,
-            newDebate.endsAt
+            newDebate.endsAt,
+            mysqlTimestamp
           ]
         );
 
