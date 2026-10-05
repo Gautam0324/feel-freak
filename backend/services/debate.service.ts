@@ -510,14 +510,31 @@ export class DebateService {
 
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_DEBATE'), `Hosted debate: ${data.title.slice(0, 30)}...`, 'DEBATE');
 
-    // Trigger instant real-time bot responses & debate threads on user's new debate
-    setTimeout(() => {
+    // Trigger instant real-time bot responses & AI topic image generation on user's new debate
+    setTimeout(async () => {
+      // 1. Auto-generate Ultra-HD image if not provided by user
+      if (!newDebate.imageUrl) {
+        try {
+          const { OpenAIService } = await import('./openai.service');
+          const generatedImg = await OpenAIService.generateImageForTopic(newDebate.title, newDebate.category);
+          if (generatedImg) {
+            newDebate.imageUrl = generatedImg;
+            store.debates.set(newDebate.id, newDebate);
+            const { pool } = await import('../db/mysql');
+            await pool.query('UPDATE debates SET image_url = ? WHERE id = ?', [generatedImg, newDebate.id]);
+          }
+        } catch (e: any) {
+          console.warn('[Debate Image Generation Warning]', e.message);
+        }
+      }
+
+      // 2. Trigger Bot Engagement
       import('./automater.service').then(({ AutomaterService }) => {
         AutomaterService.triggerBotEngagementOnUserDebate(newDebate.id).catch(err =>
           console.warn('[Automater Debate Engagement Warning]', err.message)
         );
       }).catch(() => {});
-    }, 2500);
+    }, 1500);
 
     return { debate: newDebate, xpResult };
   }
