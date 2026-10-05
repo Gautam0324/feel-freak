@@ -225,10 +225,10 @@ export class AppController {
     }
   }
 
-  public static getUserProfile(req: Request, res: Response) {
+  public static async getUserProfile(req: Request, res: Response) {
     try {
       const { username } = req.params as any;
-      const user = UserService.getByUsername(username);
+      const user = await UserService.getByUsername(username);
       if (!user) return res.status(404).json({ success: false, error: { message: 'User not found' } });
       
       // Calculate followers & following counts

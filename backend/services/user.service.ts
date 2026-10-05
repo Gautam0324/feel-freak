@@ -8,10 +8,72 @@ export class UserService {
     return Array.from(store.users.values())[0] || null;
   }
 
-  public static getByUsername(username: string): User | null {
-    return Array.from(store.users.values()).find(
-      u => u.username.toLowerCase() === username.toLowerCase()
-    ) || null;
+  public static async getByUsername(username: string): Promise<User | null> {
+    if (!username) return null;
+    const clean = username.toLowerCase();
+
+    // 1. Check in-memory store
+    const memUser = Array.from(store.users.values()).find(
+      u => u.username.toLowerCase() === clean
+    );
+    if (memUser) return memUser;
+
+    // 2. Fetch from MySQL DB if not in memory
+    try {
+      const { pool } = await import('../db/mysql');
+      const [rows] = await pool.query<any[]>(
+        'SELECT * FROM users WHERE LOWER(username) = ? OR id = ? LIMIT 1',
+        [clean, username]
+      );
+      if (rows && rows.length > 0) {
+        const dbUser = rows[0];
+        const parsedUser: User = {
+          id: dbUser.id,
+          freakId: dbUser.freak_id || `#FF${Math.floor(100000 + Math.random() * 900000)}`,
+          username: dbUser.username,
+          displayName: dbUser.display_name || dbUser.username,
+          email: dbUser.email,
+          avatar: dbUser.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${dbUser.username}`,
+          country: dbUser.country || 'Global / International',
+          bio: dbUser.bio || '',
+          role: (dbUser.role as Role) || 'FREAK',
+          title: dbUser.title || 'Freak',
+          frame: dbUser.frame || 'bronze',
+          level: dbUser.level || 1,
+          fp: dbUser.fp || 0,
+          totalFpEarned: dbUser.total_fp_earned || 0,
+          reputation: dbUser.reputation || 100,
+          globalRank: dbUser.global_rank || 1,
+          rankDelta: dbUser.rank_delta || 0,
+          streakDays: dbUser.streak_days || 1,
+          lastActiveDate: dbUser.last_active_date || new Date().toISOString(),
+          joinedAt: dbUser.joined_at || new Date().toISOString(),
+          interests: typeof dbUser.interests === 'string' ? JSON.parse(dbUser.interests || '{}') : (dbUser.interests || {}),
+          favoriteCommunityId: dbUser.favorite_community_id,
+          stats: typeof dbUser.stats === 'string' ? JSON.parse(dbUser.stats || '{}') : (dbUser.stats || {
+            debatesWon: 0,
+            debatesParticipated: 0,
+            questionsCreated: 0,
+            hotTakesCreated: 0,
+            predictionsCorrect: 0,
+            predictionsTotal: 0,
+            upvotesReceived: 0,
+            commentsCount: 0,
+          }),
+          achievements: typeof dbUser.achievements === 'string' ? JSON.parse(dbUser.achievements || '[]') : (dbUser.achievements || []),
+          followingUserIds: typeof dbUser.following_user_ids === 'string' ? JSON.parse(dbUser.following_user_ids || '[]') : (dbUser.following_user_ids || []),
+          followingCommunityIds: typeof dbUser.following_community_ids === 'string' ? JSON.parse(dbUser.following_community_ids || '[]') : (dbUser.following_community_ids || []),
+          bookmarkedIds: typeof dbUser.bookmarked_ids === 'string' ? JSON.parse(dbUser.bookmarked_ids || '[]') : (dbUser.bookmarked_ids || []),
+        };
+
+        store.users.set(parsedUser.id, parsedUser);
+        return parsedUser;
+      }
+    } catch (e: any) {
+      console.warn('MySQL getByUsername error:', e.message);
+    }
+
+    return null;
   }
 
   public static async searchUsers(query: string, limit: number = 10): Promise<User[]> {
