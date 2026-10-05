@@ -383,54 +383,46 @@ Return ONLY valid JSON matching this format:
     if (!openai) return null;
 
     try {
+      const existingList = (params.existingTitles || []).slice(0, 30).join('; ');
+
       const prompt = params.type === 'QUESTION'
-        ? `You are a consumer decision-question generator for FeelFreak.com, a platform where people compare real-life choices and discuss what they should choose.
-GENERATE ONE SHORT, RELATABLE, NEUTRAL CONSUMER DECISION QUESTION.
-
-STRICT FORMAT & STYLE RULES:
-- The question MUST follow the natural "Should I choose X or Y for Z?", "Should I buy X or rent Y...?", "Should I spend more on X or save with Y...?" decision structure.
-- Length: Approximately 12 to 25 words.
-- Natural, conversational, consumer-focused English representing a genuine real-world choice.
-- Based on a realistic trade-off (Price vs convenience, Portability vs capacity, Cheap vs premium, Durability vs weight, Performance vs battery life, Long-term value vs short-term cost).
-- Neutral and non-promotional (do not favor either option, no clickbait, no generic robotic phrasing).
-- Include 3 to 4 distinct, realistic options if framed as a poll.
-
-CATEGORIES & TRIBES:
-- AI & Tech (comm_ai, comm_technology), Money & Finance (comm_money), Startup & Business (comm_startup, comm_business), Relationship & Life (comm_relationship, comm_life), Gaming & Entertainment (comm_gaming, comm_movies_music), Travel & Lifestyle (comm_travel), Automobile (comm_automobile), Food & Drinks (comm_food), Sports (comm_sports), Fashion & Shoes (comm_fashion, comm_shoes), Health & Wellness (comm_health_wellness)`
+        ? `Generate ONE short, relatable, realistic consumer choice question ("Should I choose X or Y for [Specific Goal/Use Case]?").
+CRITICAL RULES:
+- Length: 10 to 20 words.
+- Specific and concrete (e.g., "Should I buy an OLED monitor for office work or stick with dual 4K IPS?", "Should I buy a hybrid car for city commute or full electric?", "Should I hire a personal trainer or follow a structured lifting app?").
+- DO NOT repeat generic topics like "quality vs price in tech gadgets".
+- RECENT EXISTING TITLES TO AVOID: ${existingList || 'None'}`
         : params.isBrand
-        ? `Generate ONE high-stakes, real-world comparison or brand showdown for ${params.type} that people passionately debate on Twitter, Reddit, and WhatsApp groups.
-STRICT RULES FOR AUTHENTICITY:
-- DO NOT use the boring formula "Brand A vs Brand B: Which one is better for X?".
-- Write in casual, sharp conversational English with real trade-offs (e.g., pricing vs luxury, open-source freedom vs polished ecosystem, speed vs reliability).
-- Examples: "If you could only keep one subscription for the rest of your life: YouTube Premium or Spotify?", "iPhone battery longevity vs Samsung camera zoom: What actually matters on a daily basis?".
+        ? `Generate ONE high-stakes consumer showdown between two popular brands, products, or services.
+CRITICAL RULES:
+- Must have punchy, SHORT Side A and Side B options (MAX 8 to 15 words each).
+- Example Title: "Spotify Premium or Apple Music: Which audio ecosystem is better in 2026?"
+  - Side A: "Spotify (Superior AI music discovery & shared playlists)"
+  - Side B: "Apple Music (Lossless audio fidelity & crisp Spatial Audio)"
+- RECENT EXISTING TITLES TO AVOID: ${existingList || 'None'}`
+        : `Generate ONE compelling, high-conviction decision debate topic across everyday life, work, tech, fitness, travel, food, or finance.
+CRITICAL RULES:
+- Title format: Relatable choice question ("Should I choose X or Y for [Context]?").
+- Side A & Side B MUST BE SHORT, PUNCHY, AND CONCISE (Maximum 8 to 15 words each). Never write a wall of text or full paragraph for Option A / Option B.
+- Description: Exactly 1 clean sentence explaining the dilemma.
+- RECENT EXISTING TITLES TO AVOID: ${existingList || 'None'}`;
 
-Categories & Tribes:
-- AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`
-        : `Generate ONE controversial, high-conviction, thought-provoking consumer debate topic or hot take for ${params.type} (r/unpopularopinion or r/changemyview style).
-STRICT RULES:
-- Touch upon real modern consumer tensions: quality vs price, repairability vs ecosystem, work-life balance, health vs convenience.
-- If DEBATE: Frame Side A and Side B with strong, steelmanned convictions rather than weak generic labels.
-- If HOT_TAKE: 1-2 punchy, unapologetic sentences that challenge mainstream consensus.
-
-Categories & Tribes:
-- AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`;
-
-      const systemPrompt = `You are a consumer decision architect for FeelFreak.com. You craft relatable, neutral, high-engagement consumer questions ("Should I choose X or Y?") and debates that spark genuine community participation. Return ONLY valid JSON:
+      const systemPrompt = `You are a consumer decision architect for FeelFreak.com. You craft diverse, non-repetitive consumer questions and debates with SHORT, CONCISE options.
+RETURN ONLY JSON:
 {
   "type": "${params.type}",
   "isBrand": ${params.isBrand},
-  "title": "Should I choose X or Y for [Context]? (12-25 words)",
-  "description": "1-2 sentences explaining the consumer trade-off without favoring either side",
-  "sideA": "Steel-manned Pro argument (required if DEBATE)",
-  "sideB": "Steel-manned Con argument (required if DEBATE)",
-  "content": "A sharp, contrarian 1-2 sentence take (required if HOT_TAKE)",
-  "topic": "Category topic",
+  "title": "Should I choose [Option X] or [Option Y] for [Specific Scenario]?",
+  "description": "One concise sentence summarizing the trade-off.",
+  "sideA": "Short, punchy Option A stance (8-14 words max)",
+  "sideB": "Short, punchy Option B stance (8-14 words max)",
+  "content": "Sharp 1-sentence take (if HOT_TAKE)",
+  "topic": "Specific Topic",
   "options": [
-    {"id": "opt_1", "text": "Realistic Option 1", "votes": 0},
-    {"id": "opt_2", "text": "Realistic Option 2", "votes": 0},
-    {"id": "opt_3", "text": "Realistic Option 3", "votes": 0},
-    {"id": "opt_4", "text": "Realistic Option 4", "votes": 0}
-  ] (required if POLL),
+    {"id": "opt_1", "text": "Short Option 1 (under 8 words)", "votes": 0},
+    {"id": "opt_2", "text": "Short Option 2 (under 8 words)", "votes": 0},
+    {"id": "opt_3", "text": "Short Option 3 (under 8 words)", "votes": 0}
+  ],
   "category": "Technology" | "Business" | "Finance" | "Life" | "Health & Wellness" | "Entertainment" | "Automobile" | "Lifestyle" | "Food & Drinks" | "Reading" | "Sports" | "Shoes" | "Fashion" | "Pet" | "Art",
   "communityId": "comm_ai" | "comm_money" | "comm_startup" | "comm_relationship" | "comm_gaming" | "comm_travel" | "comm_technology" | "comm_business" | "comm_life" | "comm_movies_music" | "comm_entertainment" | "comm_fashion" | "comm_food" | "comm_sports" | "comm_health_wellness" | "comm_automobile" | "comm_real_estate" | "comm_shoes" | "comm_pet" | "comm_art"
 }`;
@@ -441,7 +433,7 @@ Categories & Tribes:
           { role: 'system', content: systemPrompt },
           { role: 'user', content: prompt }
         ],
-        temperature: 0.9,
+        temperature: 0.95,
         response_format: { type: 'json_object' }
       });
 

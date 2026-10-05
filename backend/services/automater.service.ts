@@ -852,9 +852,14 @@ export class AutomaterService {
       // 1. Generate 100% UNIQUE topic on-the-fly via OpenAI
       let template: any = null;
       try {
+        const recentTitles = Array.from(store.debates.values())
+          .slice(0, 30)
+          .map(d => d.title);
+        
         template = await OpenAIService.generateFreshPostTopic({
           isBrand: isBrandComparison,
-          type: postType
+          type: postType,
+          existingTitles: recentTitles
         });
       } catch (e) {}
 
