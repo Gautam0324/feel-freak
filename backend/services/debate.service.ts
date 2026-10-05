@@ -88,25 +88,6 @@ export class DebateService {
       return list.map(d => ({ ...d, userVote: undefined, userReaction: undefined }));
     }
 
-    // Retrieve user preferences and followed tribes
-    const user = store.users.get(userId);
-    const followingTribes = new Set<string>((user?.followingCommunityIds || []).map(id => id.toLowerCase()));
-    const userInterests = Object.keys(user?.interests || {}).map(k => k.toLowerCase());
-
-    // If user has chosen specific tribes and no explicit category filter was queried,
-    // filter to their chosen tribes/categories (with fallback to trending if empty)
-    if ((followingTribes.size > 0 || userInterests.length > 0) && (!category || category === 'All')) {
-      const userTribeDebates = list.filter(d => {
-        const commId = (d.communityId || '').toLowerCase();
-        const cat = (d.category || '').toLowerCase();
-        return followingTribes.has(commId) || userInterests.some(interest => cat.includes(interest));
-      });
-
-      if (userTribeDebates.length > 0) {
-        list = userTribeDebates;
-      }
-    }
-
     try {
       const [rows] = await pool.query<any[]>(
         'SELECT target_id, target_type, action_value FROM user_interactions WHERE user_id = ? AND target_type IN (?, ?)',
@@ -499,10 +480,11 @@ export class DebateService {
     comm.activeDebateCount++;
 
     // Persist to MySQL
+    const mysqlTimestamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
     import('../db/mysql').then(({ pool }) => {
       pool.query(
-        `INSERT INTO debates (id, slug, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, side_a, side_b, category, created_at, ends_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO debates (id, slug, title, description, image_url, community_id, community_name, community_icon, author_id, author_username, author_avatar, author_role, side_a, side_b, category, created_at, created_timestamp, ends_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           newDebate.id,
           newDebate.slug,
@@ -520,6 +502,7 @@ export class DebateService {
           newDebate.sideB,
           newDebate.category,
           newDebate.createdAt,
+          mysqlTimestamp,
           newDebate.endsAt,
         ]
       ).catch(err => console.warn('Debate MySQL insert error:', err.message));
