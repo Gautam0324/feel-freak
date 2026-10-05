@@ -1,4 +1,4 @@
-import mysql from 'mysql2/promise';
+import { pool } from '../backend/db/mysql';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -499,15 +499,8 @@ function slugify(text: string, id: string): string {
 async function seedDebatesForAllTribes() {
   console.log('🚀 Seeding comprehensive high-stakes debates across ALL tribes...');
 
-  const conn = await mysql.createConnection(process.env.DATABASE_URL || {
-    host: process.env.DB_HOST || 'localhost',
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'feelfreak'
-  });
-
   // Get active users for authoring
-  const [users] = await conn.query<any[]>('SELECT id, username, display_name, avatar, role FROM users LIMIT 300');
+  const [users] = await pool.query<any[]>('SELECT id, username, display_name, avatar, role FROM users LIMIT 300');
   if (users.length === 0) {
     console.error('No users found to author debates!');
     process.exit(1);
@@ -529,7 +522,7 @@ async function seedDebatesForAllTribes() {
     const isoDate = now.toISOString();
     const mysqlTimestamp = now.toISOString().slice(0, 19).replace('T', ' ');
 
-    await conn.query(
+    await pool.query(
       `INSERT INTO debates (
         id, slug, title, description, community_id, community_name, community_icon,
         author_id, author_username, author_avatar, author_role, category,
@@ -567,7 +560,7 @@ async function seedDebatesForAllTribes() {
     for (const argText of seed.argsA) {
       const argAuthor = users[Math.floor(Math.random() * users.length)];
       const argId = `arg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-      await conn.query(
+      await pool.query(
         `INSERT INTO debate_arguments (
           id, debate_id, author_id, author_username, author_avatar, author_role,
           side, content, upvotes, downvotes, is_strongest, replies, created_at, created_timestamp
@@ -595,7 +588,7 @@ async function seedDebatesForAllTribes() {
     for (const argText of seed.argsB) {
       const argAuthor = users[Math.floor(Math.random() * users.length)];
       const argId = `arg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-      await conn.query(
+      await pool.query(
         `INSERT INTO debate_arguments (
           id, debate_id, author_id, author_username, author_avatar, author_role,
           side, content, upvotes, downvotes, is_strongest, replies, created_at, created_timestamp
@@ -625,14 +618,14 @@ async function seedDebatesForAllTribes() {
 
   // Also update active_debate_count on communities table
   for (const seed of TRIBES_DEBATES) {
-    await conn.query(
+    await pool.query(
       `UPDATE communities SET active_debate_count = (SELECT count(*) FROM debates WHERE community_id = ?) WHERE id = ?`,
       [seed.communityId, seed.communityId]
     );
   }
 
   console.log(`\n🎉 Successfully generated and seeded ${createdCount} viral debates with arguments across ALL tribes!`);
-  await conn.end();
+  process.exit(0);
 }
 
 seedDebatesForAllTribes().catch(err => {
