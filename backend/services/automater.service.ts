@@ -700,12 +700,12 @@ export class AutomaterService {
   }
 
   /**
-   * Schedule the next new post cycle with jitter (~25 to 30 mins to hit exactly ~50 posts/day)
+   * Schedule the next new post cycle (exactly every 10 minutes)
    */
-  private static scheduleNextCycle(baseMinutes = 28) {
+  private static scheduleNextCycle(baseMinutes = 10) {
     if (!this.isRunning) return;
-    const min = Math.max(15, baseMinutes - 5);
-    const max = baseMinutes + 5;
+    const min = Math.max(8, baseMinutes - 1.5);
+    const max = baseMinutes + 1.5;
     const randomMinutes = min + Math.random() * (max - min);
     const randomMs = Math.floor(randomMinutes * 60 * 1000);
     const progress = this.getProgressData();
@@ -1216,6 +1216,143 @@ export class AutomaterService {
       } catch (e) {}
     } catch (error) {
       console.error('[FeelFreak Automater] Cycle execution error:', error);
+    }
+  }
+
+  /**
+   * Instantly triggers realistic bot reactions, votes, and OpenAI-powered insightful answers/arguments
+   * when a REAL USER publishes a new question or poll.
+   */
+  public static async triggerBotEngagementOnUserQuestion(questionId: string) {
+    try {
+      await store.ensureLoaded();
+      const question = store.questions.get(questionId);
+      if (!question) return;
+
+      const botUsers = Array.from(store.users.values()).filter(u => {
+        if (!u.id || u.username === 'admin' || u.id === question.authorId) return false;
+        return u.id.startsWith('u_bot_') || u.id.startsWith('u_gen_') || (u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt'));
+      });
+
+      if (botUsers.length === 0) return;
+
+      console.log(`[FeelFreak Automater] 🤖 Triggering real-time bot reactions & debate threads for user question: "${question.title}"`);
+
+      // 1. Bot accounts cast 12 to 28 instant votes on the user's poll/question
+      const voters = botUsers.slice(0, Math.min(botUsers.length, Math.floor(12 + Math.random() * 16)));
+      for (const voter of voters) {
+        try {
+          if (question.options && question.options.length > 0) {
+            const randomOpt = question.options[Math.floor(Math.random() * question.options.length)];
+            await QuestionService.voteQuestion(question.id, voter.id, randomOpt.id);
+          } else {
+            await QuestionService.voteQuestion(question.id, voter.id, Math.random() > 0.5 ? 'YES' : 'NO');
+          }
+        } catch (e) {}
+      }
+
+      // 2. Generate 3 to 6 insightful answers/comments with counter-replies via OpenAI
+      try {
+        const answers = await OpenAIService.generateQuestionAnswers({
+          question: question.title,
+          description: question.description || question.title,
+          count: Math.floor(3 + Math.random() * 4)
+        });
+
+        let responderIdx = 0;
+        for (const ans of answers) {
+          const responder = botUsers[responderIdx % botUsers.length];
+          responderIdx++;
+          if (!responder || !ans.answerText) continue;
+
+          const { comment } = await QuestionService.addComment(question.id, responder.id, ans.answerText);
+          if (comment && ans.replies && ans.replies.length > 0) {
+            for (const replyText of ans.replies) {
+              const replier = botUsers[responderIdx % botUsers.length];
+              responderIdx++;
+              if (replier && replier.id !== responder.id) {
+                await QuestionService.replyToComment(question.id, comment.id, replier.id, replyText);
+              }
+            }
+          }
+        }
+        console.log(`[FeelFreak Automater] ✅ Added ${answers.length} bot debate perspectives & replies to real user's question!`);
+      } catch (aiErr: any) {
+        console.warn('[FeelFreak Automater] AI Q&A answer generation note:', aiErr.message);
+      }
+    } catch (err: any) {
+      console.warn('[FeelFreak Automater] Failed to trigger bot engagement on user question:', err.message);
+    }
+  }
+
+  /**
+   * Instantly triggers realistic bot votes, pro/con arguments, and counter-rebuttals
+   * when a REAL USER launches a 1v1 or community debate.
+   */
+  public static async triggerBotEngagementOnUserDebate(debateId: string) {
+    try {
+      await store.ensureLoaded();
+      const debate = store.debates.get(debateId);
+      if (!debate) return;
+
+      const botUsers = Array.from(store.users.values()).filter(u => {
+        if (!u.id || u.username === 'admin' || u.id === debate.authorId) return false;
+        return u.id.startsWith('u_bot_') || u.id.startsWith('u_gen_') || (u.email?.endsWith('@feelfreak.com') && !u.id.includes('_mt'));
+      });
+
+      if (botUsers.length === 0) return;
+
+      console.log(`[FeelFreak Automater] ⚔️ Triggering real-time bot debate arguments & clashes for user debate: "${debate.title}"`);
+
+      // 1. 15 to 30 bot accounts vote across Side A and Side B
+      const voters = botUsers.slice(0, Math.min(botUsers.length, Math.floor(15 + Math.random() * 16)));
+      for (const voter of voters) {
+        const side = Math.random() > 0.5 ? 'A' : 'B';
+        try {
+          await DebateService.voteDebate(debate.id, voter.id, side);
+        } catch (e) {}
+      }
+
+      // 2. Generate 4 to 8 high-stakes debate threads with PRO & CON arguments + rebuttals
+      try {
+        const threads = await OpenAIService.generateDebateThreads({
+          topic: debate.title,
+          description: debate.description,
+          sideA: debate.sideA,
+          sideB: debate.sideB,
+          count: Math.floor(4 + Math.random() * 5)
+        });
+
+        let debaterIdx = 0;
+        for (const thread of threads) {
+          const debater = botUsers[debaterIdx % botUsers.length];
+          debaterIdx++;
+          if (!debater || !thread.argumentText) continue;
+
+          // Ensure bot debater has cast their vote for that side first
+          try {
+            await DebateService.voteDebate(debate.id, debater.id, thread.side === 'PRO' ? 'A' : 'B');
+          } catch (e) {}
+
+          try {
+            const { argument } = DebateService.addArgument(debate.id, debater.id, thread.side, thread.argumentText, true);
+            if (argument && thread.rebuttals && thread.rebuttals.length > 0) {
+              for (const rebuttal of thread.rebuttals) {
+                const replier = botUsers[debaterIdx % botUsers.length];
+                debaterIdx++;
+                if (!replier || replier.id === debater.id) continue;
+
+                await DebateService.replyToArgument(debate.id, argument.id, replier.id, rebuttal);
+              }
+            }
+          } catch (argErr: any) {}
+        }
+        console.log(`[FeelFreak Automater] ✅ Added ${threads.length} bot debate argument threads to real user's debate!`);
+      } catch (aiErr: any) {
+        console.warn('[FeelFreak Automater] AI debate thread generation note:', aiErr.message);
+      }
+    } catch (err: any) {
+      console.warn('[FeelFreak Automater] Failed to trigger bot engagement on user debate:', err.message);
     }
   }
 }

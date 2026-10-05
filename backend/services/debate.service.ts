@@ -83,9 +83,28 @@ export class DebateService {
   }
 
   public static async getAllDebatesForUser(userId?: string, category?: string, status?: string): Promise<Debate[]> {
-    const list = await this.getAllDebates(category, status);
+    let list = await this.getAllDebates(category, status);
     if (!userId) {
       return list.map(d => ({ ...d, userVote: undefined, userReaction: undefined }));
+    }
+
+    // Retrieve user preferences and followed tribes
+    const user = store.users.get(userId);
+    const followingTribes = new Set<string>((user?.followingCommunityIds || []).map(id => id.toLowerCase()));
+    const userInterests = Object.keys(user?.interests || {}).map(k => k.toLowerCase());
+
+    // If user has chosen specific tribes and no explicit category filter was queried,
+    // filter to their chosen tribes/categories (with fallback to trending if empty)
+    if ((followingTribes.size > 0 || userInterests.length > 0) && (!category || category === 'All')) {
+      const userTribeDebates = list.filter(d => {
+        const commId = (d.communityId || '').toLowerCase();
+        const cat = (d.category || '').toLowerCase();
+        return followingTribes.has(commId) || userInterests.some(interest => cat.includes(interest));
+      });
+
+      if (userTribeDebates.length > 0) {
+        list = userTribeDebates;
+      }
     }
 
     try {
@@ -507,6 +526,16 @@ export class DebateService {
     });
 
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_DEBATE'), `Hosted debate: ${data.title.slice(0, 30)}...`, 'DEBATE');
+
+    // Trigger instant real-time bot responses & debate threads on user's new debate
+    setTimeout(() => {
+      import('./automater.service').then(({ AutomaterService }) => {
+        AutomaterService.triggerBotEngagementOnUserDebate(newDebate.id).catch(err =>
+          console.warn('[Automater Debate Engagement Warning]', err.message)
+        );
+      }).catch(() => {});
+    }, 2500);
+
     return { debate: newDebate, xpResult };
   }
 

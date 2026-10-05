@@ -164,7 +164,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [stanceTag, setStanceTag] = useState('Tech Accelerationist (e/acc)');
   const [country, setCountry] = useState('United States');
+  const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
+  const countryDropdownRef = useRef<HTMLDivElement>(null);
   const [bio, setBio] = useState('');
+
+  // Close country dropdown when clicking outside
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (countryDropdownRef.current && !countryDropdownRef.current.contains(e.target as Node)) {
+        setCountryDropdownOpen(false);
+      }
+    };
+    if (countryDropdownOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, [countryDropdownOpen]);
 
   // Selected tribes
   const [selectedTribes, setSelectedTribes] = useState<string[]>(['comm_ai', 'comm_startup']);
@@ -1018,26 +1035,64 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <label className={`block text-[10px] font-mono uppercase tracking-wider mb-1 ${isLight ? 'text-slate-600' : 'text-neutral-400'}`}>
                         Country / Region *
                       </label>
-                      <div className="relative group">
-                        <Globe className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-slate-400 group-focus-within:text-amber-600' : 'text-neutral-500 group-focus-within:text-amber-400'
-                          }`} />
-                        <select
-                          value={country}
-                          onChange={(e) => setCountry(e.target.value)}
-                          className={`w-full border rounded-xl pl-10 pr-4 py-2 text-xs font-mono focus:outline-none cursor-pointer appearance-none ${isLight
-                            ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-amber-500'
-                            : 'bg-[#05060b]/90 border-neutral-800 text-white focus:border-amber-500'
-                            }`}
+                      <div className="relative" ref={countryDropdownRef}>
+                        <button
+                          type="button"
+                          onClick={() => setCountryDropdownOpen(!countryDropdownOpen)}
+                          className={`w-full border rounded-xl pl-10 pr-8 py-2 text-xs font-mono flex items-center justify-between text-left transition-colors cursor-pointer ${
+                            isLight
+                              ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-amber-500'
+                              : 'bg-[#05060b]/90 border-neutral-800 text-white focus:border-amber-500'
+                          }`}
                         >
-                          {COUNTRIES.map((c) => (
-                            <option key={c.code} value={c.name} className="bg-neutral-900 text-white">
-                              {c.flag} {c.name}
-                            </option>
-                          ))}
-                        </select>
-                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-xs opacity-60">
-                          ▼
-                        </div>
+                          <div className="flex items-center gap-2 truncate">
+                            <Globe className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${
+                              isLight ? 'text-slate-400' : 'text-neutral-500'
+                            }`} />
+                            <span className="text-sm leading-none">
+                              {COUNTRIES.find((c) => c.name === country)?.flag || '🌐'}
+                            </span>
+                            <span className="truncate">{country}</span>
+                          </div>
+                          <span className="text-[10px] opacity-60">▼</span>
+                        </button>
+
+                        {countryDropdownOpen && (
+                          <div className={`absolute left-0 right-0 top-full mt-1.5 z-50 max-h-56 overflow-y-auto rounded-xl border shadow-2xl backdrop-blur-md transition-all ${
+                            isLight
+                              ? 'bg-white/95 border-slate-200 text-slate-900 shadow-slate-900/10 divide-slate-100'
+                              : 'bg-[#0c0e1a]/95 border-white/10 text-white shadow-black/80 divide-white/5'
+                          }`}>
+                            <div className="p-1 space-y-0.5">
+                              {COUNTRIES.map((c) => {
+                                const isSelected = country === c.name;
+                                return (
+                                  <button
+                                    key={c.code}
+                                    type="button"
+                                    onClick={() => {
+                                      setCountry(c.name);
+                                      setCountryDropdownOpen(false);
+                                    }}
+                                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-mono transition-colors text-left cursor-pointer ${
+                                      isSelected
+                                        ? 'bg-[#00ADA5]/15 text-[#00ADA5] font-bold dark:text-teal-400'
+                                        : isLight
+                                        ? 'hover:bg-slate-100 text-slate-700'
+                                        : 'hover:bg-white/5 text-neutral-300'
+                                    }`}
+                                  >
+                                    <span className="flex items-center gap-2.5 truncate">
+                                      <span className="text-base leading-none">{c.flag}</span>
+                                      <span className="truncate">{c.name}</span>
+                                    </span>
+                                    {isSelected && <Check className="w-3.5 h-3.5 text-[#00ADA5] shrink-0" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

@@ -384,15 +384,19 @@ Return ONLY valid JSON matching this format:
 
     try {
       const prompt = params.type === 'QUESTION'
-        ? `Generate ONE deeply authentic, viral, relatable Question (r/AskReddit, Quora, or r/LifeProTips style) that feels written by a real person sharing a genuine life dilemma, career trade-off, relationship reality, money decision, or tech observation.
-STRICT REDDIT / QUORA RULES:
-- NO robotic questions like "What are the benefits of..." or generic AI textbook phrases.
-- Frame it as a first-person dilemma, thought experiment, or harsh truth test (e.g. "What is an unspoken corporate rule that changed how you work?", "Would you rather earn $150k at a soul-crushing job or $70k at your dream job?").
-- Include 3 to 4 distinct, highly opinionated options with realistic perspectives if framed as a poll.
-- Include a high-quality relevant Unsplash image topic keyword.
+        ? `You are a consumer decision-question generator for FeelFreak.com, a platform where people compare real-life choices and discuss what they should choose.
+GENERATE ONE SHORT, RELATABLE, NEUTRAL CONSUMER DECISION QUESTION.
+
+STRICT FORMAT & STYLE RULES:
+- The question MUST follow the natural "Should I choose X or Y for Z?", "Should I buy X or rent Y...?", "Should I spend more on X or save with Y...?" decision structure.
+- Length: Approximately 12 to 25 words.
+- Natural, conversational, consumer-focused English representing a genuine real-world choice.
+- Based on a realistic trade-off (Price vs convenience, Portability vs capacity, Cheap vs premium, Durability vs weight, Performance vs battery life, Long-term value vs short-term cost).
+- Neutral and non-promotional (do not favor either option, no clickbait, no generic robotic phrasing).
+- Include 3 to 4 distinct, realistic options if framed as a poll.
 
 CATEGORIES & TRIBES:
-- AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`
+- AI & Tech (comm_ai, comm_technology), Money & Finance (comm_money), Startup & Business (comm_startup, comm_business), Relationship & Life (comm_relationship, comm_life), Gaming & Entertainment (comm_gaming, comm_movies_music), Travel & Lifestyle (comm_travel), Automobile (comm_automobile), Food & Drinks (comm_food), Sports (comm_sports), Fashion & Shoes (comm_fashion, comm_shoes), Health & Wellness (comm_health_wellness)`
         : params.isBrand
         ? `Generate ONE high-stakes, real-world comparison or brand showdown for ${params.type} that people passionately debate on Twitter, Reddit, and WhatsApp groups.
 STRICT RULES FOR AUTHENTICITY:
@@ -402,22 +406,21 @@ STRICT RULES FOR AUTHENTICITY:
 
 Categories & Tribes:
 - AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`
-        : `Generate ONE controversial, high-conviction, thought-provoking debate topic or hot take for ${params.type} (r/unpopularopinion, Hacker News, or r/changemyview style).
+        : `Generate ONE controversial, high-conviction, thought-provoking consumer debate topic or hot take for ${params.type} (r/unpopularopinion or r/changemyview style).
 STRICT RULES:
-- Make it impossible for someone NOT to have a strong opinion.
-- Touch upon real modern tensions: work-life balance, AI anxiety, wealth building, dating dynamics, health fads, or societal shifts.
+- Touch upon real modern consumer tensions: quality vs price, repairability vs ecosystem, work-life balance, health vs convenience.
 - If DEBATE: Frame Side A and Side B with strong, steelmanned convictions rather than weak generic labels.
 - If HOT_TAKE: 1-2 punchy, unapologetic sentences that challenge mainstream consensus.
 
 Categories & Tribes:
 - AI (comm_ai), Money (comm_money), Startup (comm_startup), Relationship (comm_relationship), Gaming (comm_gaming), Travel (comm_travel), Technology (comm_technology), Business (comm_business), Life (comm_life), Movies & Music (comm_movies_music), Entertainment (comm_entertainment), Fashion (comm_fashion), Food (comm_food), Sports (comm_sports)`;
 
-      const systemPrompt = `You are a viral Reddit and Quora content architect. You create high-engagement, deeply relatable human questions, debates, and hot takes that spark hundreds of comments. Return ONLY valid JSON:
+      const systemPrompt = `You are a consumer decision architect for FeelFreak.com. You craft relatable, neutral, high-engagement consumer questions ("Should I choose X or Y?") and debates that spark genuine community participation. Return ONLY valid JSON:
 {
   "type": "${params.type}",
   "isBrand": ${params.isBrand},
-  "title": "A catchy, authentic, conversational question or debate title",
-  "description": "1-3 sentences with relatable personal context or dilemma without academic cliches",
+  "title": "Should I choose X or Y for [Context]? (12-25 words)",
+  "description": "1-2 sentences explaining the consumer trade-off without favoring either side",
   "sideA": "Steel-manned Pro argument (required if DEBATE)",
   "sideB": "Steel-manned Con argument (required if DEBATE)",
   "content": "A sharp, contrarian 1-2 sentence take (required if HOT_TAKE)",
@@ -438,7 +441,7 @@ Categories & Tribes:
           { role: 'system', content: systemPrompt },
           { role: 'user', content: prompt }
         ],
-        temperature: 0.95,
+        temperature: 0.9,
         response_format: { type: 'json_object' }
       });
 

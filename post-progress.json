@@ -1,10 +1,18 @@
 {
-  "date": "2026-09-30",
-  "todayCount": 8,
+  "date": "2026-10-05",
+  "todayCount": 1,
   "dailyTarget": 50,
-  "lastPostedAt": "2026-09-30T07:54:39.162Z",
-  "totalPostsAllTime": 24,
+  "lastPostedAt": "2026-10-05T09:54:46.396Z",
+  "totalPostsAllTime": 25,
   "history": [
+    {
+      "id": "deb_auto_1791194073449",
+      "type": "DEBATE",
+      "title": "Is work-life balance a myth in the age of hustle culture?",
+      "author": "olivia_nelson_1369",
+      "timestamp": "2026-10-05T09:54:46.396Z",
+      "countNumberToday": 1
+    },
     {
       "id": "deb_auto_1790754774935",
       "type": "DEBATE",

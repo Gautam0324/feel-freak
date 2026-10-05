@@ -140,7 +140,7 @@ if (typeof global !== 'undefined' && process.env.NEXT_PHASE !== 'phase-productio
   if (!globalWithAutomater.__automaterStarted) {
     globalWithAutomater.__automaterStarted = true;
     import('../../../backend/services/automater.service').then(({ AutomaterService }) => {
-      AutomaterService.startAutomater(28);
+      AutomaterService.startAutomater(10);
     }).catch(err => console.error('[Automater Init Failed]', err));
   }
 

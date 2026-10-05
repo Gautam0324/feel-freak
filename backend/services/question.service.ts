@@ -70,9 +70,28 @@ export class QuestionService {
   }
 
   public static async getAllQuestionsForUser(userId?: string, category?: string): Promise<Question[]> {
-    const list = await this.getAllQuestions(category);
+    let list = await this.getAllQuestions(category);
     if (!userId) {
       return list.map(q => ({ ...q, userVote: undefined, userOptionId: undefined, userReaction: undefined }));
+    }
+
+    // Retrieve user preferences and followed tribes
+    const user = store.users.get(userId);
+    const followingTribes = new Set<string>((user?.followingCommunityIds || []).map(id => id.toLowerCase()));
+    const userInterests = Object.keys(user?.interests || {}).map(k => k.toLowerCase());
+
+    // If user has chosen specific tribes and no explicit category filter was queried,
+    // filter to their chosen tribes/categories (with fallback to trending if empty)
+    if ((followingTribes.size > 0 || userInterests.length > 0) && (!category || category === 'All')) {
+      const userTribeQuestions = list.filter(q => {
+        const commId = (q.communityId || '').toLowerCase();
+        const cat = (q.category || '').toLowerCase();
+        return followingTribes.has(commId) || userInterests.some(interest => cat.includes(interest));
+      });
+
+      if (userTribeQuestions.length > 0) {
+        list = userTribeQuestions;
+      }
     }
 
     try {
@@ -285,6 +304,16 @@ export class QuestionService {
     });
 
     const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_QUESTION'), `Asked question: ${data.title.slice(0, 30)}...`, 'QUESTION');
+
+    // Trigger instant real-time bot responses & debate threads on user's new question
+    setTimeout(() => {
+      import('./automater.service').then(({ AutomaterService }) => {
+        AutomaterService.triggerBotEngagementOnUserQuestion(newQ.id).catch(err =>
+          console.warn('[Automater Engagement Trigger Warning]', err.message)
+        );
+      }).catch(() => {});
+    }, 2500);
+
     return { question: newQ, xpResult };
   }
 
