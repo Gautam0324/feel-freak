@@ -821,6 +821,11 @@ export class AutomaterService {
    */
   public static async executeAutomatedCycle() {
     try {
+      if (process.env.PAUSE_AUTOMATED_POSTS === 'true') {
+        console.log('[FeelFreak Automater] ⏸️ Automated post cycle skipped (PAUSE_AUTOMATED_POSTS=true).');
+        return;
+      }
+
       await store.ensureLoaded();
 
       if (!this.canPostToday()) {

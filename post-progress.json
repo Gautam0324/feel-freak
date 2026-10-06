@@ -1,10 +1,18 @@
 {
   "date": "2026-10-06",
-  "todayCount": 10,
+  "todayCount": 11,
   "dailyTarget": 50,
-  "lastPostedAt": "2026-10-06T06:00:50.427Z",
-  "totalPostsAllTime": 45,
+  "lastPostedAt": "2026-10-06T06:14:51.975Z",
+  "totalPostsAllTime": 46,
   "history": [
+    {
+      "id": "deb_auto_1791267263889",
+      "type": "DEBATE",
+      "title": "Spotify or Apple Music: Is Lossless Audio worth giving up Spotify algorithms?",
+      "author": "mattia_thomas",
+      "timestamp": "2026-10-06T06:14:51.975Z",
+      "countNumberToday": 11
+    },
     {
       "id": "deb_auto_1791266429626",
       "type": "DEBATE",
