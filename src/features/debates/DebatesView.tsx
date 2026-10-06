@@ -15,6 +15,7 @@ interface DebatesViewProps {
   onReactDebate?: (id: string, reaction: any) => void;
   onOpenCreate: (initialTab?: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE') => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
+  onSelectUser?: (username: string) => void;
 }
 
 export const DebatesView: React.FC<DebatesViewProps> = ({
@@ -26,6 +27,7 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
   onReactDebate,
   onOpenCreate,
   onOpenShare,
+  onSelectUser,
 }) => {
   const [selectedTribeId, setSelectedTribeId] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'RESOLVED'>('ALL');
@@ -223,11 +225,17 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                     </span>
                   )}
                   <span className="text-neutral-400 shrink-0">•</span>
-                  <div className="flex items-center gap-1.5 min-w-0">
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onSelectUser) onSelectUser(deb.authorUsername);
+                    }}
+                    className="flex items-center gap-1.5 min-w-0 cursor-pointer group/user"
+                  >
                     <div className="w-5 h-5 rounded-full bg-[#00ADA5]/10 border border-[#00ADA5]/30 text-[#00ADA5] dark:text-teal-400 font-bold text-[10px] flex items-center justify-center font-mono shrink-0">
                       {((deb.authorUsername || 'F')[0]).toUpperCase()}
                     </div>
-                    <span className="font-medium truncate max-w-[140px]" style={{ color: 'var(--color-text-secondary)' }}>@{deb.authorUsername}</span>
+                    <span className="font-medium truncate max-w-[140px] group-hover/user:text-[#00ADA5] transition-colors" style={{ color: 'var(--color-text-secondary)' }}>@{deb.authorUsername}</span>
                   </div>
                 </div>
 

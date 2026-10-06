@@ -45,7 +45,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 }) => {
   const [profileUser, setProfileUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'POSTS' | 'DEBATES' | 'TAKES' | 'ACHIEVEMENTS'>('POSTS');
+  const [activeTab, setActiveTab] = useState<'POSTS' | 'POLLS' | 'DEBATES' | 'TAKES' | 'ACHIEVEMENTS'>('POSTS');
   const [following, setFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
 
@@ -85,12 +85,26 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     }
   };
 
-  const isSelf = currentUser?.username === username || (profileUser && currentUser?.id === profileUser.id);
+  const isSelf = 
+    currentUser?.username?.toLowerCase() === username.toLowerCase().replace(/^@/, '') || 
+    (profileUser && currentUser?.id === profileUser.id);
 
-  // User's authored content
-  const userDebates = debates.filter((d) => d.authorUsername === username || d.authorId === profileUser?.id);
-  const userHotTakes = hotTakes.filter((h) => h.authorUsername === username || h.authorId === profileUser?.id);
-  const userQuestions = questions.filter((q) => q.authorUsername === username || q.authorId === profileUser?.id);
+  const cleanUsername = username.toLowerCase().replace(/^@/, '');
+  const profileId = profileUser?.id;
+
+  // User's authored content with robust author matching
+  const userDebates = debates.filter((d) => 
+    d.authorUsername?.toLowerCase().replace(/^@/, '') === cleanUsername || 
+    (profileId && d.authorId === profileId)
+  );
+  const userHotTakes = hotTakes.filter((h) => 
+    h.authorUsername?.toLowerCase().replace(/^@/, '') === cleanUsername || 
+    (profileId && h.authorId === profileId)
+  );
+  const userQuestions = questions.filter((q) => 
+    q.authorUsername?.toLowerCase().replace(/^@/, '') === cleanUsername || 
+    (profileId && q.authorId === profileId)
+  );
 
   const allPosts = [
     ...userDebates.map(d => ({ ...d, postType: 'DEBATE' })),
@@ -284,9 +298,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         </div>
 
         {/* Sub-tabs Navigation */}
-        <div className="px-6 sm:px-8 border-b flex items-center gap-4" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
+        <div className="px-6 sm:px-8 border-b flex items-center gap-4 overflow-x-auto no-scrollbar" style={{ backgroundColor: 'var(--color-surface-secondary)', borderColor: 'var(--color-border)' }}>
           {[
             { id: 'POSTS', label: `All Activity (${allPosts.length})` },
+            { id: 'POLLS', label: `Polls (${userQuestions.length})` },
             { id: 'DEBATES', label: `Debates (${userDebates.length})` },
             { id: 'TAKES', label: `Hot Takes (${userHotTakes.length})` },
             { id: 'ACHIEVEMENTS', label: 'Badges & Stats' },
@@ -294,7 +309,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`py-3 text-xs font-mono font-bold transition-all border-b-2 cursor-pointer ${activeTab === tab.id
+              className={`py-3 text-xs font-mono font-bold transition-all border-b-2 cursor-pointer shrink-0 ${activeTab === tab.id
                   ? 'border-amber-500 text-amber-500'
                   : 'border-transparent hover:text-amber-500'
                 }`}
@@ -307,13 +322,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
         {/* Tab Contents Area */}
         <div className="p-6 sm:px-8 max-h-[42vh] overflow-y-auto custom-scrollbar space-y-3">
-          {activeTab === 'POSTS' || activeTab === 'DEBATES' || activeTab === 'TAKES' ? (
+          {activeTab === 'POSTS' || activeTab === 'POLLS' || activeTab === 'DEBATES' || activeTab === 'TAKES' ? (
             (() => {
               const displayList = activeTab === 'DEBATES'
                 ? userDebates
-                : activeTab === 'TAKES'
-                  ? userHotTakes
-                  : allPosts;
+                : activeTab === 'POLLS'
+                  ? userQuestions
+                  : activeTab === 'TAKES'
+                    ? userHotTakes
+                    : allPosts;
 
               if (displayList.length === 0) {
                 return (

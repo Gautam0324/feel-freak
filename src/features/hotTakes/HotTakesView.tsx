@@ -13,6 +13,7 @@ interface HotTakesViewProps {
   onCreateTake: (content: string, topic: string) => Promise<void>;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
   onChallengeHost?: (opponentUsername: string, topic: string) => void;
+  onSelectUser?: (username: string) => void;
 }
 
 export const HotTakesView: React.FC<HotTakesViewProps> = ({
@@ -24,6 +25,7 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
   onCreateTake,
   onOpenShare,
   onChallengeHost,
+  onSelectUser,
 }) => {
   const [selectedTribeId, setSelectedTribeId] = useState('ALL');
   const [content, setContent] = useState('');
@@ -236,15 +238,23 @@ export const HotTakesView: React.FC<HotTakesViewProps> = ({
           >
             <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
               <div className="flex items-center gap-2 min-w-0 flex-1">
-                <img
-                  src={take.authorAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${take.authorUsername}`}
-                  alt={take.authorUsername}
-                  className="w-8 h-8 rounded-full object-cover border shrink-0"
-                  style={{ borderColor: 'var(--color-border)' }}
-                />
-                <div className="min-w-0 truncate">
-                  <span className="font-bold block truncate" style={{ color: 'var(--color-text-primary)' }}>@{take.authorUsername}</span>
-                  <span className="text-[10px] text-[#00ADA5] dark:text-teal-400 font-bold">LVL {take.authorLevel}</span>
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onSelectUser) onSelectUser(take.authorUsername);
+                  }}
+                  className="flex items-center gap-2 min-w-0 cursor-pointer group/user"
+                >
+                  <img
+                    src={take.authorAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${take.authorUsername}`}
+                    alt={take.authorUsername}
+                    className="w-8 h-8 rounded-full object-cover border shrink-0 group-hover/user:border-[#00ADA5] transition-colors"
+                    style={{ borderColor: 'var(--color-border)' }}
+                  />
+                  <div className="min-w-0 truncate">
+                    <span className="font-bold block truncate group-hover/user:text-[#00ADA5] transition-colors" style={{ color: 'var(--color-text-primary)' }}>@{take.authorUsername}</span>
+                    <span className="text-[10px] text-[#00ADA5] dark:text-teal-400 font-bold">LVL {take.authorLevel}</span>
+                  </div>
                 </div>
                 {take.authorId !== currentUser?.id && take.authorUsername !== currentUser?.username && (
                   <button

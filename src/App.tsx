@@ -126,6 +126,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   const navigateToTab = (tab: string, slugOrId?: string | null) => {
     setSelectedDebateId(tab === 'debates' && slugOrId ? slugOrId : null);
     setSelectedCommunitySlug(tab === 'communities' && slugOrId ? slugOrId : null);
+    setInspectedUsername(tab === 'profile' && slugOrId ? slugOrId.replace(/^@/, '') : null);
     setActiveTab(tab);
 
     if (typeof window !== 'undefined') {
@@ -137,11 +138,16 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
       else if (tab === 'communities') path = slugOrId ? `/tribes/${slugOrId}` : '/tribes';
       else if (tab === 'questions') path = slugOrId ? `/polls/${slugOrId}` : '/polls';
       else if (tab === 'leaderboards') path = '/leaderboards';
-      else if (tab === 'profile') path = slugOrId ? `/@${slugOrId}` : '/profile';
+      else if (tab === 'profile') path = slugOrId ? `/@${slugOrId.replace(/^@/, '')}` : '/profile';
       else if (tab === 'admin') path = '/admin';
       
       window.history.pushState({ tab, slugOrId }, '', path);
     }
+  };
+
+  const handleSelectUserProfile = (username: string) => {
+    const clean = (username || '').replace(/^@/, '');
+    navigateToTab('profile', clean);
   };
   const [selectedDebateId, setSelectedDebateId] = useState<string | null>(null);
   const [selectedCommunitySlug, setSelectedCommunitySlug] = useState<string | null>(null);
@@ -235,10 +241,12 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
       } else if (firstSegment === 'polls' || firstSegment === 'poll' || firstSegment === 'questions') {
         setActiveTab('questions');
       } else if (firstSegment.startsWith('@')) {
+        setActiveTab('profile');
         setInspectedUsername(firstSegment.replace(/^@/, ''));
       } else if (firstSegment === 'user' || firstSegment === 'profile') {
+        setActiveTab('profile');
         if (secondSegment) setInspectedUsername(secondSegment.replace(/^@/, ''));
-        else setActiveTab('profile');
+        else setInspectedUsername(null);
       }
 
       // Query params fallback
@@ -254,6 +262,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
       } else if (questionParam) {
         setActiveTab('questions');
       } else if (userParam) {
+        setActiveTab('profile');
         setInspectedUsername(userParam.replace(/^@/, ''));
       } else if (commParam) {
         setSelectedCommunitySlug(commParam);
@@ -270,19 +279,37 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
         if (seg0 === 'debates') {
           setActiveTab('debates');
           setSelectedDebateId(seg1 || null);
+          setInspectedUsername(null);
         } else if (seg0 === 'tribes' || seg0 === 'communities') {
           setActiveTab('communities');
           setSelectedCommunitySlug(seg1 || null);
-        } else if (seg0 === 'takes') setActiveTab('takes');
-        else if (seg0 === 'battles') setActiveTab('battles');
-        else if (seg0 === 'polls' || seg0 === 'questions') setActiveTab('questions');
-        else if (seg0 === 'leaderboards') setActiveTab('leaderboards');
-        else if (seg0 === 'profile') setActiveTab('profile');
-        else if (seg0 === 'admin') setActiveTab('admin');
-        else {
+          setInspectedUsername(null);
+        } else if (seg0 === 'takes') {
+          setActiveTab('takes');
+          setInspectedUsername(null);
+        } else if (seg0 === 'battles') {
+          setActiveTab('battles');
+          setInspectedUsername(null);
+        } else if (seg0 === 'polls' || seg0 === 'questions') {
+          setActiveTab('questions');
+          setInspectedUsername(null);
+        } else if (seg0 === 'leaderboards') {
+          setActiveTab('leaderboards');
+          setInspectedUsername(null);
+        } else if (seg0.startsWith('@')) {
+          setActiveTab('profile');
+          setInspectedUsername(seg0.replace(/^@/, ''));
+        } else if (seg0 === 'profile' || seg0 === 'user') {
+          setActiveTab('profile');
+          setInspectedUsername(seg1 ? seg1.replace(/^@/, '') : null);
+        } else if (seg0 === 'admin') {
+          setActiveTab('admin');
+          setInspectedUsername(null);
+        } else {
           setActiveTab('hq');
           setSelectedDebateId(null);
           setSelectedCommunitySlug(null);
+          setInspectedUsername(null);
         }
       };
     }
@@ -890,7 +917,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
         onLogout={handleLogout}
         onOpenAuth={() => setShowAuthModal(true)}
         onRespondChallenge={handleRespondChallenge}
-        onSelectUser={(username) => setInspectedUsername(username)}
+        onSelectUser={handleSelectUserProfile}
         onSelectDebate={(id) => navigateToTab('debates', id)}
         onSelectCommunity={(slug) => navigateToTab('communities', slug)}
         allDebates={debates}
@@ -969,7 +996,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               onOpenCreate={(initialTab) => handleOpenCreate(initialTab || 'QUESTION')}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
               setActiveTab={(tab) => navigateToTab(tab)}
-              onSelectUser={(username) => setInspectedUsername(username)}
+              onSelectUser={handleSelectUserProfile}
               onDeletePost={handleDeletePost}
             />
           ) : activeTab === 'debates' ? (
@@ -982,6 +1009,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               onReactDebate={handleReactDebate}
               onOpenCreate={(initialTab) => handleOpenCreate(initialTab || 'DEBATE')}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+              onSelectUser={handleSelectUserProfile}
             />
           ) : activeTab === 'hot-takes' || activeTab === 'takes' ? (
             <HotTakesView
@@ -1011,6 +1039,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
                 }
               }}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+              onSelectUser={handleSelectUserProfile}
             />
           ) : activeTab === 'battles' ? (
             <FreakBattlesView
@@ -1054,11 +1083,12 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
               onReactQuestion={handleReactQuestion}
               onOpenCreate={(initialTab) => handleOpenCreate(initialTab || 'POLL')}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
+              onSelectUser={handleSelectUserProfile}
             />
           ) : activeTab === 'leaderboards' ? (
             <LeaderboardsView 
               currentUser={currentUser} 
-              onSelectUser={(username) => setInspectedUsername(username)}
+              onSelectUser={handleSelectUserProfile}
             />
           ) : activeTab === 'redeem' || activeTab === 'rewards' ? (
             <RedeemView
@@ -1070,13 +1100,54 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
           ) : activeTab === 'profile' ? (
             <ProfileView
               user={currentUser}
+              targetUsername={inspectedUsername}
+              currentUser={currentUser}
               debates={debates}
               hotTakes={hotTakes}
+              questions={questions}
+              onBack={() => {
+                if (typeof window !== 'undefined' && window.history.length > 1) {
+                  window.history.back();
+                } else {
+                  navigateToTab('hq');
+                }
+              }}
               onSelectDebate={(id) => navigateToTab('debates', id)}
               onReactHotTake={handleReactHotTake}
               onUpdateProfile={handleUpdateProfile}
               onOpenShare={(title, subtitle, type, data) => setShareData({ title, subtitle, type, data })}
               onDeletePost={handleDeletePost}
+              onRequireAuth={() => setShowAuthModal(true)}
+              onChallengeUser={async (opponentUsername, topic) => {
+                if (!currentUser) {
+                  setShowAuthModal(true);
+                  return;
+                }
+                try {
+                  const b = await api.createBattle({
+                    opponentUsername,
+                    topic,
+                    userStance: 'CON',
+                    opponentStance: 'PRO',
+                  });
+                  setBattles(prev => [b, ...prev]);
+                  showToast(`⚔️ Challenge issued to @${opponentUsername}!`, '1v1 Battle Arena is Live');
+                  navigateToTab('battles');
+                } catch (err: any) {
+                  showToast('Failed to issue challenge', err.message || 'Error');
+                }
+              }}
+              onFollowToggle={(targetUserId, isNowFollowing) => {
+                if (!currentUser) {
+                  setShowAuthModal(true);
+                  return;
+                }
+                const nextFollowing = isNowFollowing
+                  ? [...(currentUser.followingUserIds || []).filter(id => id !== targetUserId), targetUserId]
+                  : (currentUser.followingUserIds || []).filter(id => id !== targetUserId);
+                setCurrentUser({ ...currentUser, followingUserIds: nextFollowing });
+                showToast(isNowFollowing ? `Following freak` : `Unfollowed freak`);
+              }}
             />
           ) : activeTab === 'admin' ? (
             <AdminView currentUser={currentUser} />
@@ -1124,52 +1195,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
         />
       )}
 
-      {/* User Profile Modal (LinkedIn & Instagram style) */}
-      {inspectedUsername && (
-        <UserProfileModal
-          username={inspectedUsername}
-          currentUser={currentUser}
-          debates={debates}
-          hotTakes={hotTakes}
-          questions={questions}
-          onClose={() => setInspectedUsername(null)}
-          onSelectDebate={(id) => {
-            setSelectedDebateId(id);
-            setActiveTab('debates');
-            setInspectedUsername(null);
-          }}
-          onChallengeUser={async (opponentUsername, topic) => {
-            if (!currentUser) {
-              setShowAuthModal(true);
-              return;
-            }
-            try {
-              const b = await api.createBattle({
-                opponentUsername,
-                topic,
-                userStance: 'CON',
-                opponentStance: 'PRO',
-              });
-              setBattles(prev => [b, ...prev]);
-              showToast(`⚔️ Challenge issued to @${opponentUsername}!`, '1v1 Battle Arena is Live');
-              setActiveTab('battles');
-            } catch (err: any) {
-              showToast('Failed to issue challenge', err.message || 'Error');
-            }
-          }}
-          onFollowToggle={(targetUserId, isNowFollowing) => {
-            if (!currentUser) {
-              setShowAuthModal(true);
-              return;
-            }
-            const nextFollowing = isNowFollowing
-              ? [...(currentUser.followingUserIds || []).filter(id => id !== targetUserId), targetUserId]
-              : (currentUser.followingUserIds || []).filter(id => id !== targetUserId);
-            setCurrentUser({ ...currentUser, followingUserIds: nextFollowing });
-            showToast(isNowFollowing ? `Following @${inspectedUsername}` : `Unfollowed @${inspectedUsername}`);
-          }}
-        />
-      )}
+
 
       {/* Auth Modal (when opened manually) */}
       {showAuthModal && (

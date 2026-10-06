@@ -15,6 +15,7 @@ interface QuestionsViewProps {
   onReactQuestion?: (questionId: string, reaction: any) => void;
   onOpenCreate: (initialTab?: 'QUESTION' | 'POLL' | 'DEBATE' | 'DISCUSSION' | 'HOT_TAKE') => void;
   onOpenShare: (title: string, subtitle: string, type: 'DEBATE' | 'VERDICT', data: any) => void;
+  onSelectUser?: (username: string) => void;
 }
 
 export const QuestionsView: React.FC<QuestionsViewProps> = ({
@@ -26,6 +27,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
   onReactQuestion,
   onOpenCreate,
   onOpenShare,
+  onSelectUser,
 }) => {
   const [selectedTribeId, setSelectedTribeId] = useState('ALL');
   const [visibleCount, setVisibleCount] = useState(10);
@@ -310,7 +312,16 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                   <span className="text-base">{q.communityIcon}</span>
                   <span className="font-bold uppercase" style={{ color: 'var(--color-text-primary)' }}>{q.communityName}</span>
                   <span className="text-neutral-400">•</span>
-                  <span style={{ color: 'var(--color-text-muted)' }}>@{q.authorUsername}</span>
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onSelectUser) onSelectUser(q.authorUsername);
+                    }}
+                    className="cursor-pointer hover:text-[#00ADA5] transition-colors font-medium"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
+                    @{q.authorUsername}
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-2">
