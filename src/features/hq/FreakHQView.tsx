@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { VideoPlayer } from '../../components/common/VideoPlayer';
+import { InFeedSponsorCard } from '../../components/common/InFeedSponsorCard';
 import { api } from '../../lib/api';
 
 const BattleTimerBadge: React.FC<{ endsAt?: string; endsInSeconds?: number }> = React.memo(({ endsAt, endsInSeconds }) => {
@@ -982,7 +983,9 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
               </button>
             </div>
           ) : (
-            filteredFeed.map((item: any) => {
+            filteredFeed.map((item: any, idx: number) => {
+              let renderedCard = null;
+
               /* ---------------- A. DEBATE ITEM ---------------- */
               if (item.feedItemType === 'DEBATE') {
                 const deb = item as Debate;
@@ -991,7 +994,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 const pctB = Math.round((deb.votesB / total) * 100);
                 const isAuthor = deb.authorId === user?.id || deb.authorUsername === user?.username;
 
-                return (
+                renderedCard = (
                   <div
                     key={`deb_${deb.id}`}
                     className="p-5 border rounded-2xl transition-all space-y-3 shadow-sm"
@@ -1240,7 +1243,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 const take = item as HotTake;
                 const isAuthor = take.authorId === user?.id || take.authorUsername === user?.username;
 
-                return (
+                renderedCard = (
                   <div
                     key={`take_${take.id}`}
                     className="p-5 border rounded-2xl transition-all space-y-3 shadow-sm"
@@ -1446,7 +1449,7 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 const isQnA = !isPoll;
                 const isAuthor = q.authorId === user?.id || q.authorUsername === user?.username;
 
-                return (
+                renderedCard = (
                   <div
                     key={`q_${q.id}`}
                     className="p-5 border rounded-2xl transition-all space-y-3 shadow-sm"
@@ -1896,7 +1899,32 @@ export const FreakHQView: React.FC<FreakHQViewProps> = ({
                 );
               }
 
-              return null;
+              if (!renderedCard) return null;
+
+              return (
+                <React.Fragment key={`feed_${item.id || idx}`}>
+                  {renderedCard}
+
+                  {/* In-Feed Rotating Sponsored Partner Creative (Every 4 to 5 posts) */}
+                  {(idx + 1) % 5 === 0 && (
+                    <InFeedSponsorCard 
+                      index={idx} 
+                      seed={item.id} 
+                      category={item.category || item.topic || ''}
+                      isTravel={
+                        (item.category && item.category.toLowerCase().includes('travel')) ||
+                        (item.topic && item.topic.toLowerCase().includes('travel')) ||
+                        (item.title && item.title.toLowerCase().includes('hotel'))
+                      }
+                      isEduTech={
+                        (item.category && (item.category.toLowerCase().includes('tech') || item.category.toLowerCase().includes('edu') || item.category.toLowerCase().includes('code') || item.category.toLowerCase().includes('career') || item.category.toLowerCase().includes('ai'))) ||
+                        (item.topic && (item.topic.toLowerCase().includes('tech') || item.topic.toLowerCase().includes('edu') || item.topic.toLowerCase().includes('code') || item.topic.toLowerCase().includes('career') || item.topic.toLowerCase().includes('ai'))) ||
+                        (item.title && (item.title.toLowerCase().includes('tech') || item.title.toLowerCase().includes('course') || item.title.toLowerCase().includes('learn') || item.title.toLowerCase().includes('python') || item.title.toLowerCase().includes('coding') || item.title.toLowerCase().includes('developer') || item.title.toLowerCase().includes('ai') || item.title.toLowerCase().includes('certificate')))
+                      }
+                    />
+                  )}
+                </React.Fragment>
+              );
             })
           )}
         </div>

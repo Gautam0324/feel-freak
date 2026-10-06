@@ -3,6 +3,7 @@ import { Debate, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { VideoPlayer } from '../../components/common/VideoPlayer';
+import { InFeedSponsorCard } from '../../components/common/InFeedSponsorCard';
 import { Scale, MessageSquare, Share2, Loader2 } from 'lucide-react';
 
 interface DebatesViewProps {
@@ -194,16 +195,16 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
 
       {/* Debates Cards */}
       <div className="flex flex-col gap-4">
-        {visibleDebates.map((deb) => {
+        {visibleDebates.map((deb, idx) => {
           const total = deb.votesA + deb.votesB || 1;
           const pctA = Math.round((deb.votesA / total) * 100);
           const pctB = Math.round((deb.votesB / total) * 100);
           const isAuthor = deb.authorId === currentUser?.id || deb.authorUsername === currentUser?.username;
 
           return (
-            <div
-              key={deb.id}
-              className="p-6 rounded-2xl border transition-all space-y-4 shadow-sm"
+            <React.Fragment key={deb.id}>
+              <div
+                className="p-6 rounded-2xl border transition-all space-y-4 shadow-sm"
               style={{
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border)',
@@ -445,8 +446,28 @@ export const DebatesView: React.FC<DebatesViewProps> = ({
                 </div>
               </div>
             </div>
-          );
-        })}
+
+            {/* In-Feed Rotating Sponsored Partner Creative (Every 4 to 5 debates) */}
+            {(idx + 1) % 5 === 0 && (
+              <InFeedSponsorCard 
+                index={idx} 
+                seed={deb.id} 
+                category={deb.category}
+                isTravel={
+                  (deb.category && (deb.category.toLowerCase().includes('travel') || deb.category.toLowerCase().includes('hotel') || deb.category.toLowerCase().includes('trip') || deb.category.toLowerCase().includes('tourism'))) ||
+                  (deb.communityName && deb.communityName.toLowerCase().includes('travel')) ||
+                  (deb.title && (deb.title.toLowerCase().includes('travel') || deb.title.toLowerCase().includes('hotel') || deb.title.toLowerCase().includes('flight') || deb.title.toLowerCase().includes('vacation') || deb.title.toLowerCase().includes('destination')))
+                }
+                isEduTech={
+                  (deb.category && (deb.category.toLowerCase().includes('tech') || deb.category.toLowerCase().includes('edu') || deb.category.toLowerCase().includes('code') || deb.category.toLowerCase().includes('ai') || deb.category.toLowerCase().includes('career'))) ||
+                  (deb.communityName && (deb.communityName.toLowerCase().includes('tech') || deb.communityName.toLowerCase().includes('code') || deb.communityName.toLowerCase().includes('learn') || deb.communityName.toLowerCase().includes('ai'))) ||
+                  (deb.title && (deb.title.toLowerCase().includes('tech') || deb.title.toLowerCase().includes('coding') || deb.title.toLowerCase().includes('course') || deb.title.toLowerCase().includes('ai') || deb.title.toLowerCase().includes('software') || deb.title.toLowerCase().includes('developer')))
+                }
+              />
+            )}
+          </React.Fragment>
+        );
+      })}
 
         {/* Infinite Scroll Bottom Trigger & Loader */}
         {visibleCount < filtered.length && (

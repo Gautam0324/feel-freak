@@ -213,6 +213,33 @@ export const SidebarRight: React.FC<SidebarRightProps> = ({
           ) : null}
         </div>
       </div>
+
+      {/* Sponsored Partner Banner */}
+      <div className="pt-2">
+        <div className="text-[9px] uppercase font-bold tracking-[0.15em] text-neutral-400 font-mono mb-1.5 flex items-center justify-between">
+          <span>Sponsored</span>
+        </div>
+        <div 
+          className="rounded-2xl overflow-hidden border transition-all hover:opacity-95 flex items-center justify-center p-1 bg-neutral-900/5 dark:bg-white/5 shadow-sm"
+          style={{ borderColor: 'var(--color-border)' }}
+        >
+          <a
+            href="https://prf.hn/click/camref:1011lqIoc/creativeref:1100l41111"
+            rel="sponsored noopener noreferrer"
+            target="_blank"
+            className="block w-full text-center group overflow-hidden rounded-xl"
+          >
+            <img
+              src="https://creative.prf.hn/source/camref:1011lqIoc/creativeref:1100l41111"
+              width={300}
+              height={250}
+              alt="Sponsored Partner"
+              className="w-full h-auto max-w-full rounded-xl object-contain block mx-auto transition-transform duration-300 group-hover:scale-[1.02]"
+              loading="lazy"
+            />
+          </a>
+        </div>
+      </div>
     </aside>
   );
 };

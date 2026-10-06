@@ -1,17 +1,169 @@
 {
-  "date": "2026-10-05",
-  "todayCount": 1,
+  "date": "2026-10-06",
+  "todayCount": 10,
   "dailyTarget": 50,
-  "lastPostedAt": "2026-10-05T09:54:46.396Z",
-  "totalPostsAllTime": 25,
+  "lastPostedAt": "2026-10-06T06:00:50.427Z",
+  "totalPostsAllTime": 45,
   "history": [
     {
-      "id": "deb_auto_1791194073449",
+      "id": "deb_auto_1791266429626",
       "type": "DEBATE",
-      "title": "Is work-life balance a myth in the age of hustle culture?",
-      "author": "olivia_nelson_1369",
-      "timestamp": "2026-10-05T09:54:46.396Z",
+      "title": "Is Remote Work better for productivity or is In-Office essential for teamwork?",
+      "author": "the_mia_hernandez",
+      "timestamp": "2026-10-06T06:00:50.427Z",
+      "countNumberToday": 10
+    },
+    {
+      "id": "take_auto_1791265826676",
+      "type": "HOT_TAKE",
+      "title": "The IPL and Premier League are commercially massive, but nothing in modern sport",
+      "author": "mila.hill",
+      "timestamp": "2026-10-06T05:50:26.715Z",
+      "countNumberToday": 9
+    },
+    {
+      "id": "deb_auto_1791265168926",
+      "type": "DEBATE",
+      "title": "Should VAR (Video Assistant Referee) in football be abolished or kept with major reforms?",
+      "author": "olivia.johnson",
+      "timestamp": "2026-10-06T05:39:41.560Z",
+      "countNumberToday": 8
+    },
+    {
+      "id": "deb_auto_1791264619562",
+      "type": "DEBATE",
+      "title": "Should I pay more for a direct flight or save money with a connecting layover flight?",
+      "author": "mateo_y",
+      "timestamp": "2026-10-06T05:30:32.021Z",
+      "countNumberToday": 7
+    },
+    {
+      "id": "deb_auto_1791263931002",
+      "type": "DEBATE",
+      "title": "If you had to use one phone for the next 5 years: iPhone or Samsung Galaxy?",
+      "author": "raphael_larsson",
+      "timestamp": "2026-10-06T05:19:17.254Z",
+      "countNumberToday": 6
+    },
+    {
+      "id": "deb_auto_1791263271243",
+      "type": "DEBATE",
+      "title": "Should I explore 1 destination deeply (Slow Travel) or visit 4-5 cities in the same trip?",
+      "author": "elijah_mueller",
+      "timestamp": "2026-10-06T05:08:04.657Z",
+      "countNumberToday": 5
+    },
+    {
+      "id": "deb_auto_1791262671316",
+      "type": "DEBATE",
+      "title": "Can money truly buy long-term happiness?",
+      "author": "josephanderson",
+      "timestamp": "2026-10-06T04:58:03.214Z",
+      "countNumberToday": 4
+    },
+    {
+      "id": "deb_auto_1791258531580",
+      "type": "DEBATE",
+      "title": "Is Test Cricket the supreme purest form of sports, or is T20 the unavoidable future?",
+      "author": "astrid_sanchez",
+      "timestamp": "2026-10-06T04:47:46.047Z",
+      "countNumberToday": 3
+    },
+    {
+      "id": "deb_auto_1791244294991",
+      "type": "DEBATE",
+      "title": "Is Remote Work better for productivity or is In-Office essential for teamwork?",
+      "author": "francesco_torres",
+      "timestamp": "2026-10-06T00:45:34.371Z",
+      "countNumberToday": 2
+    },
+    {
+      "id": "deb_auto_1791247520439",
+      "type": "DEBATE",
+      "title": "Should I pay more to stay in the city centre or book a cheaper hotel farther out?",
+      "author": "jack_richard",
+      "timestamp": "2026-10-06T00:45:31.993Z",
       "countNumberToday": 1
+    },
+    {
+      "id": "deb_auto_1791233528505",
+      "type": "DEBATE",
+      "title": "Should I pay more to stay in the city centre or book a cheaper hotel farther out?",
+      "author": "joseph.wagner",
+      "timestamp": "2026-10-05T22:44:29.453Z",
+      "countNumberToday": 11
+    },
+    {
+      "id": "deb_auto_1791222645686",
+      "type": "DEBATE",
+      "title": "Who actually wins the sneaker and running game right now: Nike or Adidas?",
+      "author": "isabella_johnson",
+      "timestamp": "2026-10-05T22:44:18.309Z",
+      "countNumberToday": 10
+    },
+    {
+      "id": "take_auto_1791240253979",
+      "type": "HOT_TAKE",
+      "title": "Working 80 hours a week is not a badge of honor. It usually just means you don’t",
+      "author": "henry_greco",
+      "timestamp": "2026-10-05T22:44:15.928Z",
+      "countNumberToday": 9
+    },
+    {
+      "id": "deb_auto_1791226311616",
+      "type": "DEBATE",
+      "title": "Should I explore 1 destination deeply (Slow Travel) or visit 4-5 cities in the same trip?",
+      "author": "astrid_sanchez",
+      "timestamp": "2026-10-05T20:52:30.275Z",
+      "countNumberToday": 8
+    },
+    {
+      "id": "deb_auto_1791225091709",
+      "type": "DEBATE",
+      "title": "Can money truly buy long-term happiness?",
+      "author": "raphael_larsson",
+      "timestamp": "2026-10-05T20:52:12.902Z",
+      "countNumberToday": 7
+    },
+    {
+      "id": "deb_auto_1791218995520",
+      "type": "DEBATE",
+      "title": "iPhone vs. Samsung Galaxy: Which flagship reigns supreme in 2024?",
+      "author": "sophia_marino",
+      "timestamp": "2026-10-05T18:51:58.144Z",
+      "countNumberToday": 6
+    },
+    {
+      "id": "q_auto_1791204378494",
+      "type": "QUESTION",
+      "title": "Should I buy a road bike or a mountain bike for weekend adventures?",
+      "author": "olivia_dubois",
+      "timestamp": "2026-10-05T12:46:23.387Z",
+      "countNumberToday": 5
+    },
+    {
+      "id": "q_auto_1791203867355",
+      "type": "QUESTION",
+      "title": "Should I choose a regular bicycle or an e-bike for commuting?",
+      "author": "louis.lee",
+      "timestamp": "2026-10-05T12:37:52.785Z",
+      "countNumberToday": 4
+    },
+    {
+      "id": "q_auto_1791203354181",
+      "type": "QUESTION",
+      "title": "Should I choose a fitness tracker or a smartwatch for health monitoring?",
+      "author": "marco_rossi",
+      "timestamp": "2026-10-05T12:29:18.778Z",
+      "countNumberToday": 3
+    },
+    {
+      "id": "q_auto_1791202772497",
+      "type": "QUESTION",
+      "title": "Should I choose Smart LED Bulbs or Traditional Incandescent for Home Lighting?",
+      "author": "the_daniel_clark",
+      "timestamp": "2026-10-05T12:19:37.679Z",
+      "countNumberToday": 2
     },
     {
       "id": "deb_auto_1790754774935",
@@ -28,22 +180,6 @@
       "author": "alvaro_wright_9559",
       "timestamp": "2026-09-30T06:13:56.348Z",
       "countNumberToday": 7
-    },
-    {
-      "id": "q_auto_1790746855205",
-      "type": "POLL",
-      "title": "Is the hustle culture destroying our work-life balance or pushing us to our full potential?",
-      "author": "elizabeth_allen_9521",
-      "timestamp": "2026-09-30T05:41:06.311Z",
-      "countNumberToday": 6
-    },
-    {
-      "id": "q_auto_1790745411071",
-      "type": "QUESTION",
-      "title": "Would you sacrifice your free time for a better paycheck or prioritize work-life balance?",
-      "author": "andrea_mitchell_1472",
-      "timestamp": "2026-09-30T05:16:57.683Z",
-      "countNumberToday": 5
     },
     {
       "id": "deb_auto_1790736372953",
@@ -70,14 +206,6 @@
       "countNumberToday": 2
     },
     {
-      "id": "deb_auto_1790728447620",
-      "type": "DEBATE",
-      "title": "Is prioritizing work-life balance detrimental to career success?",
-      "author": "leonardo_karlsson_7794",
-      "timestamp": "2026-09-30T00:34:20.993Z",
-      "countNumberToday": 1
-    },
-    {
       "id": "q_auto_1790725388424",
       "type": "QUESTION",
       "title": "If you could only choose one: a stable but boring job or a risky one that sparks joy?",
@@ -92,14 +220,6 @@
       "author": "harper_schneider_2126",
       "timestamp": "2026-09-29T22:41:54.038Z",
       "countNumberToday": 15
-    },
-    {
-      "id": "deb_auto_1790717480002",
-      "type": "DEBATE",
-      "title": "Is the 'Hustle Culture' Destroying Our Happiness?",
-      "author": "jackson_romano_8837",
-      "timestamp": "2026-09-29T21:40:54.003Z",
-      "countNumberToday": 14
     },
     {
       "id": "deb_auto_1790714370621",
@@ -118,28 +238,12 @@
       "countNumberToday": 12
     },
     {
-      "id": "take_auto_1790707051323",
-      "type": "HOT_TAKE",
-      "title": "The glorification of work-life balance is simply a way to disguise poor work eth",
-      "author": "louis_brown_5552",
-      "timestamp": "2026-09-29T18:37:31.384Z",
-      "countNumberToday": 11
-    },
-    {
       "id": "q_auto_1790703378283",
       "type": "QUESTION",
       "title": "Would you choose job security over your passion?",
       "author": "finn_robert_7507",
       "timestamp": "2026-09-29T17:36:24.462Z",
       "countNumberToday": 10
-    },
-    {
-      "id": "deb_auto_1790699706981",
-      "type": "DEBATE",
-      "title": "Is the relentless pursuit of work-life balance overrated in today's economy?",
-      "author": "leonardo_carter_7276",
-      "timestamp": "2026-09-29T16:35:22.605Z",
-      "countNumberToday": 9
     },
     {
       "id": "q_auto_1790696039395",
@@ -166,28 +270,12 @@
       "countNumberToday": 6
     },
     {
-      "id": "take_auto_1790681350906",
-      "type": "HOT_TAKE",
-      "title": "Chasing the mythical work-life balance is just an excuse for mediocrity; if you ",
-      "author": "alejandro_dubois_5971",
-      "timestamp": "2026-09-29T11:29:11.041Z",
-      "countNumberToday": 5
-    },
-    {
       "id": "q_auto_1790679874799",
       "type": "QUESTION",
       "title": "Am I wrong for questioning my job security after my boss hinted at layoffs?",
       "author": "john_leroy_8919",
       "timestamp": "2026-09-29T11:04:38.998Z",
       "countNumberToday": 4
-    },
-    {
-      "id": "deb_auto_1790679650732",
-      "type": "DEBATE",
-      "title": "Should the pursuit of a work-life balance be at the expense of career advancement?",
-      "author": "alexander_hoffmann_3030",
-      "timestamp": "2026-09-29T11:01:03.167Z",
-      "countNumberToday": 3
     },
     {
       "id": "q_auto_1790679345554",

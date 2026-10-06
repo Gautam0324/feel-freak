@@ -3,6 +3,7 @@ import { Question, User, Community } from '../../types';
 import { api } from '../../lib/api';
 import { ReactionBar } from '../../components/common/ReactionBar';
 import { VideoPlayer } from '../../components/common/VideoPlayer';
+import { InFeedSponsorCard } from '../../components/common/InFeedSponsorCard';
 import { HelpCircle, Plus, Share2, MessageSquare, Image as ImageIcon, X, Loader2 } from 'lucide-react';
 
 interface QuestionsViewProps {
@@ -273,7 +274,7 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
 
       {/* Questions Grid */}
       <div className="flex flex-col gap-4">
-        {visibleQuestions.map((q: any) => {
+        {visibleQuestions.map((q: any, idx: number) => {
           const isPoll = (q.options && q.options.length > 0) || (q.votesYes > 0 || q.votesNo > 0);
           const isQnA = !isPoll;
           const total = q.votesYes + q.votesNo || 1;
@@ -281,9 +282,9 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
           const pctNo = Math.round((q.votesNo / total) * 100);
 
           return (
-            <div
-              key={q.id}
-              className="p-6 rounded-2xl border transition-all space-y-4 shadow-sm"
+            <React.Fragment key={q.id}>
+              <div
+                className="p-6 rounded-2xl border transition-all space-y-4 shadow-sm"
               style={{
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border)',
@@ -693,8 +694,28 @@ export const QuestionsView: React.FC<QuestionsViewProps> = ({
                 </div>
               )}
             </div>
-          );
-        })}
+
+            {/* In-Feed Rotating Sponsored Partner Creative (Every 4 to 5 questions) */}
+            {(idx + 1) % 5 === 0 && (
+              <InFeedSponsorCard 
+                index={idx} 
+                seed={q.id} 
+                category={q.category}
+                isTravel={
+                  (q.category && (q.category.toLowerCase().includes('travel') || q.category.toLowerCase().includes('hotel') || q.category.toLowerCase().includes('trip') || q.category.toLowerCase().includes('vacation'))) ||
+                  (q.communityName && q.communityName.toLowerCase().includes('travel')) ||
+                  (q.title && (q.title.toLowerCase().includes('travel') || q.title.toLowerCase().includes('hotel') || q.title.toLowerCase().includes('flight') || q.title.toLowerCase().includes('resort') || q.title.toLowerCase().includes('trip')))
+                }
+                isEduTech={
+                  (q.category && (q.category.toLowerCase().includes('tech') || q.category.toLowerCase().includes('edu') || q.category.toLowerCase().includes('code') || q.category.toLowerCase().includes('learn') || q.category.toLowerCase().includes('career') || q.category.toLowerCase().includes('ai'))) ||
+                  (q.communityName && (q.communityName.toLowerCase().includes('tech') || q.communityName.toLowerCase().includes('code') || q.communityName.toLowerCase().includes('learn') || q.communityName.toLowerCase().includes('ai'))) ||
+                  (q.title && (q.title.toLowerCase().includes('tech') || q.title.toLowerCase().includes('coding') || q.title.toLowerCase().includes('course') || q.title.toLowerCase().includes('career') || q.title.toLowerCase().includes('python') || q.title.toLowerCase().includes('developer') || q.title.toLowerCase().includes('ai')))
+                }
+              />
+            )}
+          </React.Fragment>
+        );
+      })}
 
         {/* Infinite Scroll Bottom Trigger & Loader */}
         {visibleCount < filtered.length && (

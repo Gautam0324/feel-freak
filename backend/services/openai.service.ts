@@ -246,77 +246,91 @@ Return ONLY valid JSON matching this format:
     const fileName = `post_ai_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.png`;
     const filePath = path.join(uploadsDir, fileName);
 
-    // 1. Craft an ultra-detailed cinematic photo prompt via GPT-4o-mini
-    let detailedPrompt = `Ultra-photorealistic cinematic 8k editorial documentary photograph representing "${topic}" in ${category || 'General'}. Masterpiece, sharp focus, 35mm lens, atmospheric natural lighting, hyperrealistic textures, perfectly rendered details, no text, no watermark, no CGI cartoon look.`;
+    // 1. Primary Priority: Search and fetch genuine REAL-WORLD web editorial photos (Google / Web Images)
+    try {
+      const cleanSearch = topic
+        .replace(/Should I choose/gi, '')
+        .replace(/or /gi, ' vs ')
+        .replace(/Which .* rules/gi, '')
+        .replace(/[?]/g, '')
+        .trim();
+      const searchQuery = `${cleanSearch} real photography review`;
 
-    if (openai) {
-      try {
-        const promptRes = await openai.chat.completions.create({
-          model: 'gpt-4o-mini',
-          messages: [
-            {
-              role: 'system',
-              content: `You are an elite National Geographic & Vogue photographer. Write a concise 20-word description of a stunning, ultra-realistic real-world scene capturing the subject of this question. Describe lighting, focal depth, setting, and tactile materials. Do NOT use words, text, or logos.`
-            },
-            {
-              role: 'user',
-              content: `Topic: "${topic}"\nCategory: "${category || 'Life'}"`
-            }
-          ],
-          temperature: 0.7,
-          max_tokens: 80
+      const vqdRes = await fetch(`https://duckduckgo.com/?q=${encodeURIComponent(searchQuery)}&t=h_&iax=images&ia=images`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' }
+      });
+      const html = await vqdRes.text();
+      const vqd = html.match(/vqd=([0-9-]+)/)?.[1] || html.match(/vqd="([0-9-]+)"/)?.[1];
+
+      if (vqd) {
+        const apiRes = await fetch(`https://duckduckgo.com/i.js?l=us-en&o=json&q=${encodeURIComponent(searchQuery)}&vqd=${vqd}&f=,,,type:photo`, {
+          headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' }
         });
+        if (apiRes.ok) {
+          const data = await apiRes.json();
+          const candidates = (data.results || []).filter((r: any) => 
+            r.image && 
+            !r.image.includes('lookaside.fbsbx') && 
+            !r.image.includes('aliexpress') &&
+            !r.image.includes('shutterstock') &&
+            !r.image.includes('istockphoto')
+          );
 
-        const customPrompt = promptRes.choices[0]?.message?.content?.trim();
-        if (customPrompt && customPrompt.length > 10) {
-          detailedPrompt = `Ultra-photorealistic 8k documentary photograph, award winning realism: ${customPrompt.replace(/["']/g, '')}. Sharp focus, cinematic depth of field, authentic real-life atmosphere, no text.`;
-        }
-      } catch (e) {}
+          for (const item of candidates.slice(0, 4)) {
+            try {
+              const controller = new AbortController();
+              const timeout = setTimeout(() => controller.abort(), 6000);
+              const imgRes = await fetch(item.image, {
+                headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36' },
+                signal: controller.signal
+              });
+              clearTimeout(timeout);
 
-      // 2. Generate Ultra-HD Masterpiece using OpenAI native gpt-image-1
-      try {
-        console.log(`[FeelFreak Image Generator] 🎨 Generating Ultra-HD Image via OpenAI gpt-image-1...`);
-        const result = await openai.images.generate({
-          model: 'gpt-image-1',
-          prompt: detailedPrompt,
-          n: 1,
-          size: '1024x1024',
-        });
-
-        if (result.data && result.data[0]?.b64_json) {
-          const buffer = Buffer.from(result.data[0].b64_json, 'base64');
-          fs.writeFileSync(filePath, buffer);
-          console.log(`[FeelFreak Image Generator] 💾 Saved Ultra-HD (1024x1024, ${(buffer.length / 1024).toFixed(1)} KB) AI image to /uploads/post/${fileName}`);
-          return `/uploads/post/${fileName}`;
-        } else if (result.data && result.data[0]?.url) {
-          const imgRes = await fetch(result.data[0].url);
-          if (imgRes.ok) {
-            const arrayBuffer = await imgRes.arrayBuffer();
-            fs.writeFileSync(filePath, Buffer.from(arrayBuffer));
-            console.log(`[FeelFreak Image Generator] 💾 Downloaded & saved Ultra-HD image to /uploads/post/${fileName}`);
-            return `/uploads/post/${fileName}`;
+              if (imgRes.ok) {
+                const contentType = imgRes.headers.get('content-type') || '';
+                if (contentType.includes('image')) {
+                  const arrayBuffer = await imgRes.arrayBuffer();
+                  if (arrayBuffer.byteLength > 25000) { // genuine full-res photo
+                    fs.writeFileSync(filePath, Buffer.from(arrayBuffer));
+                    console.log(`[FeelFreak Image Generator] 🌐 Saved genuine real-world Google/Web photo for "${topic}" -> /uploads/post/${fileName}`);
+                    return `/uploads/post/${fileName}`;
+                  }
+                }
+              }
+            } catch (e) {}
           }
         }
-      } catch (openAiImgErr: any) {
-        console.warn('[FeelFreak Image Generator] OpenAI image model notice:', openAiImgErr.message);
       }
+    } catch (realWebErr: any) {
+      console.warn('[FeelFreak Image Generator] Web image search notice:', realWebErr.message);
     }
 
-    // 3. Ultra-HD Flux Realism Fallback with enhance=true
+    // 2. Secondary Priority: Pristine real photograph from Unsplash editorial index
     try {
-      const encodedPrompt = encodeURIComponent(detailedPrompt);
-      const randomSeed = Math.floor(100000 + Math.random() * 900000);
-      const fluxRealismUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1280&height=720&nologo=true&seed=${randomSeed}&model=flux-realism&enhance=true`;
-
-      const res = await fetch(fluxRealismUrl);
-      if (res.ok) {
-        const arrayBuffer = await res.arrayBuffer();
-        fs.writeFileSync(filePath, Buffer.from(arrayBuffer));
-        console.log(`[FeelFreak Image Generator] 💾 Saved Flux-Realism image to /uploads/post/${fileName}`);
-        return `/uploads/post/${fileName}`;
+      const searchTerms = `${topic} ${category || ''}`.replace(/[^\w\s]/gi, ' ').trim().slice(0, 60);
+      const unsplashApiUrl = `https://unsplash.com/napi/search/photos?query=${encodeURIComponent(searchTerms)}&per_page=5`;
+      const unsplashRes = await fetch(unsplashApiUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        }
+      });
+      if (unsplashRes.ok) {
+        const data = await unsplashRes.json();
+        if (data.results && data.results.length > 0) {
+          const photoUrl = data.results[0].urls?.regular || data.results[0].urls?.full || data.results[0].urls?.small;
+          if (photoUrl) {
+            const imgRes = await fetch(photoUrl);
+            if (imgRes.ok) {
+              const arrayBuffer = await imgRes.arrayBuffer();
+              fs.writeFileSync(filePath, Buffer.from(arrayBuffer));
+              console.log(`[FeelFreak Image Generator] 📸 Saved pristine Unsplash HD real photo to /uploads/post/${fileName}`);
+              return `/uploads/post/${fileName}`;
+            }
+          }
+        }
       }
-    } catch (saveErr: any) {
-      console.warn('[FeelFreak Image Generator] Fallback save error:', saveErr.message);
+    } catch (unsplashErr: any) {
+      console.warn('[FeelFreak Image Generator] Unsplash fetch notice:', unsplashErr.message);
     }
 
     return `/uploads/post/post_ai_default.png`;
@@ -384,30 +398,40 @@ Return ONLY valid JSON matching this format:
 
     try {
       const existingList = (params.existingTitles || []).slice(0, 30).join('; ');
+      const currentYear = new Date().getFullYear();
 
       const prompt = params.type === 'QUESTION'
         ? `Generate ONE short, relatable, realistic consumer choice question ("Should I choose X or Y for [Specific Goal/Use Case]?").
 CRITICAL RULES:
 - Length: 10 to 20 words.
+- Use the CURRENT YEAR (${currentYear}) for any year references. NEVER use outdated years like 2022, 2023, 2024, or 2025.
+- When referencing technology, phones, or hardware, ALWAYS use current or latest models (e.g. iPhone 16 / iPhone 17, Samsung Galaxy S25 / S26, MacBook M3/M4, RTX 50-series, etc. NEVER refer to obsolete models like iPhone 15 or Galaxy S23 as modern).
 - Specific and concrete (e.g., "Should I buy an OLED monitor for office work or stick with dual 4K IPS?", "Should I buy a hybrid car for city commute or full electric?", "Should I hire a personal trainer or follow a structured lifting app?").
+- DO NOT generate cliché workplace hustle / work-life balance / burnout / 4-day work week questions (e.g. "Is work-life balance a myth in hustle culture?", "Should you sacrifice health for career?", etc. are STRICTLY FORBIDDEN). Focus on tangible real-life consumer choices, purchases, lifestyles, and concrete debates.
 - DO NOT repeat generic topics like "quality vs price in tech gadgets".
 - RECENT EXISTING TITLES TO AVOID: ${existingList || 'None'}`
         : params.isBrand
         ? `Generate ONE high-stakes consumer showdown between two popular brands, products, or services.
 CRITICAL RULES:
+- Use the CURRENT YEAR (${currentYear}) for any year references. NEVER use outdated past years like 2022, 2023, 2024, or 2025.
+- Must compare CURRENT or upcoming flagship generations (e.g. iPhone 16 Pro / iPhone 17 vs Samsung Galaxy S25 / S26, Sony A7V vs Canon R5 II, etc.).
 - Must have punchy, SHORT Side A and Side B options (MAX 8 to 15 words each).
-- Example Title: "Spotify Premium or Apple Music: Which audio ecosystem is better in 2026?"
+- Example Title: "Spotify Premium or Apple Music: Which audio ecosystem is better in ${currentYear}?"
   - Side A: "Spotify (Superior AI music discovery & shared playlists)"
   - Side B: "Apple Music (Lossless audio fidelity & crisp Spatial Audio)"
 - RECENT EXISTING TITLES TO AVOID: ${existingList || 'None'}`
         : `Generate ONE compelling, high-conviction decision debate topic across everyday life, work, tech, fitness, travel, food, or finance.
 CRITICAL RULES:
+- Use the CURRENT YEAR (${currentYear}) for any year references. NEVER use outdated years.
 - Title format: Relatable choice question ("Should I choose X or Y for [Context]?").
 - Side A & Side B MUST BE SHORT, PUNCHY, AND CONCISE (Maximum 8 to 15 words each). Never write a wall of text or full paragraph for Option A / Option B.
 - Description: Exactly 1 clean sentence explaining the dilemma.
 - RECENT EXISTING TITLES TO AVOID: ${existingList || 'None'}`;
 
-      const systemPrompt = `You are a consumer decision architect for FeelFreak.com. You craft diverse, non-repetitive consumer questions and debates with SHORT, CONCISE options.
+      const systemPrompt = `You are a consumer decision architect for FeelFreak.com. The current year is ${currentYear}. You craft diverse, ultra-modern, non-repetitive consumer questions and debates with SHORT, CONCISE options.
+CRITICAL TEMPORAL ACCURACY:
+- Always use the current year ${currentYear}. NEVER output 2022, 2023, or 2024.
+- When generating smartphone / tech / car comparisons, reference modern active flagships (e.g., iPhone 16/17, Galaxy S25/S26, Tesla Model 3/Y refresh, etc.).
 RETURN ONLY JSON:
 {
   "type": "${params.type}",
