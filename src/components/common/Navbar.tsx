@@ -14,7 +14,9 @@ import {
   Users,
   ChevronRight,
   Loader2,
-  X
+  X,
+  Smartphone,
+  Download
 } from 'lucide-react';
 import { User, Notification, Debate, Community } from '../../types';
 import { NotificationDropdown } from './NotificationDropdown';
@@ -322,8 +324,19 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Action Controls & Gamification Badges */}
-        {/* Action Controls & Gamification Badges */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {/* Download Mobile App Button */}
+          <a
+            href="https://expo.dev/accounts/gautam-0314/projects/feelfreak/builds/6b02324f-271e-4cfc-b225-77b4115263dd"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Download Android APK"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all border border-[#00ADA5]/40 hover:border-[#00ADA5] text-[#00ADA5] hover:bg-[#00ADA5]/10 shrink-0 cursor-pointer"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-[#00ADA5]" />
+            <span className="hidden sm:inline">Get App</span>
+            <span className="sm:hidden">App</span>
+          </a>
           {user ? (
             <>
               {/* Active Daily Streak Indicator Badge */}
