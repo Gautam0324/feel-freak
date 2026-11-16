@@ -9,8 +9,9 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
-import { Flame, Shield, ArrowRight, UserPlus, LogIn } from 'lucide-react-native';
+import { Flame, Shield, ArrowRight, UserPlus, LogIn, Eye, EyeOff } from 'lucide-react-native';
 import { api } from '../api';
 import { User } from '../types';
 
@@ -23,6 +24,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -70,10 +72,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
       <View style={styles.card}>
         {/* Header / Logo */}
         <View style={styles.header}>
-          <View style={styles.logoBadge}>
-            <Flame size={28} color="#f59e0b" />
-          </View>
-          <Text style={styles.brandTitle}>FEELFREAK</Text>
+          <Image
+            source={require('../../assets/feel-freak-brand-logo.png')}
+            style={{ width: 68, height: 68, marginBottom: 4 }}
+            resizeMode="contain"
+          />
+          <Text style={{ color: '#00ADA5', fontSize: 26, fontWeight: '900', letterSpacing: -0.5 }}>
+            feel freak
+          </Text>
           <Text style={styles.brandSubtitle}>HIGH-CONVICTION DEBATE & IDENTITY</Text>
         </View>
 
@@ -110,15 +116,29 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
           />
 
           <Text style={styles.inputLabel}>PASSWORD</Text>
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            placeholder="••••••••••••"
-            placeholderTextColor="#525252"
-            secureTextEntry
-            autoCapitalize="none"
-            style={styles.input}
-          />
+          <View style={styles.passwordContainer}>
+            <TextInput
+              value={password}
+              onChangeText={setPassword}
+              placeholder="••••••••••••"
+              placeholderTextColor="#525252"
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              style={styles.passwordInput}
+            />
+            <TouchableOpacity
+              onPress={() => setShowPassword((prev) => !prev)}
+              style={styles.eyeBtn}
+              activeOpacity={0.7}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              {showPassword ? (
+                <EyeOff size={18} color="#9ca3af" />
+              ) : (
+                <Eye size={18} color="#9ca3af" />
+              )}
+            </TouchableOpacity>
+          </View>
 
           {mode === 'SIGNUP' && (
             <>
@@ -174,16 +194,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#050505',
+    backgroundColor: '#f8fafc',
     justifyContent: 'center',
     padding: 20,
   },
   card: {
-    backgroundColor: '#121212',
+    backgroundColor: '#ffffff',
     borderRadius: 24,
     padding: 24,
     borderWidth: 1,
-    borderColor: '#262626',
+    borderColor: '#e2e8f0',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 3,
   },
   header: {
     alignItems: 'center',
@@ -193,22 +218,22 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: 'rgba(0, 173, 165, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.3)',
+    borderColor: 'rgba(0, 173, 165, 0.25)',
     marginBottom: 10,
   },
   brandTitle: {
-    color: '#ffffff',
+    color: '#0f172a',
     fontSize: 22,
     fontWeight: '900',
     letterSpacing: 2,
     fontFamily: 'monospace',
   },
   brandSubtitle: {
-    color: '#737373',
+    color: '#64748b',
     fontSize: 9,
     fontWeight: 'bold',
     fontFamily: 'monospace',
@@ -217,12 +242,12 @@ const styles = StyleSheet.create({
   },
   tabSwitcher: {
     flexDirection: 'row',
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#f1f5f9',
     borderRadius: 12,
     padding: 4,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#1f1f1f',
+    borderColor: '#e2e8f0',
   },
   tabBtn: {
     flex: 1,
@@ -231,40 +256,62 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabBtnActive: {
-    backgroundColor: '#f59e0b',
+    backgroundColor: '#00ADA5',
   },
   tabText: {
-    color: '#737373',
+    color: '#64748b',
     fontSize: 11,
     fontWeight: '900',
     fontFamily: 'monospace',
   },
   tabTextActive: {
-    color: '#000000',
+    color: '#ffffff',
   },
   form: {
     gap: 10,
     marginBottom: 16,
   },
   inputLabel: {
-    color: '#a3a3a3',
+    color: '#475569',
     fontSize: 10,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
   input: {
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#ffffff',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#333333',
-    color: '#ffffff',
+    borderColor: '#cbd5e1',
+    color: '#0f172a',
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
     marginBottom: 4,
   },
+  passwordContainer: {
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  passwordInput: {
+    flex: 1,
+    color: '#0f172a',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
+  eyeBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   submitBtn: {
-    backgroundColor: '#f59e0b',
+    backgroundColor: '#00ADA5',
     borderRadius: 12,
     paddingVertical: 12,
     flexDirection: 'row',
@@ -274,13 +321,13 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   submitBtnText: {
-    color: '#000000',
+    color: '#ffffff',
     fontSize: 12,
     fontWeight: '900',
     fontFamily: 'monospace',
   },
   footerNote: {
-    color: '#525252',
+    color: '#94a3b8',
     fontSize: 10,
     textAlign: 'center',
     fontFamily: 'monospace',

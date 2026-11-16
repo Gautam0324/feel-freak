@@ -13,7 +13,10 @@
     "test:redis": "npx tsx scripts/test-redis.ts",
     "traffic": "npx tsx scripts/traffic-stream.ts",
     "traffic:3k": "npx tsx scripts/traffic-burst-3k.ts",
-    "traffic:1m-referral": "npx tsx scripts/push-1m-referrals.ts"
+    "traffic:1m-referral": "npx tsx scripts/push-1m-referrals.ts",
+    "pm2:start": "pm2 start ecosystem.config.cjs",
+    "pm2:stop": "pm2 stop ecosystem.config.cjs",
+    "pm2:restart": "pm2 restart ecosystem.config.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -47,6 +47,7 @@ async function run() {
 
   const proc = spawn('npx', ['next', ...nextArgs], {
     stdio: 'inherit',
+    shell: true,
     env: { ...process.env, PORT: String(targetPort) }
   });
 
@@ -56,6 +57,7 @@ async function run() {
     console.log(`\x1b[36m⚡ Starting automated traffic streamer in background...\x1b[0m\n`);
     trafficProc = spawn('npx', ['tsx', 'scripts/traffic-stream.ts'], {
       stdio: 'inherit',
+      shell: true,
       env: { ...process.env, PORT: String(targetPort) }
     });
 
@@ -64,10 +66,31 @@ async function run() {
     });
   }
 
+  // Optionally launch mobile app bundler alongside web server if START_MOBILE=true
+  let mobileProc = null;
+  if (process.env.START_MOBILE === 'true') {
+    console.log(`\x1b[35m📱 Starting FeelFreak Mobile App bundler...\x1b[0m\n`);
+    mobileProc = spawn('npx', ['expo', 'start'], {
+      cwd: './mobile',
+      stdio: 'inherit',
+      shell: true,
+      env: { ...process.env }
+    });
+
+    mobileProc.on('error', (err) => {
+      console.error('\x1b[31m⚠️ Mobile bundler failed to launch:\x1b[0m', err.message);
+    });
+  }
+
   const cleanExit = (code) => {
     if (trafficProc) {
       try {
         trafficProc.kill('SIGINT');
+      } catch (e) {}
+    }
+    if (mobileProc) {
+      try {
+        mobileProc.kill('SIGINT');
       } catch (e) {}
     }
     process.exit(code || 0);

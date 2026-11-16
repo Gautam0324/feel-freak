@@ -14,6 +14,8 @@ import {
 import { Swords, Plus, ShieldCheck, Flame, Trophy, X } from 'lucide-react-native';
 import { api } from '../api';
 import { FreakBattle, User } from '../types';
+import { useTheme } from '../context/ThemeContext';
+import { useAuthModal } from '../context/AuthModalContext';
 
 interface FreakBattlesScreenProps {
   navigation: any;
@@ -23,6 +25,8 @@ interface FreakBattlesScreenProps {
 export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
   currentUser,
 }) => {
+  const { theme } = useTheme();
+  const { requireAuth } = useAuthModal();
   const [battles, setBattles] = useState<FreakBattle[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [actingId, setActingId] = useState<string | null>(null);
@@ -78,32 +82,36 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
   };
 
   const handleVote = async (battleId: string, side: 'A' | 'B') => {
-    try {
-      const res = await api.voteBattle(battleId, side);
-      setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
-    } catch (e) {
-      console.error(e);
-    }
+    requireAuth(async () => {
+      try {
+        const res = await api.voteBattle(battleId, side);
+        setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
+      } catch (e) {
+        console.error(e);
+      }
+    });
   };
 
   const handleRespond = async (battleId: string, action: 'ACCEPT' | 'REJECT') => {
-    try {
-      setActingId(battleId);
-      const res = await api.respondToBattleChallenge(battleId, action);
-      setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setActingId(null);
-    }
+    requireAuth(async () => {
+      try {
+        setActingId(battleId);
+        const res = await api.respondToBattleChallenge(battleId, action);
+        setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setActingId(null);
+      }
+    });
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.bgPrimary }]}>
       <FlatList
         data={battles}
         keyExtractor={(b) => b.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadBattles} tintColor="#ef4444" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadBattles} tintColor={theme.primary} />}
         contentContainerStyle={styles.listContent}
         renderItem={({ item: b }) => {
           const totalVotes = (b.userA?.votes || 0) + (b.userB?.votes || 0) || 1;
@@ -111,7 +119,7 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
           const isChallengedHost = b.userB?.userId === currentUser?.id || b.userB?.username === currentUser?.username;
 
           return (
-            <View style={styles.card}>
+            <View style={[styles.card, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
               {/* Matchup Announcement Header */}
               <View style={styles.matchupBanner}>
                 <View style={styles.vsRow}>
@@ -119,14 +127,14 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
                   <View style={styles.vsBadge}>
                     <Text style={styles.vsText}>VS</Text>
                   </View>
-                  <Text style={styles.combatantB}>@{b.userB?.username || 'Host'}</Text>
+                  <Text style={[styles.combatantB, { color: theme.textPrimary }]}>@{b.userB?.username || 'Host'}</Text>
                 </View>
-                <View style={styles.statusBadge}>
-                  <Text style={styles.statusText}>{b.status}</Text>
+                <View style={[styles.statusBadge, { backgroundColor: theme.pillBg, borderColor: theme.border }]}>
+                  <Text style={[styles.statusText, { color: theme.textMuted }]}>{b.status}</Text>
                 </View>
               </View>
 
-              <Text style={styles.topic}>"{b.topic}"</Text>
+              <Text style={[styles.topic, { color: theme.textPrimary }]}>"{b.topic}"</Text>
 
               {/* Host Accept / Reject Bar if PENDING */}
               {isChallengedHost && b.status === 'PENDING' && (
@@ -155,18 +163,36 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
               <View style={styles.votingSection}>
                 <TouchableOpacity
                   onPress={() => handleVote(b.id, 'A')}
-                  style={[styles.voteButton, b.userVote === 'A' && styles.voteButtonActive]}
+                  activeOpacity={0.75}
+                  style={[
+                    styles.voteButton,
+                    { backgroundColor: theme.surfaceHover, borderColor: theme.border },
+                    b.userVote === 'A' && styles.voteButtonActive,
+                  ]}
                 >
-                  <Text style={styles.voteSideText}>{b.userA?.stance || 'PRO'}</Text>
-                  <Text style={styles.voteCountText}>{pctA}%</Text>
+                  <Text style={[styles.voteSideText, { color: theme.textPrimary }]} numberOfLines={2}>
+                    {b.userA?.stance || 'PRO'}
+                  </Text>
+                  <View style={styles.pctBadge}>
+                    <Text style={styles.voteCountText}>{pctA}%</Text>
+                  </View>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   onPress={() => handleVote(b.id, 'B')}
-                  style={[styles.voteButton, b.userVote === 'B' && styles.voteButtonActive]}
+                  activeOpacity={0.75}
+                  style={[
+                    styles.voteButton,
+                    { backgroundColor: theme.surfaceHover, borderColor: theme.border },
+                    b.userVote === 'B' && styles.voteButtonActive,
+                  ]}
                 >
-                  <Text style={styles.voteSideText}>{b.userB?.stance || 'CON'}</Text>
-                  <Text style={styles.voteCountText}>{100 - pctA}%</Text>
+                  <Text style={[styles.voteSideText, { color: theme.textPrimary }]} numberOfLines={2}>
+                    {b.userB?.stance || 'CON'}
+                  </Text>
+                  <View style={styles.pctBadge}>
+                    <Text style={styles.voteCountText}>{100 - pctA}%</Text>
+                  </View>
                 </TouchableOpacity>
               </View>
             </View>
@@ -176,8 +202,8 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
 
       {/* Floating (+) Host Battle Action Button */}
       <TouchableOpacity
-        onPress={() => setShowHostModal(true)}
-        style={styles.fab}
+        onPress={() => requireAuth(() => setShowHostModal(true))}
+        style={[styles.fab, { backgroundColor: '#f59e0b' }]}
         activeOpacity={0.85}
       >
         <Swords size={20} color="#000000" />
@@ -192,56 +218,56 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
         onRequestClose={() => setShowHostModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
             <View style={styles.modalHeader}>
               <View style={styles.modalTitleRow}>
                 <Swords size={18} color="#ef4444" />
-                <Text style={styles.modalTitle}>HOST 1v1 BATTLE</Text>
+                <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>HOST 1v1 BATTLE</Text>
               </View>
               <TouchableOpacity onPress={() => setShowHostModal(false)} style={styles.closeBtn}>
-                <X size={18} color="#737373" />
+                <X size={18} color={theme.textMuted} />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.inputLabel}>OPPONENT @USERNAME</Text>
+            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>OPPONENT @USERNAME</Text>
             <TextInput
               value={opponentUsername}
               onChangeText={setOpponentUsername}
               placeholder="e.g. akash, elena, or rival"
-              placeholderTextColor="#525252"
+              placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
-              style={styles.input}
+              style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.border, color: theme.textPrimary }]}
             />
 
-            <Text style={styles.inputLabel}>DEBATE TOPIC</Text>
+            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>DEBATE TOPIC</Text>
             <TextInput
               value={topic}
               onChangeText={setTopic}
               placeholder="e.g. Is AGI possible with LLMs alone?"
-              placeholderTextColor="#525252"
+              placeholderTextColor={theme.textMuted}
               multiline
-              style={[styles.input, { height: 60 }]}
+              style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, height: 60 }]}
             />
 
             <View style={styles.stanceRow}>
               <View style={styles.stanceCol}>
-                <Text style={styles.inputLabel}>YOUR STANCE</Text>
+                <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>YOUR STANCE</Text>
                 <TextInput
                   value={userStance}
                   onChangeText={setUserStance}
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.border, color: theme.textPrimary }]}
                   placeholder="PRO"
-                  placeholderTextColor="#525252"
+                  placeholderTextColor={theme.textMuted}
                 />
               </View>
               <View style={styles.stanceCol}>
-                <Text style={styles.inputLabel}>THEIR STANCE</Text>
+                <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>THEIR STANCE</Text>
                 <TextInput
                   value={opponentStance}
                   onChangeText={setOpponentStance}
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.border, color: theme.textPrimary }]}
                   placeholder="CON"
-                  placeholderTextColor="#525252"
+                  placeholderTextColor={theme.textMuted}
                 />
               </View>
             </View>
@@ -271,41 +297,45 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#050505',
   },
   listContent: {
     padding: 16,
-    gap: 14,
+    paddingBottom: 90,
   },
   card: {
-    backgroundColor: '#121212',
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: '#262626',
+    marginBottom: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
   matchupBanner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   vsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+    flexShrink: 1,
   },
   combatantA: {
-    color: '#f59e0b',
-    fontWeight: '900',
+    color: '#d97706',
+    fontWeight: '800',
     fontSize: 13,
     fontFamily: 'monospace',
   },
   vsBadge: {
-    backgroundColor: 'rgba(239, 68, 68, 0.2)',
-    paddingHorizontal: 5,
+    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 6,
   },
   vsText: {
     color: '#ef4444',
@@ -314,128 +344,129 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
   },
   combatantB: {
-    color: '#ffffff',
-    fontWeight: '900',
+    fontWeight: '800',
     fontSize: 13,
     fontFamily: 'monospace',
   },
   statusBadge: {
-    backgroundColor: '#1c1c1c',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#333333',
   },
   statusText: {
-    color: '#a3a3a3',
     fontSize: 9,
-    fontWeight: 'bold',
+    fontWeight: '800',
     fontFamily: 'monospace',
   },
   topic: {
-    color: '#e5e5e5',
     fontSize: 16,
-    fontWeight: 'bold',
-    fontStyle: 'italic',
-    marginBottom: 14,
+    fontWeight: '700',
+    marginBottom: 16,
+    lineHeight: 24,
   },
   respondContainer: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderRadius: 12,
-    padding: 12,
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    borderRadius: 14,
+    padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
-    marginBottom: 12,
+    borderColor: 'rgba(239, 68, 68, 0.25)',
+    marginBottom: 14,
   },
   challengeAlert: {
-    color: '#f87171',
+    color: '#ef4444',
     fontSize: 11,
     fontWeight: 'bold',
-    marginBottom: 8,
+    marginBottom: 10,
     fontFamily: 'monospace',
   },
   respondButtons: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   acceptBtn: {
     flex: 1,
     backgroundColor: '#10b981',
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingVertical: 10,
+    borderRadius: 10,
     alignItems: 'center',
   },
   acceptBtnText: {
-    color: '#000000',
-    fontSize: 11,
+    color: '#ffffff',
+    fontSize: 12,
     fontWeight: '900',
     fontFamily: 'monospace',
   },
   rejectBtn: {
     flex: 1,
-    backgroundColor: '#171717',
-    paddingVertical: 8,
-    borderRadius: 8,
+    backgroundColor: '#ffffff',
+    paddingVertical: 10,
+    borderRadius: 10,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.4)',
   },
   rejectBtnText: {
-    color: '#f87171',
-    fontSize: 11,
+    color: '#ef4444',
+    fontSize: 12,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
   votingSection: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 12,
   },
   voteButton: {
     flex: 1,
-    backgroundColor: '#171717',
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#262626',
+    minHeight: 90,
+    justifyContent: 'space-between',
   },
   voteButtonActive: {
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
     borderColor: '#f59e0b',
   },
   voteSideText: {
-    color: '#ffffff',
     fontSize: 12,
-    fontWeight: '900',
-    fontFamily: 'monospace',
-    marginBottom: 2,
+    lineHeight: 17,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  pctBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
   voteCountText: {
-    color: '#f59e0b',
-    fontSize: 13,
-    fontWeight: 'black',
+    color: '#b45309',
+    fontSize: 12,
+    fontWeight: '900',
     fontFamily: 'monospace',
   },
   fab: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 24,
     right: 20,
     backgroundColor: '#f59e0b',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingVertical: 13,
     borderRadius: 30,
     shadowColor: '#f59e0b',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.35,
     shadowRadius: 8,
-    elevation: 8,
+    elevation: 6,
   },
   fabText: {
-    color: '#000000',
+    color: '#ffffff',
     fontSize: 12,
     fontWeight: '900',
     fontFamily: 'monospace',
@@ -443,16 +474,14 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     padding: 20,
   },
   modalContent: {
-    backgroundColor: '#121212',
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#262626',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -466,7 +495,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   modalTitle: {
-    color: '#ffffff',
     fontSize: 15,
     fontWeight: '900',
     fontFamily: 'monospace',
@@ -475,7 +503,6 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   inputLabel: {
-    color: '#a3a3a3',
     fontSize: 10,
     fontWeight: 'bold',
     fontFamily: 'monospace',
@@ -483,13 +510,10 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   input: {
-    backgroundColor: '#0a0a0a',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#333333',
-    color: '#ffffff',
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
     fontSize: 13,
   },
   stanceRow: {

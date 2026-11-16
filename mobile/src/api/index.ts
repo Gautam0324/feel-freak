@@ -11,12 +11,21 @@ import {
 } from '../types';
 
 import Constants from 'expo-constants';
+import * as SecureStore from 'expo-secure-store';
 
-// Auto-detect host IP from Expo bundler (e.g. 10.10.0.189) or fallback to your Mac's LAN IP
+const TOKEN_KEY = 'feelfreak_user_token';
+const USER_KEY = 'feelfreak_user_data';
+
+// Auto-detect host IP in development or connect to live production server
 const debuggerHost = Constants.expoConfig?.hostUri || (Constants as any).manifest?.debuggerHost || (Constants as any).manifest2?.extra?.expoGo?.debuggerHost;
-const hostIp = debuggerHost ? debuggerHost.split(':')[0] : '10.10.0.189';
+const hostIp = debuggerHost ? debuggerHost.split(':')[0] : '10.10.0.199';
 
-const API_BASE = `http://${hostIp}:3000`;
+// Production Live Backend (https://feelfreak.com / 217.217.250.211)
+export const PROD_API_URL = 'https://feelfreak.com';
+export const DEV_API_URL = `http://${hostIp}:3000`;
+
+const API_BASE = __DEV__ ? DEV_API_URL : PROD_API_URL;
+console.log('[FeelFreak Mobile] API Environment:', __DEV__ ? 'DEVELOPMENT' : 'PRODUCTION');
 console.log('[FeelFreak Mobile] Connecting to backend at:', API_BASE);
 
 let currentToken = '';
@@ -28,6 +37,43 @@ export const api = {
 
   getToken() {
     return currentToken;
+  },
+
+  async saveSession(user: User, token?: string) {
+    try {
+      if (token) {
+        currentToken = token;
+        await SecureStore.setItemAsync(TOKEN_KEY, token);
+      }
+      await SecureStore.setItemAsync(USER_KEY, JSON.stringify(user));
+    } catch (e) {
+      console.warn('Failed to save session to SecureStore', e);
+    }
+  },
+
+  async loadSavedSession(): Promise<{ user: User | null; token: string | null }> {
+    try {
+      const savedToken = await SecureStore.getItemAsync(TOKEN_KEY);
+      const savedUserStr = await SecureStore.getItemAsync(USER_KEY);
+      if (savedToken) {
+        currentToken = savedToken;
+      }
+      const user = savedUserStr ? JSON.parse(savedUserStr) : null;
+      return { user, token: savedToken };
+    } catch (e) {
+      console.warn('Failed to load session from SecureStore', e);
+      return { user: null, token: null };
+    }
+  },
+
+  async clearSession() {
+    try {
+      currentToken = '';
+      await SecureStore.deleteItemAsync(TOKEN_KEY);
+      await SecureStore.deleteItemAsync(USER_KEY);
+    } catch (e) {
+      console.warn('Failed to clear session from SecureStore', e);
+    }
   },
 
   async login(usernameOrEmail: string, password?: string): Promise<{ user: User; token?: string }> {
@@ -52,6 +98,9 @@ export const api = {
     if (json.data?.token) {
       currentToken = json.data.token;
     }
+    if (json.data?.user) {
+      await this.saveSession(json.data.user, json.data.token);
+    }
     return json.data;
   },
 
@@ -73,9 +122,12 @@ export const api = {
     } catch {
       throw new Error(text || 'Server returned invalid response');
     }
-    if (!json.success) throw new Error(json.error?.message || 'Signup failed');
+    if (!json.success) throw new Error(json.error?.message || 'Registration failed');
     if (json.data?.token) {
       currentToken = json.data.token;
+    }
+    if (json.data?.user) {
+      await this.saveSession(json.data.user, json.data.token);
     }
     return json.data;
   },
@@ -125,6 +177,17 @@ export const api = {
   },
 
   // Debates
+  async createDebate(data: { title: string; description: string; sideA: string; sideB: string; category?: string }): Promise<Debate> {
+    const res = await fetch(`${API_BASE}/api/debates`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to create debate');
+    return json.data;
+  },
+
   async getDebates(category?: string, status?: string): Promise<Debate[]> {
     const params = new URLSearchParams();
     if (category && category !== 'All') params.append('category', category);
@@ -171,6 +234,17 @@ export const api = {
   },
 
   // Questions / Polls
+  async createQuestion(data: { title: string; category?: string }): Promise<Question> {
+    const res = await fetch(`${API_BASE}/api/questions`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to create question');
+    return json.data;
+  },
+
   async getQuestions(): Promise<{ questions: Question[]; daily?: Question }> {
     const res = await fetch(`${API_BASE}/api/questions`);
     const json = await res.json();

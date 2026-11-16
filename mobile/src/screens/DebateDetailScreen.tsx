@@ -3,6 +3,8 @@ import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput } from 'r
 import { Swords, ArrowLeft, ThumbsUp, Send } from 'lucide-react-native';
 import { api } from '../api';
 import { Debate, User } from '../types';
+import { useTheme } from '../context/ThemeContext';
+import { useAuthModal } from '../context/AuthModalContext';
 
 interface DebateDetailScreenProps {
   route: any;
@@ -15,6 +17,8 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
   navigation,
   currentUser,
 }) => {
+  const { theme } = useTheme();
+  const { requireAuth } = useAuthModal();
   const { debateId } = route.params;
   const [debate, setDebate] = useState<Debate | null>(null);
   const [argumentText, setArgumentText] = useState('');
@@ -34,32 +38,38 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
   }, [debateId]);
 
   const handleVote = async (side: 'A' | 'B') => {
-    try {
-      const res = await api.voteDebate(debateId, side);
-      setDebate(res.debate);
-    } catch (e) {
-      console.error(e);
-    }
+    requireAuth(async () => {
+      try {
+        const res = await api.voteDebate(debateId, side);
+        setDebate(res.debate);
+      } catch (e) {
+        console.error(e);
+      }
+    });
   };
 
   const handleSubmitArgument = async () => {
     if (!argumentText.trim()) return;
-    try {
-      await api.addArgument(debateId, argumentText, stance);
-      setArgumentText('');
-      loadDebate();
-    } catch (e) {
-      console.error(e);
-    }
+    requireAuth(async () => {
+      try {
+        await api.addArgument(debateId, argumentText, stance);
+        setArgumentText('');
+        loadDebate();
+      } catch (e) {
+        console.error(e);
+      }
+    });
   };
 
   const handleUpvote = async (argId: string) => {
-    try {
-      await api.upvoteArgument(debateId, argId);
-      loadDebate();
-    } catch (e) {
-      console.error(e);
-    }
+    requireAuth(async () => {
+      try {
+        await api.upvoteArgument(debateId, argId);
+        loadDebate();
+      } catch (e) {
+        console.error(e);
+      }
+    });
   };
 
   if (!debate) return null;
@@ -73,13 +83,13 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
   ].sort((a, b) => b.upvotes - a.upvotes);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.bgPrimary }]}>
       {/* Header */}
-      <View style={styles.topNav}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <ArrowLeft size={18} color="#ffffff" />
+      <View style={[styles.topNav, { backgroundColor: theme.bgSecondary, borderBottomColor: theme.border }]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.backBtn, { backgroundColor: theme.pillBg }]}>
+          <ArrowLeft size={18} color={theme.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.topNavTitle}>DEBATE ARENA</Text>
+        <Text style={[styles.topNavTitle, { color: theme.textPrimary }]}>DEBATE ARENA</Text>
       </View>
 
       <FlatList
@@ -87,46 +97,85 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
-          <View style={styles.headerCard}>
-            <Text style={styles.category}>#{debate.category}</Text>
-            <Text style={styles.title}>{debate.title}</Text>
-            <Text style={styles.description}>{debate.description}</Text>
+          <View style={[styles.headerCard, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
+            <Text style={[styles.category, { color: theme.primary }]}>#{debate.category}</Text>
+            <Text style={[styles.title, { color: theme.textPrimary }]}>{debate.title}</Text>
+            <Text style={[styles.description, { color: theme.textSecondary }]}>{debate.description}</Text>
 
-            {/* Voting Bar */}
+            {/* Voting Cards (Spacious Clean Layout) */}
             <View style={styles.votingRow}>
               <TouchableOpacity
                 onPress={() => handleVote('A')}
-                style={[styles.sideBtn, debate.userVote === 'A' && styles.sideBtnActive]}
+                style={[
+                  styles.sideBtn,
+                  { backgroundColor: theme.surfaceHover, borderColor: theme.border },
+                  debate.userVote === 'A' && styles.sideBtnActive,
+                ]}
+                activeOpacity={0.8}
               >
-                <Text style={styles.sideBtnText}>{debate.sideA}</Text>
-                <Text style={styles.sideBtnPct}>{pctA}%</Text>
+                <View style={styles.sideBtnTop}>
+                  <Text style={[styles.sideLabel, debate.userVote === 'A' && styles.sideLabelActive]}>
+                    SIDE A
+                  </Text>
+                  <Text style={[styles.sideBtnPct, debate.userVote === 'A' && styles.sideBtnPctActive]}>
+                    {pctA}%
+                  </Text>
+                </View>
+                <Text style={[styles.sideBtnText, { color: theme.textPrimary }]} numberOfLines={2}>
+                  {debate.sideA}
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={() => handleVote('B')}
-                style={[styles.sideBtn, debate.userVote === 'B' && styles.sideBtnActive]}
+                style={[
+                  styles.sideBtn,
+                  { backgroundColor: theme.surfaceHover, borderColor: theme.border },
+                  debate.userVote === 'B' && styles.sideBtnActive,
+                ]}
+                activeOpacity={0.8}
               >
-                <Text style={styles.sideBtnText}>{debate.sideB}</Text>
-                <Text style={styles.sideBtnPct}>{100 - pctA}%</Text>
+                <View style={styles.sideBtnTop}>
+                  <Text style={[styles.sideLabel, debate.userVote === 'B' && styles.sideLabelActive]}>
+                    SIDE B
+                  </Text>
+                  <Text style={[styles.sideBtnPct, debate.userVote === 'B' && styles.sideBtnPctActive]}>
+                    {100 - pctA}%
+                  </Text>
+                </View>
+                <Text style={[styles.sideBtnText, { color: theme.textPrimary }]} numberOfLines={2}>
+                  {debate.sideB}
+                </Text>
               </TouchableOpacity>
             </View>
 
             {/* Post Argument Section */}
-            <View style={styles.postArgContainer}>
+            <View style={[styles.postArgContainer, { borderTopColor: theme.borderSubtle }]}>
+              <Text style={[styles.subHeading, { color: theme.textMuted }]}>CHOOSE YOUR SIDE TO DEFEND</Text>
               <View style={styles.stanceToggle}>
                 <TouchableOpacity
                   onPress={() => setStance('A')}
-                  style={[styles.stanceBtn, stance === 'A' && styles.stanceBtnActive]}
+                  style={[
+                    styles.stanceBtn,
+                    { backgroundColor: theme.surfaceHover, borderColor: theme.border },
+                    stance === 'A' && styles.stanceBtnActive,
+                  ]}
+                  activeOpacity={0.7}
                 >
-                  <Text style={[styles.stanceText, stance === 'A' && styles.stanceTextActive]}>
+                  <Text style={[styles.stanceText, stance === 'A' && styles.stanceTextActive]} numberOfLines={1}>
                     Defend {debate.sideA}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setStance('B')}
-                  style={[styles.stanceBtn, stance === 'B' && styles.stanceBtnActive]}
+                  style={[
+                    styles.stanceBtn,
+                    { backgroundColor: theme.surfaceHover, borderColor: theme.border },
+                    stance === 'B' && styles.stanceBtnActive,
+                  ]}
+                  activeOpacity={0.7}
                 >
-                  <Text style={[styles.stanceText, stance === 'B' && styles.stanceTextActive]}>
+                  <Text style={[styles.stanceText, stance === 'B' && styles.stanceTextActive]} numberOfLines={1}>
                     Defend {debate.sideB}
                   </Text>
                 </TouchableOpacity>
@@ -136,31 +185,33 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
                 <TextInput
                   value={argumentText}
                   onChangeText={setArgumentText}
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.textPrimary }]}
                   placeholder="Drop a steelmanned argument (+25 FP)..."
-                  placeholderTextColor="#525252"
+                  placeholderTextColor={theme.textMuted}
                 />
-                <TouchableOpacity onPress={handleSubmitArgument} style={styles.sendBtn}>
-                  <Send size={14} color="#000000" />
+                <TouchableOpacity onPress={handleSubmitArgument} style={[styles.sendBtn, { backgroundColor: theme.primary }]} activeOpacity={0.8}>
+                  <Send size={15} color="#ffffff" />
                 </TouchableOpacity>
               </View>
             </View>
 
-            <Text style={styles.argumentsHeader}>Steelmanned Arguments ({allArgs.length})</Text>
+            <Text style={[styles.argumentsHeader, { color: theme.textPrimary, borderTopColor: theme.borderSubtle }]}>
+              Steelmanned Arguments ({allArgs.length})
+            </Text>
           </View>
         }
         renderItem={({ item: arg }) => (
-          <View style={styles.argCard}>
+          <View style={[styles.argCard, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
             <View style={styles.argHeader}>
-              <Text style={styles.argAuthor}>@{arg.authorUsername}</Text>
-              <View style={styles.stancePill}>
-                <Text style={styles.stancePillText}>{arg.side === 'A' ? debate.sideA : debate.sideB}</Text>
+              <Text style={[styles.argAuthor, { color: theme.textPrimary }]}>@{arg.authorUsername}</Text>
+              <View style={[styles.stancePill, { backgroundColor: theme.pillBg, borderColor: theme.borderSubtle }]}>
+                <Text style={[styles.stancePillText, { color: theme.primary }]}>{arg.side === 'A' ? debate.sideA : debate.sideB}</Text>
               </View>
             </View>
-            <Text style={styles.argContent}>{arg.content}</Text>
+            <Text style={[styles.argContent, { color: theme.textSecondary }]}>{arg.content}</Text>
             <TouchableOpacity onPress={() => handleUpvote(arg.id)} style={styles.upvoteBtn}>
-              <ThumbsUp size={12} color="#f59e0b" />
-              <Text style={styles.upvoteText}>Upvote ({arg.upvotes})</Text>
+              <ThumbsUp size={12} color={theme.primary} />
+              <Text style={[styles.upvoteText, { color: theme.primary }]}>Upvote ({arg.upvotes})</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -172,119 +223,153 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#050505',
+    backgroundColor: '#050508',
   },
   topNav: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingTop: 50,
-    paddingBottom: 12,
+    paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#1f1f1f',
+    borderBottomColor: '#1f1f28',
+    backgroundColor: '#09090b',
     gap: 12,
   },
   backBtn: {
     padding: 6,
+    borderRadius: 8,
+    backgroundColor: '#18181f',
   },
   topNavTitle: {
-    color: '#ffffff',
+    color: '#fafafa',
     fontSize: 14,
     fontWeight: '900',
     fontFamily: 'monospace',
+    letterSpacing: 1.5,
   },
   content: {
     padding: 16,
   },
   headerCard: {
-    backgroundColor: '#121212',
-    borderRadius: 18,
-    padding: 16,
+    backgroundColor: '#0e0e12',
+    borderRadius: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: '#262626',
+    borderColor: '#1f1f28',
     marginBottom: 16,
   },
   category: {
-    color: '#f59e0b',
-    fontSize: 10,
+    color: '#00ADA5',
+    fontSize: 11,
     fontWeight: 'bold',
     fontFamily: 'monospace',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   title: {
-    color: '#ffffff',
-    fontSize: 18,
+    color: '#fafafa',
+    fontSize: 17,
     fontWeight: 'bold',
+    lineHeight: 24,
     marginBottom: 8,
   },
   description: {
-    color: '#a3a3a3',
+    color: '#a1a1aa',
     fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 16,
+    lineHeight: 19,
+    marginBottom: 18,
   },
   votingRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 16,
+    gap: 12,
+    marginBottom: 18,
   },
   sideBtn: {
     flex: 1,
-    backgroundColor: '#171717',
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
+    backgroundColor: '#121216',
+    padding: 14,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#262626',
+    borderColor: '#1f1f28',
+    minHeight: 100,
+    justifyContent: 'space-between',
   },
   sideBtnActive: {
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-    borderColor: '#f59e0b',
+    backgroundColor: 'rgba(0, 173, 165, 0.12)',
+    borderColor: '#00ADA5',
   },
-  sideBtnText: {
-    color: '#ffffff',
-    fontSize: 11,
+  sideBtnTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  sideLabel: {
+    color: '#71717a',
+    fontSize: 9,
     fontWeight: '900',
     fontFamily: 'monospace',
-    marginBottom: 2,
+    letterSpacing: 0.5,
+  },
+  sideLabelActive: {
+    color: '#00ADA5',
   },
   sideBtnPct: {
-    color: '#f59e0b',
-    fontSize: 13,
+    color: '#71717a',
+    fontSize: 15,
     fontWeight: '900',
     fontFamily: 'monospace',
+  },
+  sideBtnPctActive: {
+    color: '#00ADA5',
+  },
+  sideBtnText: {
+    color: '#e4e4e7',
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 16,
   },
   postArgContainer: {
     borderTopWidth: 1,
-    borderTopColor: '#1f1f1f',
-    paddingTop: 14,
-    marginBottom: 12,
+    borderTopColor: '#171720',
+    paddingTop: 16,
+    marginBottom: 14,
+  },
+  subHeading: {
+    color: '#71717a',
+    fontSize: 9,
+    fontWeight: '900',
+    fontFamily: 'monospace',
+    letterSpacing: 1,
+    marginBottom: 10,
   },
   stanceToggle: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   stanceBtn: {
     flex: 1,
-    backgroundColor: '#171717',
-    paddingVertical: 6,
-    borderRadius: 8,
+    backgroundColor: '#121216',
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: 10,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#1f1f28',
   },
   stanceBtnActive: {
-    backgroundColor: 'rgba(245, 158, 11, 0.2)',
-    borderWidth: 1,
-    borderColor: '#f59e0b',
+    backgroundColor: 'rgba(0, 173, 165, 0.15)',
+    borderColor: '#00ADA5',
   },
   stanceText: {
-    color: '#737373',
+    color: '#71717a',
     fontSize: 10,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
   stanceTextActive: {
-    color: '#f59e0b',
+    color: '#00ADA5',
   },
   inputRow: {
     flexDirection: 'row',
@@ -292,37 +377,37 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
-    borderRadius: 8,
+    backgroundColor: '#09090c',
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#333333',
-    color: '#ffffff',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    fontSize: 12,
+    borderColor: '#27272a',
+    color: '#fafafa',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
   },
   sendBtn: {
-    backgroundColor: '#f59e0b',
-    borderRadius: 8,
-    paddingHorizontal: 12,
+    backgroundColor: '#00ADA5',
+    borderRadius: 10,
+    paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   argumentsHeader: {
-    color: '#ffffff',
+    color: '#fafafa',
     fontSize: 13,
     fontWeight: '900',
     fontFamily: 'monospace',
     borderTopWidth: 1,
-    borderTopColor: '#1f1f1f',
-    paddingTop: 12,
+    borderTopColor: '#171720',
+    paddingTop: 14,
   },
   argCard: {
-    backgroundColor: '#121212',
+    backgroundColor: '#0e0e12',
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#262626',
+    borderColor: '#1f1f28',
     marginBottom: 10,
   },
   argHeader: {
@@ -331,35 +416,37 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   argAuthor: {
-    color: '#ffffff',
+    color: '#fafafa',
     fontSize: 12,
     fontWeight: 'bold',
   },
   stancePill: {
-    backgroundColor: '#1c1c1c',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    backgroundColor: '#18181f',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#2e2e3d',
   },
   stancePillText: {
-    color: '#f59e0b',
+    color: '#00ADA5',
     fontSize: 9,
     fontFamily: 'monospace',
   },
   argContent: {
-    color: '#d4d4d4',
+    color: '#d4d4d8',
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
     marginBottom: 8,
   },
   upvoteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     alignSelf: 'flex-start',
   },
   upvoteText: {
-    color: '#f59e0b',
+    color: '#00ADA5',
     fontSize: 11,
     fontWeight: 'bold',
     fontFamily: 'monospace',

@@ -33,6 +33,7 @@ import {
 } from 'lucide-react-native';
 import { api } from '../api';
 import { User as UserType, Debate, HotTake } from '../types';
+import { useTheme } from '../context/ThemeContext';
 
 const { width } = Dimensions.get('window');
 
@@ -47,6 +48,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onUpdateUser,
   onLogout,
 }) => {
+  const { theme } = useTheme();
   const [activeTab, setActiveTab] = useState<'POSTS' | 'BADGES' | 'STATS' | 'SAVED' | 'APPEARANCE'>('POSTS');
   const [editing, setEditing] = useState(false);
   const [bio, setBio] = useState(currentUser?.bio || '');
@@ -111,9 +113,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   ];
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.heroCard}>
-        <View style={styles.heroGlowBanner}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.bgPrimary }]} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <View style={[styles.heroCard, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
+        <View style={[styles.heroGlowBanner, { borderBottomColor: theme.borderSubtle }]}>
           <View style={styles.statusPill}>
             <View style={styles.onlineDot} />
             <Text style={styles.statusPillText}>LIVE FREAK</Text>
@@ -135,24 +137,24 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <View style={styles.userInfo}>
             <View style={styles.idRow}>
               <Text style={styles.freakId}>{user.freakId}</Text>
-              <Text style={styles.roleTag}>{user.role || 'FREAK'}</Text>
+              <Text style={[styles.roleTag, { backgroundColor: theme.pillBg, color: theme.textMuted }]}>{user.role || 'FREAK'}</Text>
             </View>
-            <Text style={styles.username}>@{user.username}</Text>
+            <Text style={[styles.username, { color: theme.textPrimary }]}>@{user.username}</Text>
             <Text style={styles.title}>{user.title || 'Opinionated Novice'}</Text>
           </View>
         </View>
 
-        <View style={styles.levelBarContainer}>
+        <View style={[styles.levelBarContainer, { backgroundColor: theme.pillBg, borderColor: theme.border }]}>
           <View style={styles.levelInfoRow}>
             <View style={styles.levelLabelRow}>
               <Zap size={12} color="#f59e0b" />
-              <Text style={styles.levelProgressLabel}>LEVEL {user.level} PROGRESSION</Text>
+              <Text style={[styles.levelProgressLabel, { color: theme.textSecondary }]}>LEVEL {user.level} PROGRESSION</Text>
             </View>
             <Text style={styles.fpCountText}>
               {user.fp || 0} / {(user.level || 1) * 500} FP
             </Text>
           </View>
-          <View style={styles.progressBarTrack}>
+          <View style={[styles.progressBarTrack, { backgroundColor: theme.border }]}>
             <View style={[styles.progressBarFill, { width: `${levelProgress}%` }]} />
           </View>
         </View>
@@ -199,61 +201,61 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         )}
 
         <View style={styles.metricsGrid}>
-          <View style={styles.metricPill}>
-            <Text style={styles.metricLabel}>FOLLOWERS</Text>
-            <Text style={[styles.metricValue, { color: '#f59e0b' }]}>
+          <View style={[styles.metricPill, { backgroundColor: theme.pillBg, borderColor: theme.border }]}>
+            <Text style={[styles.metricLabel, { color: theme.textMuted }]}>FOLLOWERS</Text>
+            <Text style={[styles.metricValue, { color: '#d97706' }]}>
               {user.followersCount ?? (user.followerIds?.length || 0)}
             </Text>
           </View>
-          <View style={styles.metricPill}>
-            <Text style={styles.metricLabel}>REPUTATION</Text>
+          <View style={[styles.metricPill, { backgroundColor: theme.pillBg, borderColor: theme.border }]}>
+            <Text style={[styles.metricLabel, { color: theme.textMuted }]}>REPUTATION</Text>
             <Text style={[styles.metricValue, { color: '#10b981' }]}>
               {user.reputation || 100}
             </Text>
           </View>
-          <View style={styles.metricPill}>
-            <Text style={styles.metricLabel}>GLOBAL RANK</Text>
-            <Text style={[styles.metricValue, { color: '#e5e5e5' }]}>
+          <View style={[styles.metricPill, { backgroundColor: theme.pillBg, borderColor: theme.border }]}>
+            <Text style={[styles.metricLabel, { color: theme.textMuted }]}>GLOBAL RANK</Text>
+            <Text style={[styles.metricValue, { color: theme.textPrimary }]}>
               #{user.globalRank || 1}
             </Text>
           </View>
         </View>
       </View>
 
-      <View style={styles.tabBar}>
+      <View style={[styles.tabBar, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
         <TouchableOpacity
           onPress={() => setActiveTab('POSTS')}
-          style={[styles.tabItem, activeTab === 'POSTS' && styles.tabItemActive]}
+          style={[styles.tabItem, activeTab === 'POSTS' && [styles.tabItemActive, { backgroundColor: theme.badgeBg }]]}
         >
-          <Grid size={15} color={activeTab === 'POSTS' ? '#f59e0b' : '#737373'} />
-          <Text style={[styles.tabItemText, activeTab === 'POSTS' && styles.tabItemTextActive]}>
+          <Grid size={15} color={activeTab === 'POSTS' ? theme.primary : theme.textMuted} />
+          <Text style={[styles.tabItemText, { color: theme.textMuted }, activeTab === 'POSTS' && { color: theme.primary }]}>
             POSTS ({allMyPosts.length})
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setActiveTab('BADGES')}
-          style={[styles.tabItem, activeTab === 'BADGES' && styles.tabItemActive]}
+          style={[styles.tabItem, activeTab === 'BADGES' && [styles.tabItemActive, { backgroundColor: theme.badgeBg }]]}
         >
-          <Trophy size={15} color={activeTab === 'BADGES' ? '#f59e0b' : '#737373'} />
-          <Text style={[styles.tabItemText, activeTab === 'BADGES' && styles.tabItemTextActive]}>
+          <Trophy size={15} color={activeTab === 'BADGES' ? theme.primary : theme.textMuted} />
+          <Text style={[styles.tabItemText, { color: theme.textMuted }, activeTab === 'BADGES' && { color: theme.primary }]}>
             TROPHIES
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setActiveTab('STATS')}
-          style={[styles.tabItem, activeTab === 'STATS' && styles.tabItemActive]}
+          style={[styles.tabItem, activeTab === 'STATS' && [styles.tabItemActive, { backgroundColor: theme.badgeBg }]]}
         >
-          <Swords size={15} color={activeTab === 'STATS' ? '#f59e0b' : '#737373'} />
-          <Text style={[styles.tabItemText, activeTab === 'STATS' && styles.tabItemTextActive]}>
+          <Swords size={15} color={activeTab === 'STATS' ? theme.primary : theme.textMuted} />
+          <Text style={[styles.tabItemText, { color: theme.textMuted }, activeTab === 'STATS' && { color: theme.primary }]}>
             ARENA
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setActiveTab('APPEARANCE')}
-          style={[styles.tabItem, activeTab === 'APPEARANCE' && styles.tabItemActive]}
+          style={[styles.tabItem, activeTab === 'APPEARANCE' && [styles.tabItemActive, { backgroundColor: theme.badgeBg }]]}
         >
-          <Palette size={15} color={activeTab === 'APPEARANCE' ? '#f59e0b' : '#737373'} />
-          <Text style={[styles.tabItemText, activeTab === 'APPEARANCE' && styles.tabItemTextActive]}>
+          <Palette size={15} color={activeTab === 'APPEARANCE' ? theme.primary : theme.textMuted} />
+          <Text style={[styles.tabItemText, { color: theme.textMuted }, activeTab === 'APPEARANCE' && { color: theme.primary }]}>
             THEME
           </Text>
         </TouchableOpacity>
@@ -262,30 +264,30 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       {activeTab === 'POSTS' && (
         <View style={styles.tabContent}>
           {allMyPosts.length === 0 ? (
-            <View style={styles.emptyCard}>
+            <View style={[styles.emptyCard, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
               <Text style={styles.emptyEmoji}>✍️</Text>
-              <Text style={styles.emptyTitle}>NO POSTS PUBLISHED YET</Text>
-              <Text style={styles.emptySub}>
+              <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>NO POSTS PUBLISHED YET</Text>
+              <Text style={[styles.emptySub, { color: theme.textMuted }]}>
                 Publish Hot Takes or initiate live Debates from the HQ Feed to showcase your stances here.
               </Text>
             </View>
           ) : (
             <View style={styles.postsGrid}>
               {allMyPosts.map((post: any) => (
-                <View key={post.id} style={styles.postCard}>
+                <View key={post.id} style={[styles.postCard, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
                   <View style={styles.postCardHeader}>
                     <Text style={styles.postTypeTag}>
                       {post.postType === 'DEBATE' ? '⚖️ DEBATE' : '🔥 HOT TAKE'}
                     </Text>
-                    <Text style={styles.postDate}>
+                    <Text style={[styles.postDate, { color: theme.textMuted }]}>
                       {new Date(post.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                     </Text>
                   </View>
-                  <Text style={styles.postTitle} numberOfLines={3}>
+                  <Text style={[styles.postTitle, { color: theme.textPrimary }]} numberOfLines={3}>
                     {post.title || post.content}
                   </Text>
                   <View style={styles.postFooter}>
-                    <Text style={styles.postTopic}>#{post.category || post.topic || 'General'}</Text>
+                    <Text style={[styles.postTopic, { color: theme.textMuted }]}>#{post.category || post.topic || 'General'}</Text>
                     <Text style={styles.postEngagement}>
                       🔥 {(post.reactions?.agree || 0) + (post.reactions?.disagree || 0) + (post.totalVotes || 0)} votes
                     </Text>
@@ -303,12 +305,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             {ALL_BADGES.map((b) => (
               <View
                 key={b.id}
-                style={[styles.badgeItem, b.unlocked ? styles.badgeItemUnlocked : styles.badgeItemLocked]}
+                style={[
+                  styles.badgeItem,
+                  { backgroundColor: theme.surfaceCard, borderColor: theme.border },
+                  b.unlocked && { borderColor: 'rgba(245, 158, 11, 0.3)' },
+                  !b.unlocked && styles.badgeItemLocked,
+                ]}
               >
                 <Text style={styles.badgeIcon}>{b.icon}</Text>
                 <View style={styles.badgeInfo}>
                   <View style={styles.badgeHeaderRow}>
-                    <Text style={[styles.badgeName, b.unlocked && { color: '#ffffff' }]}>{b.name}</Text>
+                    <Text style={[styles.badgeName, { color: theme.textPrimary }]}>{b.name}</Text>
                     {b.unlocked && (
                       <View style={styles.unlockedBadge}>
                         <CheckCircle2 size={10} color="#10b981" />
@@ -316,7 +323,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       </View>
                     )}
                   </View>
-                  <Text style={styles.badgeDesc}>{b.desc}</Text>
+                  <Text style={[styles.badgeDesc, { color: theme.textSecondary }]}>{b.desc}</Text>
                 </View>
               </View>
             ))}
@@ -326,15 +333,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
       {activeTab === 'STATS' && (
         <View style={styles.tabContent}>
-          <View style={styles.combatArenaCard}>
+          <View style={[styles.combatArenaCard, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
             <View style={styles.combatHeader}>
               <Swords size={18} color="#ef4444" />
-              <Text style={styles.combatTitle}>1v1 BATTLE RECORD</Text>
+              <Text style={[styles.combatTitle, { color: theme.textPrimary }]}>1v1 BATTLE RECORD</Text>
             </View>
             <View style={styles.combatStatsRow}>
               <View style={styles.combatStatCol}>
-                <Text style={styles.combatStatVal}>{user.stats?.debatesParticipated || 0}</Text>
-                <Text style={styles.combatStatLbl}>BATTLES</Text>
+                <Text style={[styles.combatStatVal, { color: theme.textPrimary }]}>{user.stats?.debatesParticipated || 0}</Text>
+                <Text style={[styles.combatStatLbl, { color: theme.textMuted }]}>BATTLES</Text>
               </View>
               <View style={styles.combatDivider} />
               <View style={styles.combatStatCol}>
@@ -357,30 +364,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
       {activeTab === 'APPEARANCE' && (
         <View style={styles.tabContent}>
-          <View style={styles.appearanceCard}>
-            <View style={styles.appearanceHeader}>
+          <View style={[styles.appearanceCard, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
+            <View style={[styles.appearanceHeader, { borderBottomColor: theme.borderSubtle }]}>
               <Palette size={18} color="#f59e0b" />
               <View>
-                <Text style={styles.appearanceTitle}>APPEARANCE & THEME</Text>
-                <Text style={styles.appearanceSubtitle}>Customize how the application looks and feels.</Text>
+                <Text style={[styles.appearanceTitle, { color: theme.textPrimary }]}>APPEARANCE & THEME</Text>
+                <Text style={[styles.appearanceSubtitle, { color: theme.textMuted }]}>Platform is optimized in clean Light Mode.</Text>
               </View>
             </View>
 
             {/* 1. Light Option Card */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={async () => {
-                try {
-                  const updated = await api.updateProfile({ themePreference: 'light' });
-                  onUpdateUser(updated);
-                  Alert.alert('Theme Updated', 'Light mode preference saved!');
-                } catch (e: any) {
-                  Alert.alert('Error', e.message);
-                }
-              }}
+            <View
               style={[
                 styles.themeOptionCard,
-                (user.themePreference === 'light' || !user.themePreference) && styles.themeOptionCardSelected,
+                { backgroundColor: theme.pillBg, borderColor: theme.primary },
               ]}
             >
               <View style={styles.themeOptionLeft}>
@@ -388,88 +385,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   <Sun size={20} color="#d97706" />
                 </View>
                 <View style={styles.themeOptionTextContainer}>
-                  <Text style={styles.themeOptionTitle}>☀️ Light</Text>
-                  <Text style={styles.themeOptionDesc}>Use the application's clean, bright appearance.</Text>
+                  <Text style={[styles.themeOptionTitle, { color: theme.textPrimary }]}>☀️ Light (Default)</Text>
+                  <Text style={[styles.themeOptionDesc, { color: theme.textSecondary }]}>High-contrast, clean FeelFreak light theme.</Text>
                 </View>
               </View>
-              {(user.themePreference === 'light' || !user.themePreference) ? (
-                <View style={styles.themeCheckedIndicator}>
-                  <CheckCircle2 size={18} color="#f59e0b" />
-                </View>
-              ) : (
-                <View style={styles.themeUncheckedCircle} />
-              )}
-            </TouchableOpacity>
-
-            {/* 2. Dark Option Card */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={async () => {
-                try {
-                  const updated = await api.updateProfile({ themePreference: 'dark' });
-                  onUpdateUser(updated);
-                  Alert.alert('Theme Updated', 'Dark mode preference saved!');
-                } catch (e: any) {
-                  Alert.alert('Error', e.message);
-                }
-              }}
-              style={[
-                styles.themeOptionCard,
-                user.themePreference === 'dark' && styles.themeOptionCardSelected,
-              ]}
-            >
-              <View style={styles.themeOptionLeft}>
-                <View style={[styles.themeOptionIcon, { backgroundColor: '#18181b' }]}>
-                  <Moon size={20} color="#f59e0b" />
-                </View>
-                <View style={styles.themeOptionTextContainer}>
-                  <Text style={styles.themeOptionTitle}>🌙 Dark</Text>
-                  <Text style={styles.themeOptionDesc}>Use the application's sleek dark appearance.</Text>
-                </View>
+              <View style={styles.themeCheckedIndicator}>
+                <CheckCircle2 size={18} color={theme.primary} />
               </View>
-              {user.themePreference === 'dark' ? (
-                <View style={styles.themeCheckedIndicator}>
-                  <CheckCircle2 size={18} color="#f59e0b" />
-                </View>
-              ) : (
-                <View style={styles.themeUncheckedCircle} />
-              )}
-            </TouchableOpacity>
-
-            {/* 3. System Option Card */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={async () => {
-                try {
-                  const updated = await api.updateProfile({ themePreference: 'system' });
-                  onUpdateUser(updated);
-                  Alert.alert('Theme Updated', 'System default preference saved!');
-                } catch (e: any) {
-                  Alert.alert('Error', e.message);
-                }
-              }}
-              style={[
-                styles.themeOptionCard,
-                user.themePreference === 'system' && styles.themeOptionCardSelected,
-              ]}
-            >
-              <View style={styles.themeOptionLeft}>
-                <View style={[styles.themeOptionIcon, { backgroundColor: '#312e81' }]}>
-                  <Laptop size={20} color="#a5b4fc" />
-                </View>
-                <View style={styles.themeOptionTextContainer}>
-                  <Text style={styles.themeOptionTitle}>⚙️ System</Text>
-                  <Text style={styles.themeOptionDesc}>Automatically match your device's appearance settings.</Text>
-                </View>
-              </View>
-              {user.themePreference === 'system' ? (
-                <View style={styles.themeCheckedIndicator}>
-                  <CheckCircle2 size={18} color="#f59e0b" />
-                </View>
-              ) : (
-                <View style={styles.themeUncheckedCircle} />
-              )}
-            </TouchableOpacity>
+            </View>
           </View>
         </View>
       )}
@@ -477,7 +400,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       {onLogout && (
         <TouchableOpacity
           onPress={onLogout}
-          style={styles.logoutBtn}
+          style={[styles.logoutBtn, { backgroundColor: theme.surfaceCard, borderColor: 'rgba(239, 68, 68, 0.3)' }]}
           activeOpacity={0.8}
         >
           <LogOut size={16} color="#ef4444" />
@@ -491,7 +414,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#050505',
   },
   content: {
     padding: 16,
@@ -499,11 +421,9 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   heroCard: {
-    backgroundColor: '#121212',
     borderRadius: 22,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#262626',
     overflow: 'hidden',
   },
   heroGlowBanner: {
@@ -513,7 +433,6 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#1f1f1f',
   },
   statusPill: {
     flexDirection: 'row',
@@ -539,7 +458,6 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
   },
   joinedDate: {
-    color: '#525252',
     fontSize: 10,
     fontFamily: 'monospace',
   },
@@ -557,20 +475,20 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 36,
     borderWidth: 2.5,
-    borderColor: '#f59e0b',
-    backgroundColor: '#1c1c1c',
+    borderColor: '#00ADA5',
+    backgroundColor: '#e2e8f0',
   },
   levelBadge: {
     position: 'absolute',
     bottom: -4,
     right: -4,
-    backgroundColor: '#f59e0b',
+    backgroundColor: '#00ADA5',
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 10,
   },
   levelText: {
-    color: '#000',
+    color: '#ffffff',
     fontSize: 9,
     fontWeight: '900',
     fontFamily: 'monospace',
@@ -585,38 +503,33 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   freakId: {
-    color: '#f59e0b',
+    color: '#00ADA5',
     fontSize: 10,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
   roleTag: {
-    color: '#737373',
     fontSize: 10,
     fontFamily: 'monospace',
-    backgroundColor: '#1a1a1a',
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
   username: {
-    color: '#ffffff',
     fontSize: 20,
     fontWeight: '900',
     letterSpacing: -0.5,
   },
   title: {
-    color: '#f59e0b',
+    color: '#d97706',
     fontSize: 11,
     fontFamily: 'monospace',
     fontWeight: '700',
   },
   levelBarContainer: {
-    backgroundColor: '#0a0a0a',
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#262626',
     marginBottom: 14,
   },
   levelInfoRow: {
@@ -631,33 +544,30 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   levelProgressLabel: {
-    color: '#a3a3a3',
     fontSize: 10,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
   fpCountText: {
-    color: '#f59e0b',
+    color: '#d97706',
     fontSize: 11,
     fontWeight: '900',
     fontFamily: 'monospace',
   },
   progressBarTrack: {
     height: 6,
-    backgroundColor: '#1f1f1f',
     borderRadius: 4,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#f59e0b',
+    backgroundColor: '#00ADA5',
     borderRadius: 4,
   },
   bioSection: {
     marginBottom: 14,
   },
   bioText: {
-    color: '#d4d4d4',
     fontSize: 13,
     lineHeight: 19,
     marginBottom: 8,
@@ -667,15 +577,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    backgroundColor: 'rgba(0, 173, 165, 0.1)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.25)',
+    borderColor: 'rgba(0, 173, 165, 0.25)',
   },
   editBioText: {
-    color: '#f59e0b',
+    color: '#00ADA5',
     fontSize: 11,
     fontWeight: 'bold',
     fontFamily: 'monospace',
@@ -685,17 +595,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   inputLabel: {
-    color: '#a3a3a3',
     fontSize: 9,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
   input: {
-    backgroundColor: '#0a0a0a',
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#333333',
-    color: '#ffffff',
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 12,
@@ -710,10 +616,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
-    backgroundColor: '#262626',
   },
   cancelBtnText: {
-    color: '#a3a3a3',
     fontSize: 11,
     fontWeight: 'bold',
   },
@@ -721,10 +625,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 6,
-    backgroundColor: '#f59e0b',
+    backgroundColor: '#00ADA5',
   },
   saveBtnText: {
-    color: '#000000',
+    color: '#ffffff',
     fontSize: 11,
     fontWeight: 'bold',
   },
@@ -734,33 +638,27 @@ const styles = StyleSheet.create({
   },
   metricPill: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#262626',
   },
   metricLabel: {
-    color: '#737373',
     fontSize: 8,
     fontWeight: 'bold',
     fontFamily: 'monospace',
     marginBottom: 2,
   },
   metricValue: {
-    color: '#ffffff',
     fontSize: 15,
     fontWeight: '900',
     fontFamily: 'monospace',
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#121212',
     borderRadius: 14,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#262626',
   },
   tabItem: {
     flex: 1,
@@ -771,28 +669,21 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
   },
-  tabItemActive: {
-    backgroundColor: '#1f1f1f',
-  },
+  tabItemActive: {},
   tabItemText: {
-    color: '#737373',
     fontSize: 11,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
-  tabItemTextActive: {
-    color: '#f59e0b',
-  },
+  tabItemTextActive: {},
   tabContent: {
     marginTop: 4,
   },
   emptyCard: {
-    backgroundColor: '#121212',
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#262626',
     borderStyle: 'dashed',
   },
   emptyEmoji: {
@@ -800,14 +691,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   emptyTitle: {
-    color: '#e5e5e5',
     fontSize: 12,
     fontWeight: '900',
     fontFamily: 'monospace',
     marginBottom: 4,
   },
   emptySub: {
-    color: '#737373',
     fontSize: 11,
     textAlign: 'center',
     lineHeight: 16,
@@ -816,11 +705,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   postCard: {
-    backgroundColor: '#121212',
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#262626',
   },
   postCardHeader: {
     flexDirection: 'row',
@@ -829,18 +716,16 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   postTypeTag: {
-    color: '#f59e0b',
+    color: '#00ADA5',
     fontSize: 10,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
   postDate: {
-    color: '#525252',
     fontSize: 10,
     fontFamily: 'monospace',
   },
   postTitle: {
-    color: '#e5e5e5',
     fontSize: 13,
     fontWeight: '600',
     lineHeight: 18,
@@ -852,12 +737,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   postTopic: {
-    color: '#737373',
     fontSize: 10,
     fontFamily: 'monospace',
   },
   postEngagement: {
-    color: '#f59e0b',
+    color: '#00ADA5',
     fontSize: 10,
     fontWeight: 'bold',
     fontFamily: 'monospace',
@@ -869,15 +753,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#121212',
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#262626',
   },
   badgeItemUnlocked: {
-    borderColor: 'rgba(245, 158, 11, 0.3)',
-    backgroundColor: '#141414',
+    borderColor: 'rgba(0, 173, 165, 0.3)',
   },
   badgeItemLocked: {
     opacity: 0.5,
@@ -895,7 +776,6 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   badgeName: {
-    color: '#a3a3a3',
     fontSize: 13,
     fontWeight: '900',
     fontFamily: 'monospace',
@@ -916,15 +796,12 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
   },
   badgeDesc: {
-    color: '#737373',
     fontSize: 11,
   },
   combatArenaCard: {
-    backgroundColor: '#121212',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#262626',
   },
   combatHeader: {
     flexDirection: 'row',
@@ -933,7 +810,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   combatTitle: {
-    color: '#ffffff',
     fontSize: 13,
     fontWeight: '900',
     fontFamily: 'monospace',
@@ -949,17 +825,14 @@ const styles = StyleSheet.create({
   combatDivider: {
     width: 1,
     height: 30,
-    backgroundColor: '#262626',
   },
   combatStatVal: {
-    color: '#ffffff',
     fontSize: 18,
     fontWeight: '900',
     fontFamily: 'monospace',
     marginBottom: 2,
   },
   combatStatLbl: {
-    color: '#737373',
     fontSize: 9,
     fontWeight: 'bold',
     fontFamily: 'monospace',
@@ -969,11 +842,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#121212',
     borderRadius: 14,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
     marginTop: 8,
   },
   logoutBtnText: {
@@ -984,11 +855,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   appearanceCard: {
-    backgroundColor: '#121212',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#262626',
     gap: 12,
   },
   appearanceHeader: {
@@ -998,33 +867,25 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#1f1f1f',
   },
   appearanceTitle: {
-    color: '#ffffff',
     fontSize: 12,
     fontWeight: '900',
     fontFamily: 'monospace',
   },
   appearanceSubtitle: {
-    color: '#737373',
     fontSize: 10,
     marginTop: 1,
   },
   themeOptionCard: {
-    backgroundColor: '#0a0a0a',
     borderRadius: 16,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: '#262626',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  themeOptionCardSelected: {
-    borderColor: '#f59e0b',
-    backgroundColor: '#17140f',
-  },
+  themeOptionCardSelected: {},
   themeOptionLeft: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1043,14 +904,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   themeOptionTitle: {
-    color: '#ffffff',
     fontSize: 13,
     fontWeight: 'bold',
     fontFamily: 'monospace',
     marginBottom: 2,
   },
   themeOptionDesc: {
-    color: '#737373',
     fontSize: 10,
     lineHeight: 14,
   },
@@ -1062,7 +921,7 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     borderWidth: 1.5,
-    borderColor: '#404040',
+    borderColor: '#cbd5e1',
     marginLeft: 6,
   },
 });

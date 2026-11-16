@@ -1,10 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Image, StyleSheet, ActivityIndicator, Platform } from 'react-native';
+import { enableScreens } from 'react-native-screens';
+
+// Enable native hardware accelerated view hierarchy
+enableScreens(true);
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Flame, Swords, Users, User, Zap } from 'lucide-react-native';
+import { Flame, Swords, Users, User, Zap, Sun, Moon, LogIn } from 'lucide-react-native';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { TouchableOpacity } from 'react-native';
+import * as ScreenOrientation from 'expo-screen-orientation';
 
 import { api } from './src/api';
 import { User as UserType, Notification } from './src/types';
@@ -13,7 +20,9 @@ import { FreakBattlesScreen } from './src/screens/FreakBattlesScreen';
 import { TribesScreen } from './src/screens/TribesScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { DebateDetailScreen } from './src/screens/DebateDetailScreen';
-import { AuthScreen } from './src/screens/AuthScreen';
+import { CreatePostScreen } from './src/screens/CreatePostScreen';
+import { AuthModal } from './src/components/AuthModal';
+import { AuthModalProvider, useAuthModal } from './src/context/AuthModalContext';
 import { FloatingIslandBadge } from './src/components/FloatingIslandBadge';
 
 const Tab = createBottomTabNavigator();
@@ -28,21 +37,67 @@ function HomeTabs({
   onUpdateUser: (u: UserType | null) => void;
   onLogout: () => void;
 }) {
+  const { theme, mode, toggleTheme } = useTheme();
+  const { openAuthModal } = useAuthModal();
+
   return (
     <Tab.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: '#0a0a0a', borderBottomColor: '#1f1f1f' },
-        headerTintColor: '#ffffff',
+        headerStyle: { backgroundColor: theme.bgSecondary, borderBottomColor: theme.border },
+        headerTintColor: theme.textPrimary,
         headerTitleStyle: { fontWeight: '900', fontFamily: 'monospace', fontSize: 14 },
+        headerRight: () => (
+          !currentUser ? (
+            <TouchableOpacity
+              onPress={openAuthModal}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                marginRight: 16,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: 20,
+                backgroundColor: 'rgba(0, 173, 165, 0.12)',
+                borderWidth: 1,
+                borderColor: 'rgba(0, 173, 165, 0.3)',
+              }}
+              activeOpacity={0.8}
+            >
+              <LogIn size={13} color="#00ADA5" />
+              <Text style={{ color: '#00ADA5', fontSize: 11, fontWeight: '900', fontFamily: 'monospace' }}>
+                SIGN IN
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              marginRight: 16,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: 16,
+              backgroundColor: 'rgba(245, 158, 11, 0.12)',
+              borderWidth: 1,
+              borderColor: 'rgba(245, 158, 11, 0.3)',
+            }}>
+              <Zap size={12} color="#f59e0b" />
+              <Text style={{ color: '#d97706', fontSize: 11, fontWeight: '900', fontFamily: 'monospace' }}>
+                {currentUser.fp || 0} FP
+              </Text>
+            </View>
+          )
+        ),
         tabBarStyle: {
-          backgroundColor: '#0a0a0a',
-          borderTopColor: '#1f1f1f',
+          backgroundColor: theme.bgSecondary,
+          borderTopColor: theme.border,
           paddingBottom: 6,
           paddingTop: 6,
           height: 60,
         },
-        tabBarActiveTintColor: '#f59e0b',
-        tabBarInactiveTintColor: '#737373',
+        tabBarActiveTintColor: theme.primary,
+        tabBarInactiveTintColor: theme.textMuted,
         tabBarLabelStyle: { fontSize: 10, fontWeight: 'bold', fontFamily: 'monospace' },
       }}
     >
@@ -51,7 +106,32 @@ function HomeTabs({
         options={{
           tabBarLabel: 'HQ FEED',
           tabBarIcon: ({ color, size }) => <Flame color={color} size={size} />,
-          title: 'FEELFREAK HQ',
+          headerTitle: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Image
+                source={require('./assets/feel-freak-brand-logo.png')}
+                style={{ width: 42, height: 42 }}
+                resizeMode="contain"
+              />
+              <View>
+                <Text style={{ color: '#00ADA5', fontWeight: '900', fontSize: 18, letterSpacing: -0.5 }}>
+                  feel freak
+                </Text>
+              </View>
+              <View style={{
+                backgroundColor: 'rgba(0, 173, 165, 0.1)',
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                borderRadius: 6,
+                borderWidth: 1,
+                borderColor: 'rgba(0, 173, 165, 0.25)'
+              }}>
+                <Text style={{ color: '#00ADA5', fontSize: 10, fontWeight: '900', fontFamily: 'monospace' }}>
+                  HQ
+                </Text>
+              </View>
+            </View>
+          ),
         }}
       >
         {(props) => (
@@ -113,10 +193,28 @@ function HomeTabs({
   );
 }
 
-export default function App() {
-  const [currentUser, setCurrentUser] = useState<UserType | null>(null);
+function MainApp() {
+  const { theme, mode } = useTheme();
+  const { isAuthModalVisible, closeAuthModal, currentUser, setCurrentUser } = useAuthModal();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Enable full auto-rotation (Portrait & Landscape) and restore saved login session
+  useEffect(() => {
+    (async () => {
+      try {
+        // Unlock all orientations for dynamic auto-rotate
+        await ScreenOrientation.unlockAsync();
+
+        const { user } = await api.loadSavedSession();
+        if (user) {
+          setCurrentUser(user);
+        }
+      } catch (e) {
+        console.warn('Init error on launch', e);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     if (!currentUser) return;
@@ -126,7 +224,7 @@ export default function App() {
       try {
         const meData = await api.getMe();
         if (meData?.user) {
-          setCurrentUser(prev => prev ? { ...prev, ...meData.user } : meData.user);
+          setCurrentUser(currentUser ? { ...currentUser, ...meData.user } : meData.user);
           if (meData.notifications) setNotifications(meData.notifications);
         }
       } catch (err) {
@@ -137,7 +235,8 @@ export default function App() {
     return () => clearInterval(interval);
   }, [currentUser]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await api.clearSession();
     setCurrentUser(null);
     setNotifications([]);
   };
@@ -169,47 +268,61 @@ export default function App() {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
+    <View style={[styles.container, { backgroundColor: theme.bgPrimary }]}>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
 
-      {/* Direct Login & Sign Up Screen Gate if not logged in */}
-      {!currentUser ? (
-        <AuthScreen
-          onLoginSuccess={(user) => {
-            setCurrentUser(user);
-          }}
+      {/* Floating Notification Capsule */}
+      {pendingChallenge && (
+        <FloatingIslandBadge
+          notification={pendingChallenge}
+          onAccept={handleAcceptChallenge}
+          onDismiss={handleDismissChallenge}
         />
-      ) : (
-        <>
-          {/* Vivo-Style Dynamic Island Floating Notification Capsule */}
-          {pendingChallenge && (
-            <FloatingIslandBadge
-              notification={pendingChallenge}
-              onAccept={handleAcceptChallenge}
-              onDismiss={handleDismissChallenge}
-            />
-          )}
-
-          <NavigationContainer>
-            <Stack.Navigator screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="MainTabs">
-                {(props) => (
-                  <HomeTabs
-                    {...props}
-                    currentUser={currentUser}
-                    onUpdateUser={setCurrentUser}
-                    onLogout={handleLogout}
-                  />
-                )}
-              </Stack.Screen>
-              <Stack.Screen name="DebateDetail">
-                {(props) => <DebateDetailScreen {...props} currentUser={currentUser} />}
-              </Stack.Screen>
-            </Stack.Navigator>
-          </NavigationContainer>
-        </>
       )}
+
+      {/* Main Navigation (Always accessible like Reddit / Quora feed) */}
+      <NavigationContainer>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="MainTabs">
+            {(props) => (
+              <HomeTabs
+                {...props}
+                currentUser={currentUser}
+                onUpdateUser={setCurrentUser}
+                onLogout={handleLogout}
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen name="DebateDetail">
+            {(props) => <DebateDetailScreen {...props} currentUser={currentUser} />}
+          </Stack.Screen>
+          <Stack.Screen name="CreatePost">
+            {(props) => <CreatePostScreen {...props} />}
+          </Stack.Screen>
+        </Stack.Navigator>
+      </NavigationContainer>
+
+      {/* Reddit/Quora style Action Popup Modal */}
+      <AuthModal
+        visible={isAuthModalVisible}
+        onClose={closeAuthModal}
+        onLoginSuccess={(user) => {
+          setCurrentUser(user);
+        }}
+      />
     </View>
+  );
+}
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState<UserType | null>(null);
+
+  return (
+    <ThemeProvider>
+      <AuthModalProvider currentUser={currentUser} setCurrentUser={setCurrentUser}>
+        <MainApp />
+      </AuthModalProvider>
+    </ThemeProvider>
   );
 }
 
