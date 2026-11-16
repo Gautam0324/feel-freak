@@ -16,7 +16,7 @@ module.exports = {
     {
       name: 'feelfreak-mobile',
       script: 'npx',
-      args: 'expo start --tunnel',
+      args: 'expo start --host lan',
       cwd: './mobile',
       env: {
         NODE_ENV: 'production',
