@@ -86,8 +86,9 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
       try {
         const res = await api.voteBattle(battleId, side);
         setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
+        Alert.alert('Vote Failed', e.message || 'Unable to record battle vote');
       }
     });
   };
@@ -98,8 +99,9 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
         setActingId(battleId);
         const res = await api.respondToBattleChallenge(battleId, action);
         setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
+        Alert.alert('Action Failed', e.message || 'Unable to respond to challenge');
       } finally {
         setActingId(null);
       }

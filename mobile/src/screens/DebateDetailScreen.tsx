@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput, Alert } from 'react-native';
 import { Swords, ArrowLeft, ThumbsUp, Send } from 'lucide-react-native';
 import { api } from '../api';
 import { Debate, User } from '../types';
@@ -42,8 +42,9 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
       try {
         const res = await api.voteDebate(debateId, side);
         setDebate(res.debate);
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
+        Alert.alert('Vote Failed', e.message || 'Unable to record vote');
       }
     });
   };
@@ -55,8 +56,9 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
         await api.addArgument(debateId, argumentText, stance);
         setArgumentText('');
         loadDebate();
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
+        Alert.alert('Submission Failed', e.message || 'Unable to submit argument');
       }
     });
   };
@@ -66,8 +68,9 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
       try {
         await api.upvoteArgument(debateId, argId);
         loadDebate();
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
+        Alert.alert('Upvote Failed', e.message || 'Unable to upvote argument');
       }
     });
   };

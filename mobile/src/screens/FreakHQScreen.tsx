@@ -8,6 +8,7 @@ import {
   RefreshControl,
   Image,
   Platform,
+  Alert,
 } from 'react-native';
 import { Flame, Swords, MessageSquare, Plus, CheckCircle2 } from 'lucide-react-native';
 import { api } from '../api';
@@ -64,8 +65,9 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
       try {
         const res = await api.reactHotTake(takeId, reaction);
         setHotTakes(prev => prev.map(t => t.id === takeId ? res.hotTake : t));
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
+        Alert.alert('Action Failed', e.message || 'Unable to submit reaction');
       }
     });
   };
@@ -75,8 +77,9 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
       try {
         const res = await api.voteDebate(debateId, side);
         setDebates(prev => prev.map(d => d.id === debateId ? res.debate : d));
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
+        Alert.alert('Vote Failed', e.message || 'Unable to record vote');
       }
     });
   };
@@ -91,8 +94,9 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
           opponentStance: 'PRO',
         });
         navigation.navigate('Battles');
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
+        Alert.alert('Challenge Failed', e.message || 'Unable to challenge host');
       }
     });
   };

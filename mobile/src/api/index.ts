@@ -134,7 +134,9 @@ export const api = {
   },
 
   async getMe(): Promise<{ user: User; missions: DailyMission[]; notifications: Notification[] }> {
-    const res = await fetch(`${API_BASE}/api/auth/me`);
+    const res = await fetch(`${API_BASE}/api/auth/me`, {
+      headers: this.getAuthHeaders(),
+    });
     const json = await res.json();
     return json.data;
   },
@@ -145,6 +147,40 @@ export const api = {
       headers['Authorization'] = `Bearer ${currentToken}`;
     }
     return headers;
+  },
+
+  async uploadAvatar(uri: string): Promise<{ url: string; filename: string }> {
+    const formData = new FormData();
+    const uriParts = uri.split('.');
+    const fileType = uriParts[uriParts.length - 1];
+
+    (formData as any).append('file', {
+      uri,
+      name: `avatar_${Date.now()}.${fileType || 'jpg'}`,
+      type: fileType === 'png' ? 'image/png' : 'image/jpeg',
+    });
+    formData.append('type', 'avatar');
+
+    const headers: Record<string, string> = {};
+    if (currentToken) {
+      headers['Authorization'] = `Bearer ${currentToken}`;
+    }
+
+    const res = await fetch(`${API_BASE}/api/upload`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error?.message || 'Failed to upload avatar image');
+    }
+    // Prefix host if returning relative URL
+    let fullUrl = json.data.url;
+    if (fullUrl && fullUrl.startsWith('/')) {
+      fullUrl = `${API_BASE}${fullUrl}`;
+    }
+    return { ...json.data, url: fullUrl };
   },
 
   async updateProfile(data: Partial<User>): Promise<User> {
@@ -171,7 +207,7 @@ export const api = {
   async streakCheckIn(): Promise<{ user: User; xpResult: any }> {
     const res = await fetch(`${API_BASE}/api/streaks/checkin`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
     });
     const json = await res.json();
     return json.data;
@@ -207,17 +243,18 @@ export const api = {
   async voteDebate(debateId: string, side: 'A' | 'B'): Promise<{ debate: Debate; xpResult: any }> {
     const res = await fetch(`${API_BASE}/api/debates/${debateId}/vote`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify({ side }),
     });
     const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to vote on debate');
     return json.data;
   },
 
   async addArgument(debateId: string, content: string, side?: 'A' | 'B'): Promise<{ argument: DebateArgument; xpResult: any }> {
     const res = await fetch(`${API_BASE}/api/debates/${debateId}/arguments`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify({ content, side }),
     });
     const json = await res.json();
@@ -228,9 +265,10 @@ export const api = {
   async upvoteArgument(debateId: string, argumentId: string): Promise<{ argument: DebateArgument; xpAwarded: number }> {
     const res = await fetch(`${API_BASE}/api/debates/${debateId}/arguments/${argumentId}/upvote`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
     });
     const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to upvote argument');
     return json.data;
   },
 
@@ -255,10 +293,11 @@ export const api = {
   async voteQuestion(questionId: string, vote: 'YES' | 'NO'): Promise<{ question: Question; xpResult: any }> {
     const res = await fetch(`${API_BASE}/api/questions/${questionId}/vote`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify({ vote }),
     });
     const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to vote on question');
     return json.data;
   },
 
@@ -272,17 +311,18 @@ export const api = {
   async createHotTake(content: string, topic: string): Promise<{ hotTake: HotTake; xpResult: any }> {
     const res = await fetch(`${API_BASE}/api/hot-takes`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify({ content, topic }),
     });
     const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to create hot take');
     return json.data;
   },
 
   async reactHotTake(takeId: string, reaction: 'AGREE' | 'MAYBE' | 'DISAGREE'): Promise<{ hotTake: HotTake; xpResult: any }> {
     const res = await fetch(`${API_BASE}/api/hot-takes/${takeId}/react`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify({ reaction }),
     });
     const json = await res.json();
@@ -300,17 +340,18 @@ export const api = {
   async voteBattle(battleId: string, side: 'A' | 'B'): Promise<{ battle: FreakBattle; xpResult: any }> {
     const res = await fetch(`${API_BASE}/api/battles/${battleId}/vote`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify({ side }),
     });
     const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to vote on battle');
     return json.data;
   },
 
   async createBattle(data: { opponentUsername: string; topic: string; userStance?: string; opponentStance?: string }): Promise<FreakBattle> {
     const res = await fetch(`${API_BASE}/api/battles`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
     const json = await res.json();
@@ -321,7 +362,7 @@ export const api = {
   async respondToBattleChallenge(battleId: string, action: 'ACCEPT' | 'REJECT'): Promise<{ battle: FreakBattle; xpResult?: any }> {
     const res = await fetch(`${API_BASE}/api/battles/${battleId}/respond`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify({ action }),
     });
     const json = await res.json();
@@ -339,9 +380,10 @@ export const api = {
   async toggleJoinCommunity(communityId: string): Promise<{ community: Community; isJoined: boolean }> {
     const res = await fetch(`${API_BASE}/api/communities/${communityId}/join`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.getAuthHeaders(),
     });
     const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to update community membership');
     return json.data;
   },
 };

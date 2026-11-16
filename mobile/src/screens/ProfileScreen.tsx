@@ -10,6 +10,7 @@ import {
   Image,
   FlatList,
   Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import {
   Trophy,
@@ -30,7 +31,9 @@ import {
   Sun,
   Moon,
   Laptop,
+  Camera,
 } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { api } from '../api';
 import { User as UserType, Debate, HotTake } from '../types';
 import { useTheme } from '../context/ThemeContext';
@@ -54,6 +57,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [bio, setBio] = useState(currentUser?.bio || '');
   const [username, setUsername] = useState(currentUser?.username || '');
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [debates, setDebates] = useState<Debate[]>([]);
   const [hotTakes, setHotTakes] = useState<HotTake[]>([]);
 
@@ -63,6 +67,36 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       setUsername(currentUser.username || '');
     }
   }, [currentUser]);
+
+  const handlePickAvatar = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission Denied', 'Please allow camera roll access to upload your profile photo.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets && result.assets[0]?.uri) {
+        setUploadingAvatar(true);
+        const { uri } = result.assets[0];
+        const uploaded = await api.uploadAvatar(uri);
+        const updated = await api.updateProfile({ avatar: uploaded.url });
+        onUpdateUser(updated);
+        Alert.alert('Success', 'Profile photo updated successfully!');
+      }
+    } catch (e: any) {
+      Alert.alert('Upload Failed', e.message || 'Unable to upload profile photo');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   useEffect(() => {
     Promise.all([
@@ -124,15 +158,29 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </View>
 
         <View style={styles.avatarRow}>
-          <View style={styles.avatarContainer}>
+          <TouchableOpacity
+            style={styles.avatarContainer}
+            onPress={handlePickAvatar}
+            disabled={uploadingAvatar}
+            activeOpacity={0.8}
+          >
             <Image
               source={{ uri: user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}` }}
               style={styles.avatar}
             />
+            {uploadingAvatar ? (
+              <View style={styles.avatarOverlay}>
+                <ActivityIndicator size="small" color="#ffffff" />
+              </View>
+            ) : (
+              <View style={styles.avatarCameraBadge}>
+                <Camera size={13} color="#ffffff" />
+              </View>
+            )}
             <View style={styles.levelBadge}>
               <Text style={styles.levelText}>LVL {user.level}</Text>
             </View>
-          </View>
+          </TouchableOpacity>
 
           <View style={styles.userInfo}>
             <View style={styles.idRow}>
@@ -477,6 +525,30 @@ const styles = StyleSheet.create({
     borderWidth: 2.5,
     borderColor: '#00ADA5',
     backgroundColor: '#e2e8f0',
+  },
+  avatarOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 36,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarCameraBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    backgroundColor: '#00ADA5',
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
   },
   levelBadge: {
     position: 'absolute',
