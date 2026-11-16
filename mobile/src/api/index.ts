@@ -20,8 +20,9 @@ const USER_KEY = 'feelfreak_user_data';
 const debuggerHost = Constants.expoConfig?.hostUri || (Constants as any).manifest?.debuggerHost || (Constants as any).manifest2?.extra?.expoGo?.debuggerHost;
 const hostIp = debuggerHost ? debuggerHost.split(':')[0] : '10.10.0.199';
 
-// Production Live Backend (https://feelfreak.com / 217.217.250.211)
-export const PROD_API_URL = 'https://feelfreak.com';
+// Production Live Backend (https://www.feelfreak.com / 217.217.250.211)
+// Note: Must use https://www.feelfreak.com directly so Nginx 301 redirects do not downgrade POST to GET!
+export const PROD_API_URL = 'https://www.feelfreak.com';
 export const DEV_API_URL = `http://${hostIp}:3000`;
 
 const API_BASE = __DEV__ ? DEV_API_URL : PROD_API_URL;
