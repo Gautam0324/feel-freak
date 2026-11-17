@@ -42,6 +42,7 @@ export interface User {
   bookmarkedIds: string[];
   usernameChangedAt?: string;
   themePreference?: 'light' | 'dark' | 'system';
+  location?: string;
 }
 
 export interface Community {

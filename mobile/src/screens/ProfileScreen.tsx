@@ -32,8 +32,10 @@ import {
   Moon,
   Laptop,
   Camera,
+  MapPin,
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { LocationService } from '../services/LocationService';
 import { api } from '../api';
 import { User as UserType, Debate, HotTake } from '../types';
 import { useTheme } from '../context/ThemeContext';
@@ -58,6 +60,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [username, setUsername] = useState(currentUser?.username || '');
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [detectingLocation, setDetectingLocation] = useState(false);
   const [debates, setDebates] = useState<Debate[]>([]);
   const [hotTakes, setHotTakes] = useState<HotTake[]>([]);
 
@@ -67,6 +70,24 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       setUsername(currentUser.username || '');
     }
   }, [currentUser]);
+
+  const handleDetectLocation = async () => {
+    try {
+      setDetectingLocation(true);
+      const loc = await LocationService.getCityAndCountry();
+      if (loc) {
+        const updated = await api.updateProfile({ location: loc });
+        onUpdateUser(updated);
+        Alert.alert('Location Updated 📍', `Your arena region is now set to ${loc}.`);
+      } else {
+        Alert.alert('Permission Denied', 'Unable to detect location. Please enable location permissions in your device settings.');
+      }
+    } catch (e: any) {
+      Alert.alert('Location Error', e.message || 'Could not update location');
+    } finally {
+      setDetectingLocation(false);
+    }
+  };
 
   const handlePickAvatar = async () => {
     try {
@@ -194,6 +215,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </View>
             <Text style={[styles.username, { color: theme.textPrimary }]}>@{user.username}</Text>
             <Text style={styles.title}>{user.title || 'Opinionated Novice'}</Text>
+            <TouchableOpacity
+              onPress={handleDetectLocation}
+              disabled={detectingLocation}
+              style={styles.locationPill}
+              activeOpacity={0.7}
+            >
+              <MapPin size={11} color="#00ADA5" />
+              <Text style={styles.locationText} numberOfLines={1}>
+                {detectingLocation ? 'Locating...' : (user.location || 'Set Region / City')}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -602,6 +634,25 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: 'monospace',
     fontWeight: '700',
+  },
+  locationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 8,
+    backgroundColor: 'rgba(0, 173, 165, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 173, 165, 0.25)',
+    alignSelf: 'flex-start',
+  },
+  locationText: {
+    color: '#00ADA5',
+    fontSize: 10,
+    fontWeight: 'bold',
+    fontFamily: 'monospace',
   },
   levelBarContainer: {
     padding: 12,
