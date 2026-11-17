@@ -8,9 +8,25 @@ export const LocationService = {
         return null;
       }
 
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      // Check if device location services (GPS) is turned on
+      const isEnabled = await Location.hasServicesEnabledAsync();
+      if (!isEnabled) {
+        return null;
+      }
+
+      let loc: Location.LocationObject | null = null;
+      try {
+        loc = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Low, // Low accuracy is much faster and reliable on emulators
+        });
+      } catch (posErr) {
+        // Fallback to last known position if current GPS fix times out
+        loc = await Location.getLastKnownPositionAsync();
+      }
+
+      if (!loc) {
+        return null;
+      }
 
       const addresses = await Location.reverseGeocodeAsync({
         latitude: loc.coords.latitude,
@@ -28,8 +44,9 @@ export const LocationService = {
       }
       return null;
     } catch (e) {
-      console.warn('[LocationService] Failed to get location:', e);
+      // Graceful fail without warning spam
       return null;
     }
   },
 };
+
