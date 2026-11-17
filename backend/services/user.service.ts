@@ -163,6 +163,8 @@ export class UserService {
     if (data.bio !== undefined) user.bio = data.bio;
     if (data.avatar !== undefined) user.avatar = data.avatar;
     if (data.frame !== undefined) user.frame = data.frame;
+    if (data.country !== undefined) user.country = data.country;
+    if ((data as any).location !== undefined) user.country = (data as any).location;
     if (data.favoriteCommunityId !== undefined) user.favoriteCommunityId = data.favoriteCommunityId;
     if (data.interests !== undefined) user.interests = data.interests;
     if (data.themePreference !== undefined) user.themePreference = data.themePreference;
@@ -172,7 +174,7 @@ export class UserService {
       const { pool } = await import('../db/mysql');
       const changedAtDate = user.usernameChangedAt ? new Date(user.usernameChangedAt).toISOString().slice(0, 19).replace('T', ' ') : null;
       await pool.query(
-        'UPDATE users SET username = ?, username_changed_at = ?, display_name = ?, bio = ?, avatar = ?, frame = ?, favorite_community_id = ?, interests = ?, theme_preference = ? WHERE id = ?',
+        'UPDATE users SET username = ?, username_changed_at = ?, display_name = ?, bio = ?, avatar = ?, frame = ?, country = ?, favorite_community_id = ?, interests = ?, theme_preference = ? WHERE id = ?',
         [
           user.username,
           changedAtDate,
@@ -180,6 +182,7 @@ export class UserService {
           user.bio || '',
           user.avatar || '',
           user.frame || 'standard',
+          user.country || 'Global',
           user.favoriteCommunityId || null,
           JSON.stringify(user.interests || {}),
           user.themePreference || 'light',

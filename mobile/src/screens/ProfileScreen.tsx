@@ -76,11 +76,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       setDetectingLocation(true);
       const loc = await LocationService.getCityAndCountry();
       if (loc) {
-        const updated = await api.updateProfile({ location: loc });
+        const updated = await api.updateProfile({ location: loc, country: loc });
         onUpdateUser(updated);
         Alert.alert('Location Updated 📍', `Your arena region is now set to ${loc}.`);
       } else {
-        Alert.alert('Permission Denied', 'Unable to detect location. Please enable location permissions in your device settings.');
+        Alert.alert('GPS Location Unavailable', 'Location permission is granted, but your device GPS did not return coordinates yet.\n\nMake sure Location toggle is ON in device quick settings.');
       }
     } catch (e: any) {
       Alert.alert('Location Error', e.message || 'Could not update location');
@@ -223,7 +223,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             >
               <MapPin size={11} color="#00ADA5" />
               <Text style={styles.locationText} numberOfLines={1}>
-                {detectingLocation ? 'Locating...' : (user.location || 'Set Region / City')}
+                {detectingLocation ? 'Locating...' : (user.country && user.country !== 'Global' ? user.country : user.location || 'Set Region / City')}
               </Text>
             </TouchableOpacity>
           </View>
