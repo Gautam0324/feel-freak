@@ -235,7 +235,7 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
             <TextInput
               value={opponentUsername}
               onChangeText={setOpponentUsername}
-              placeholder="e.g. akash, elena, or rival"
+              placeholder="e.g. username or opponent handle"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
               style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.border, color: theme.textPrimary }]}

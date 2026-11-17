@@ -298,7 +298,7 @@ function AdminContent() {
                           required
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
-                          placeholder="e.g. admin or gautam"
+                          placeholder="Admin username"
                           className="w-full border rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition-all"
                           style={{
                             backgroundColor: 'var(--color-surface-secondary)',

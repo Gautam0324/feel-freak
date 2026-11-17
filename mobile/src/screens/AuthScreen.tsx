@@ -109,7 +109,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
           <TextInput
             value={username}
             onChangeText={setUsername}
-            placeholder="e.g. akash or gautam@gmail.com"
+            placeholder="Enter your username or email"
             placeholderTextColor="#525252"
             autoCapitalize="none"
             style={styles.input}
@@ -120,7 +120,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
             <TextInput
               value={password}
               onChangeText={setPassword}
-              placeholder="••••••••••••"
+              placeholder="Enter your password"
               placeholderTextColor="#525252"
               secureTextEntry={!showPassword}
               autoCapitalize="none"
@@ -146,7 +146,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
               <TextInput
                 value={email}
                 onChangeText={setEmail}
-                placeholder="e.g. gautam@gmail.com"
+                placeholder="you@example.com"
                 placeholderTextColor="#525252"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -157,7 +157,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
               <TextInput
                 value={displayName}
                 onChangeText={setDisplayName}
-                placeholder="e.g. Gautam"
+                placeholder="Your display name"
                 placeholderTextColor="#525252"
                 style={styles.input}
               />

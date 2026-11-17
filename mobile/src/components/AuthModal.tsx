@@ -124,7 +124,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginS
                   <TextInput
                     value={username}
                     onChangeText={setUsername}
-                    placeholder="e.g. akash or gautam@gmail.com"
+                    placeholder="Enter your username or email"
                     placeholderTextColor="#94a3b8"
                     autoCapitalize="none"
                     style={styles.input}
@@ -135,7 +135,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginS
                     <TextInput
                       value={password}
                       onChangeText={setPassword}
-                      placeholder="••••••••••••"
+                      placeholder="Enter your password"
                       placeholderTextColor="#94a3b8"
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
@@ -161,7 +161,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginS
                       <TextInput
                         value={email}
                         onChangeText={setEmail}
-                        placeholder="e.g. gautam@gmail.com"
+                        placeholder="you@example.com"
                         placeholderTextColor="#94a3b8"
                         keyboardType="email-address"
                         autoCapitalize="none"
@@ -172,7 +172,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose, onLoginS
                       <TextInput
                         value={displayName}
                         onChangeText={setDisplayName}
-                        placeholder="e.g. Gautam"
+                        placeholder="Your display name"
                         placeholderTextColor="#94a3b8"
                         style={styles.input}
                       />

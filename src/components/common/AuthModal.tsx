@@ -976,7 +976,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <input
                           type="text"
                           required
-                          placeholder="elena_vasquez"
+                          placeholder="username"
                           value={username}
                           onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
                           className={`w-full border rounded-xl pl-8 pr-3 py-2 text-xs font-mono focus:outline-none transition-colors ${
@@ -998,7 +998,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </label>
                       <input
                         type="text"
-                        placeholder="Elena Vasquez"
+                        placeholder="Your display name"
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
                         className={`w-full border rounded-xl px-3.5 py-2 text-xs focus:outline-none ${isLight
@@ -1020,7 +1020,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <input
                           type="email"
                           required
-                          placeholder="elena@example.com"
+                          placeholder="you@example.com"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className={`w-full border rounded-xl pl-10 pr-3 py-2 text-xs font-mono focus:outline-none ${isLight
