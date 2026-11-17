@@ -20,15 +20,52 @@ const ALLOWED_MIME_TYPES = new Set([
 
 export async function POST(request: NextRequest) {
   try {
-    const formData: any = await request.formData();
-    const file = formData.get('file') as File | null;
-    const type = (formData.get('type') as string) || 'general'; // 'avatar' | 'post' | 'general' | 'video'
+    const contentType = request.headers.get('content-type') || '';
+    let buffer: Buffer;
+    let type = 'general';
+    let mimeType = 'image/jpeg';
+    let fileExtension = '.jpg';
 
-    if (!file) {
-      return NextResponse.json(
-        { success: false, error: { message: 'No file provided' } },
-        { status: 400 }
-      );
+    if (contentType.includes('application/json')) {
+      const jsonBody = await request.json();
+      type = jsonBody.type || 'general';
+      const base64Data = jsonBody.base64 || jsonBody.image || jsonBody.data;
+
+      if (!base64Data) {
+        return NextResponse.json(
+          { success: false, error: { message: 'No image data provided' } },
+          { status: 400 }
+        );
+      }
+
+      // Check if it's data URI scheme e.g. data:image/png;base64,....
+      const match = base64Data.match(/^data:([^;]+);base64,(.+)$/);
+      let rawBase64 = base64Data;
+      if (match) {
+        mimeType = match[1];
+        rawBase64 = match[2];
+      } else if (jsonBody.mimeType) {
+        mimeType = jsonBody.mimeType;
+      }
+
+      buffer = Buffer.from(rawBase64, 'base64');
+      fileExtension = mimeType === 'image/png' ? '.png' : mimeType === 'image/webp' ? '.webp' : '.jpg';
+    } else {
+      const formData: any = await request.formData();
+      const file = formData.get('file') as File | null;
+      type = (formData.get('type') as string) || 'general'; // 'avatar' | 'post' | 'general' | 'video'
+
+      if (!file) {
+        return NextResponse.json(
+          { success: false, error: { message: 'No file provided' } },
+          { status: 400 }
+        );
+      }
+
+      mimeType = file.type;
+      fileExtension = path.extname(file.name) || '.jpg';
+      const bytes = await file.arrayBuffer();
+      buffer = Buffer.from(bytes);
     }
 
     if (!ALLOWED_UPLOAD_TYPES.has(type)) {
@@ -38,17 +75,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+    if (!ALLOWED_MIME_TYPES.has(mimeType)) {
       return NextResponse.json(
         { success: false, error: { message: 'Unsupported file type. Please upload an image (JPG, PNG, WebP, GIF) or video (MP4, WebM, MOV).' } },
         { status: 400 }
       );
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    const isVideo = file.type.startsWith('video/');
+    const isVideo = mimeType.startsWith('video/');
     const maxLimit = isVideo ? 50 * 1024 * 1024 : 10 * 1024 * 1024; // 50MB for video, 10MB for image
 
     if (buffer.length > maxLimit) {
@@ -62,7 +96,7 @@ export async function POST(request: NextRequest) {
     if (!isVideo) {
       try {
         const { OpenAIService } = await import('../../../backend/services/openai.service');
-        const moderation = await OpenAIService.moderateImage(buffer, file.type);
+        const moderation = await OpenAIService.moderateImage(buffer, mimeType);
         if (!moderation.isSafe) {
           return NextResponse.json(
             {
@@ -86,8 +120,7 @@ export async function POST(request: NextRequest) {
     await mkdir(uploadDir, { recursive: true });
 
     // Generate safe unique filename
-    const originalExt = path.extname(file.name) || '.jpg';
-    const cleanExt = originalExt.toLowerCase().replace(/[^a-z0-9.]/g, '');
+    const cleanExt = fileExtension.toLowerCase().replace(/[^a-z0-9.]/g, '');
     if (!ALLOWED_EXTENSIONS.has(cleanExt)) {
       return NextResponse.json(
         { success: false, error: { message: 'Unsupported file extension' } },

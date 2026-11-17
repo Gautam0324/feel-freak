@@ -149,19 +149,10 @@ export const api = {
     return headers;
   },
 
-  async uploadAvatar(uri: string): Promise<{ url: string; filename: string }> {
-    const formData = new FormData();
-    const uriParts = uri.split('.');
-    const fileType = uriParts[uriParts.length - 1];
-
-    (formData as any).append('file', {
-      uri,
-      name: `avatar_${Date.now()}.${fileType || 'jpg'}`,
-      type: fileType === 'png' ? 'image/png' : 'image/jpeg',
-    });
-    formData.append('type', 'avatar');
-
-    const headers: Record<string, string> = {};
+  async uploadAvatar(base64Data: string, mimeType: string = 'image/jpeg'): Promise<{ url: string; filename: string }> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
     if (currentToken) {
       headers['Authorization'] = `Bearer ${currentToken}`;
     }
@@ -169,7 +160,11 @@ export const api = {
     const res = await fetch(`${API_BASE}/api/upload`, {
       method: 'POST',
       headers,
-      body: formData,
+      body: JSON.stringify({
+        type: 'avatar',
+        base64: base64Data,
+        mimeType,
+      }),
     });
     const json = await res.json();
     if (!res.ok || !json.success) {

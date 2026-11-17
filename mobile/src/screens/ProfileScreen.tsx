@@ -80,13 +80,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.8,
+        quality: 0.7,
+        base64: true,
       });
 
-      if (!result.canceled && result.assets && result.assets[0]?.uri) {
+      if (!result.canceled && result.assets && result.assets[0]) {
+        const asset = result.assets[0];
         setUploadingAvatar(true);
-        const { uri } = result.assets[0];
-        const uploaded = await api.uploadAvatar(uri);
+
+        const mimeType = asset.mimeType || (asset.uri?.endsWith('.png') ? 'image/png' : 'image/jpeg');
+        const base64Data = asset.base64 ? `data:${mimeType};base64,${asset.base64}` : asset.uri;
+
+        const uploaded = await api.uploadAvatar(base64Data, mimeType);
         const updated = await api.updateProfile({ avatar: uploaded.url });
         onUpdateUser(updated);
         Alert.alert('Success', 'Profile photo updated successfully!');
