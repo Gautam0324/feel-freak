@@ -15,6 +15,7 @@ import { api } from '../api';
 import { Debate, HotTake, Question, Community, User } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { useAuthModal } from '../context/AuthModalContext';
+import { useToast } from '../context/ToastContext';
 import { InFeedAdCard, AD_CREATIVES_LIST } from '../components/InFeedAdCard';
 import { CreatePostModal } from '../components/CreatePostModal';
 
@@ -30,7 +31,8 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
   onFollowToggle,
 }) => {
   const { theme } = useTheme();
-  const { requireAuth } = useAuthModal();
+  const { requireAuth, setCurrentUser } = useAuthModal();
+  const { showFpToast } = useToast();
   const [filter, setFilter] = useState<'ALL' | 'HOT_TAKES' | 'DEBATES' | 'POLLS'>('ALL');
   const [debates, setDebates] = useState<Debate[]>([]);
   const [hotTakes, setHotTakes] = useState<HotTake[]>([]);
@@ -65,6 +67,11 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
       try {
         const res = await api.reactHotTake(takeId, reaction);
         setHotTakes(prev => prev.map(t => t.id === takeId ? res.hotTake : t));
+        const fp = res.xpResult?.fpAwarded || 5;
+        showFpToast(`Reacted ${reaction === 'AGREE' ? '🔥 Agree' : reaction === 'DISAGREE' ? '💀 Disagree' : '🤔 Maybe'}`, 'Hot Take Stance Registered', fp);
+        if (currentUser && res.xpResult?.newTotalFp) {
+          setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+        }
       } catch (e: any) {
         console.error(e);
         Alert.alert('Action Failed', e.message || 'Unable to submit reaction');
@@ -77,6 +84,12 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
       try {
         const res = await api.voteDebate(debateId, side);
         setDebates(prev => prev.map(d => d.id === debateId ? res.debate : d));
+        const fp = res.xpResult?.fpAwarded || 15;
+        const sideText = side === 'A' ? res.debate.sideA : res.debate.sideB;
+        showFpToast(`Voted for ${sideText || 'Side ' + side}`, 'Debate Stance Recorded', fp);
+        if (currentUser && res.xpResult?.newTotalFp) {
+          setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+        }
       } catch (e: any) {
         console.error(e);
         Alert.alert('Vote Failed', e.message || 'Unable to record vote');

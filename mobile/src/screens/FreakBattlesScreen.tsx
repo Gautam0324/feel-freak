@@ -16,6 +16,7 @@ import { api } from '../api';
 import { FreakBattle, User } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { useAuthModal } from '../context/AuthModalContext';
+import { useToast } from '../context/ToastContext';
 
 interface FreakBattlesScreenProps {
   navigation: any;
@@ -26,7 +27,8 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
   currentUser,
 }) => {
   const { theme } = useTheme();
-  const { requireAuth } = useAuthModal();
+  const { requireAuth, setCurrentUser } = useAuthModal();
+  const { showFpToast } = useToast();
   const [battles, setBattles] = useState<FreakBattle[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [actingId, setActingId] = useState<string | null>(null);
@@ -86,6 +88,11 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
       try {
         const res = await api.voteBattle(battleId, side);
         setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
+        const fp = res.xpResult?.fpAwarded || 10;
+        showFpToast(`Arena Vote Cast: Side ${side}`, 'Freak Battle Stance Counted', fp);
+        if (currentUser && res.xpResult?.newTotalFp) {
+          setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+        }
       } catch (e: any) {
         console.error(e);
         Alert.alert('Vote Failed', e.message || 'Unable to record battle vote');
@@ -99,6 +106,14 @@ export const FreakBattlesScreen: React.FC<FreakBattlesScreenProps> = ({
         setActingId(battleId);
         const res = await api.respondToBattleChallenge(battleId, action);
         setBattles(prev => prev.map(b => b.id === battleId ? res.battle : b));
+        if (action === 'ACCEPT') {
+          showFpToast('⚔️ 1v1 Battle Accepted!', 'Arena Combatant Bonus', 50);
+          if (currentUser && res.xpResult?.newTotalFp) {
+            setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+          }
+        } else {
+          showFpToast('Challenge Declined', 'Battle invitation dismissed');
+        }
       } catch (e: any) {
         console.error(e);
         Alert.alert('Action Failed', e.message || 'Unable to respond to challenge');

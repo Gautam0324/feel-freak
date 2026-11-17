@@ -23,6 +23,7 @@ import { DebateDetailScreen } from './src/screens/DebateDetailScreen';
 import { CreatePostScreen } from './src/screens/CreatePostScreen';
 import { AuthModal } from './src/components/AuthModal';
 import { AuthModalProvider, useAuthModal } from './src/context/AuthModalContext';
+import { ToastProvider } from './src/context/ToastContext';
 import { FloatingIslandBadge } from './src/components/FloatingIslandBadge';
 
 const Tab = createBottomTabNavigator();
@@ -320,7 +321,9 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthModalProvider currentUser={currentUser} setCurrentUser={setCurrentUser}>
-        <MainApp />
+        <ToastProvider>
+          <MainApp />
+        </ToastProvider>
       </AuthModalProvider>
     </ThemeProvider>
   );

@@ -5,6 +5,7 @@ import { api } from '../api';
 import { Debate, User } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { useAuthModal } from '../context/AuthModalContext';
+import { useToast } from '../context/ToastContext';
 
 interface DebateDetailScreenProps {
   route: any;
@@ -18,7 +19,8 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
   currentUser,
 }) => {
   const { theme } = useTheme();
-  const { requireAuth } = useAuthModal();
+  const { requireAuth, setCurrentUser } = useAuthModal();
+  const { showFpToast } = useToast();
   const { debateId } = route.params;
   const [debate, setDebate] = useState<Debate | null>(null);
   const [argumentText, setArgumentText] = useState('');
@@ -42,6 +44,12 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
       try {
         const res = await api.voteDebate(debateId, side);
         setDebate(res.debate);
+        const fp = res.xpResult?.fpAwarded || 15;
+        const sideText = side === 'A' ? res.debate.sideA : res.debate.sideB;
+        showFpToast(`Voted for ${sideText || 'Side ' + side}`, 'Debate Stance Recorded', fp);
+        if (currentUser && res.xpResult?.newTotalFp) {
+          setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+        }
       } catch (e: any) {
         console.error(e);
         Alert.alert('Vote Failed', e.message || 'Unable to record vote');
@@ -53,9 +61,14 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
     if (!argumentText.trim()) return;
     requireAuth(async () => {
       try {
-        await api.addArgument(debateId, argumentText, stance);
+        const res = await api.addArgument(debateId, argumentText, stance);
         setArgumentText('');
         loadDebate();
+        const fp = res.xpResult?.fpAwarded || 25;
+        showFpToast('Argument Published!', `Defending Side ${stance}`, fp);
+        if (currentUser && res.xpResult?.newTotalFp) {
+          setCurrentUser({ ...currentUser, fp: res.xpResult.newTotalFp });
+        }
       } catch (e: any) {
         console.error(e);
         Alert.alert('Submission Failed', e.message || 'Unable to submit argument');
@@ -66,8 +79,10 @@ export const DebateDetailScreen: React.FC<DebateDetailScreenProps> = ({
   const handleUpvote = async (argId: string) => {
     requireAuth(async () => {
       try {
-        await api.upvoteArgument(debateId, argId);
+        const res = await api.upvoteArgument(debateId, argId);
         loadDebate();
+        const fp = res.xpAwarded || 5;
+        showFpToast('Argument Upvoted!', 'Reputation Contributed', fp);
       } catch (e: any) {
         console.error(e);
         Alert.alert('Upvote Failed', e.message || 'Unable to upvote argument');
