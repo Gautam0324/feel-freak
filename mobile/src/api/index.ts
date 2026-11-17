@@ -413,6 +413,14 @@ export const api = {
   },
 
   // Chat API
+  async getConversations(): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/api/chat/conversations`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json();
+    return json.data || [];
+  },
+
   async getChatMessages(roomType: 'GLOBAL' | 'BATTLE' | 'COMMUNITY' = 'GLOBAL', roomId: string = 'global'): Promise<ChatMessage[]> {
     const res = await fetch(`${API_BASE}/api/chat/${roomType}/${roomId}`, {
       headers: this.getAuthHeaders(),

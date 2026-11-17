@@ -927,10 +927,21 @@ export class AppController {
   }
 
   // Chat
-  public static getChat(req: Request, res: Response) {
+  public static async getConversations(req: Request, res: Response) {
+    try {
+      const user = await AppController.getAuthUser(req);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      const convos = await ChatService.getUserConversations(user.id);
+      return res.json({ success: true, data: convos });
+    } catch (e: unknown) {
+      return res.status(500).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
+  public static async getChat(req: Request, res: Response) {
     try {
       const { roomType, roomId } = req.params as { roomType: 'BATTLE' | 'COMMUNITY' | 'GLOBAL'; roomId: string };
-      const messages = ChatService.getMessages(roomType, roomId);
+      const messages = await ChatService.getMessages(roomType, roomId);
       return res.json({ success: true, data: messages });
     } catch (e: unknown) {
       return res.status(500).json({ success: false, error: { message: (e as Error).message } });
@@ -942,7 +953,8 @@ export class AppController {
       const { roomType, roomId } = req.params as { roomType: 'BATTLE' | 'COMMUNITY' | 'GLOBAL'; roomId: string };
       const { content } = req.body;
       const user = await AppController.getAuthUser(req);
-      const msg = ChatService.sendMessage(roomType, roomId, user.id, content);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      const msg = await ChatService.sendMessage(roomType, roomId, user.id, content);
       return res.status(201).json({ success: true, data: msg });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });

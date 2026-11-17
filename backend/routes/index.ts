@@ -51,6 +51,7 @@ router.post('/communities/:id/join', AppController.toggleJoinCommunity);
 router.get('/leaderboards', AppController.getLeaderboards);
 
 // Chat & Lounge
+router.get('/chat/conversations', AppController.getConversations);
 router.get('/chat/:roomType/:roomId', AppController.getChat);
 router.post('/chat/:roomType/:roomId', AppController.sendChat);
 
