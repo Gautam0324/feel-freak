@@ -25,6 +25,7 @@ import { AuthModal } from './src/components/AuthModal';
 import { AuthModalProvider, useAuthModal } from './src/context/AuthModalContext';
 import { ToastProvider } from './src/context/ToastContext';
 import { FloatingIslandBadge } from './src/components/FloatingIslandBadge';
+import { NotificationService } from './src/services/NotificationService';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -200,12 +201,15 @@ function MainApp() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Enable full auto-rotation (Portrait & Landscape) and restore saved login session
+  // Enable full auto-rotation (Portrait & Landscape), register push notifications, and restore saved login session
   useEffect(() => {
     (async () => {
       try {
         // Unlock all orientations for dynamic auto-rotate
         await ScreenOrientation.unlockAsync();
+
+        // Ask for native notification permissions and configure Android channel
+        await NotificationService.registerForPushNotificationsAsync();
 
         const { user } = await api.loadSavedSession();
         if (user) {
@@ -217,6 +221,8 @@ function MainApp() {
     })();
   }, []);
 
+  const seenNotifIds = React.useRef(new Set<string>());
+
   useEffect(() => {
     if (!currentUser) return;
 
@@ -226,7 +232,20 @@ function MainApp() {
         const meData = await api.getMe();
         if (meData?.user) {
           setCurrentUser(currentUser ? { ...currentUser, ...meData.user } : meData.user);
-          if (meData.notifications) setNotifications(meData.notifications);
+          if (meData.notifications && meData.notifications.length > 0) {
+            // Trigger native notification for any new unread notification
+            meData.notifications.forEach(n => {
+              if (!n.read && !seenNotifIds.current.has(n.id)) {
+                seenNotifIds.current.add(n.id);
+                NotificationService.triggerLocalNotification(
+                  n.title || 'FeelFreak Arena Alert',
+                  n.message || 'You have a new update in FeelFreak.',
+                  n.meta
+                );
+              }
+            });
+            setNotifications(meData.notifications);
+          }
         }
       } catch (err) {
         // silent sync
