@@ -18,22 +18,29 @@ import { useTheme } from '../context/ThemeContext';
 import { useAuthModal } from '../context/AuthModalContext';
 
 interface ChatScreenProps {
+  route?: any;
   navigation: any;
   currentUser: User | null;
 }
 
-export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, currentUser }) => {
+export const ChatScreen: React.FC<ChatScreenProps> = ({ route, navigation, currentUser }) => {
   const { theme } = useTheme();
   const { requireAuth } = useAuthModal();
+  const recipient = route?.params?.recipient as User | undefined;
+  const initialPrefill = route?.params?.prefill as string | undefined;
+
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [inputText, setInputText] = useState('');
+  const [inputText, setInputText] = useState(initialPrefill || '');
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
   const flatListRef = useRef<FlatList>(null);
 
+  const roomType = recipient ? 'GLOBAL' : 'GLOBAL';
+  const roomId = recipient ? `dm_${[currentUser?.id, recipient.id].sort().join('_')}` : 'global';
+
   const loadMessages = async () => {
     try {
-      const data = await api.getChatMessages('GLOBAL', 'global');
+      const data = await api.getChatMessages(roomType, roomId);
       setMessages(data);
     } catch (e) {
       console.warn('Failed to load chat messages:', e);
@@ -47,7 +54,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, currentUser 
     // Live polling every 3 seconds for active messaging
     const interval = setInterval(loadMessages, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [roomId]);
 
   const handleSend = () => {
     if (!inputText.trim()) return;
@@ -57,7 +64,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, currentUser 
       setInputText('');
       setSending(true);
       try {
-        const newMsg = await api.sendChatMessage(content, 'GLOBAL', 'global');
+        const newMsg = await api.sendChatMessage(content, roomType, roomId);
         setMessages(prev => [...prev, newMsg]);
         flatListRef.current?.scrollToEnd({ animated: true });
       } catch (e: any) {
@@ -86,14 +93,16 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, currentUser 
 
         <View style={styles.headerTitleContainer}>
           <View style={styles.headerTitleRow}>
-            <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>Arena Direct Lounge</Text>
+            <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
+              {recipient ? `@${recipient.username}` : 'Arena Direct Lounge'}
+            </Text>
             <View style={styles.liveIndicator}>
               <View style={styles.liveDot} />
               <Text style={styles.liveText}>LIVE</Text>
             </View>
           </View>
           <Text style={[styles.headerSubtitle, { color: theme.textMuted }]}>
-            Active global chatter • Tap to debate & connect
+            {recipient ? `${recipient.title || 'Freak'} • Direct Message` : 'Active global chatter • Tap to debate & connect'}
           </Text>
         </View>
       </View>

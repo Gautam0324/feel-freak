@@ -280,15 +280,25 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
                     </TouchableOpacity>
                   </View>
 
-                  {!isAuthor && (
+                  <View style={styles.cardActionsRight}>
                     <TouchableOpacity
-                      onPress={() => handleChallengeHost(take.authorUsername, take.content)}
-                      style={styles.challengeBtn}
+                      onPress={() => navigation.navigate('Chat', { prefill: `Debating your take: "${take.content.slice(0, 50)}..."` })}
+                      style={[styles.chatIconBtn, { backgroundColor: theme.pillBg, borderColor: theme.border }]}
+                      activeOpacity={0.7}
                     >
-                      <Swords size={12} color="#f87171" />
-                      <Text style={styles.challengeBtnText}>Challenge</Text>
+                      <MessageSquare size={13} color={theme.textPrimary} />
                     </TouchableOpacity>
-                  )}
+
+                    {!isAuthor && (
+                      <TouchableOpacity
+                        onPress={() => handleChallengeHost(take.authorUsername, take.content)}
+                        style={styles.challengeBtn}
+                      >
+                        <Swords size={12} color="#f87171" />
+                        <Text style={styles.challengeBtnText}>Challenge</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
               </View>
             );
@@ -556,6 +566,19 @@ const styles = StyleSheet.create({
   },
   reactBtnTextActive: {
     color: '#ffffff',
+  },
+  cardActionsRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  chatIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   challengeBtn: {
     flexDirection: 'row',

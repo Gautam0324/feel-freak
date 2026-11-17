@@ -36,6 +36,7 @@ import {
   ArrowLeft,
   UserPlus,
   UserCheck,
+  MessageCircle,
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { LocationService } from '../services/LocationService';
@@ -318,23 +319,34 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <Text style={[styles.bioText, { flex: 1, marginRight: 12 }]}>
               {user.bio || 'High-conviction debater & AI systems enthusiast on FeelFreak.'}
             </Text>
-            <TouchableOpacity
-              onPress={handleToggleFollow}
-              style={[styles.profileFollowBtn, isFollowing && styles.profileFollowingBtn]}
-              activeOpacity={0.8}
-            >
-              {isFollowing ? (
-                <>
-                  <UserCheck size={14} color="#00ADA5" />
-                  <Text style={styles.profileFollowingBtnText}>Following</Text>
-                </>
-              ) : (
-                <>
-                  <UserPlus size={14} color="#ffffff" />
-                  <Text style={styles.profileFollowBtnText}>+ Follow</Text>
-                </>
-              )}
-            </TouchableOpacity>
+            <View style={styles.otherUserBtnGroup}>
+              <TouchableOpacity
+                onPress={() => navigation?.navigate('Chat', { recipient: user })}
+                style={[styles.profileMsgBtn, { borderColor: theme.border, backgroundColor: theme.surfaceCard }]}
+                activeOpacity={0.8}
+              >
+                <MessageCircle size={15} color={theme.primary} />
+                <Text style={[styles.profileMsgBtnText, { color: theme.primary }]}>Message</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleToggleFollow}
+                style={[styles.profileFollowBtn, isFollowing && styles.profileFollowingBtn]}
+                activeOpacity={0.8}
+              >
+                {isFollowing ? (
+                  <>
+                    <UserCheck size={14} color="#00ADA5" />
+                    <Text style={styles.profileFollowingBtnText}>Following</Text>
+                  </>
+                ) : (
+                  <>
+                    <UserPlus size={14} color="#ffffff" />
+                    <Text style={styles.profileFollowBtnText}>+ Follow</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
         ) : editing ? (
           <View style={styles.editSection}>
@@ -1176,6 +1188,25 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: 'rgba(0,0,0,0.05)',
+  },
+  otherUserBtnGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  profileMsgBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  profileMsgBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    fontFamily: 'monospace',
   },
   profileFollowBtn: {
     flexDirection: 'row',
