@@ -110,6 +110,7 @@ const ROUTES: RouteEntry[] = [
   { method: 'GET',   segments: ['leaderboards'],                                   handler: AppController.getLeaderboards },
 
   // Chat
+  { method: 'GET',   segments: ['chat', 'conversations'],                          handler: AppController.getConversations },
   { method: 'GET',   segments: ['chat', ':roomType', ':roomId'],                   handler: AppController.getChat },
   { method: 'POST',  segments: ['chat', ':roomType', ':roomId'],                   handler: AppController.sendChat },
 
