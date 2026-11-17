@@ -221,16 +221,29 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
                     </View>
                   </TouchableOpacity>
 
-                  {!isAuthor && onFollowToggle && (
-                    <TouchableOpacity
-                      onPress={() => onFollowToggle(take.authorId)}
-                      style={[styles.followBtn, isFollowing && styles.followBtnActive]}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={[styles.followBtnText, isFollowing && styles.followBtnTextActive]}>
-                        {isFollowing ? 'Following' : '+ Follow'}
-                      </Text>
-                    </TouchableOpacity>
+                  {!isAuthor && (
+                    <View style={styles.authorHeaderActions}>
+                      {onFollowToggle && (
+                        <TouchableOpacity
+                          onPress={() => onFollowToggle(take.authorId)}
+                          style={[styles.followBtn, isFollowing && styles.followBtnActive]}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={[styles.followBtnText, isFollowing && styles.followBtnTextActive]}>
+                            {isFollowing ? 'Following' : '+ Follow'}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+
+                      <TouchableOpacity
+                        onPress={() => navigation.navigate('Chat', { recipient: { id: take.authorId, username: take.authorUsername, avatar: take.authorAvatar } })}
+                        style={[styles.headerChatBtn, { backgroundColor: theme.pillBg, borderColor: theme.border }]}
+                        activeOpacity={0.7}
+                      >
+                        <MessageSquare size={12} color="#00ADA5" />
+                        <Text style={styles.headerChatBtnText}>Chat</Text>
+                      </TouchableOpacity>
+                    </View>
                   )}
                 </View>
 
@@ -502,6 +515,12 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     fontFamily: 'monospace',
   },
+  authorHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginLeft: 8,
+  },
   followBtn: {
     backgroundColor: 'rgba(0, 173, 165, 0.12)',
     paddingHorizontal: 12,
@@ -509,7 +528,21 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(0, 173, 165, 0.3)',
-    marginLeft: 8,
+  },
+  headerChatBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  headerChatBtnText: {
+    color: '#00ADA5',
+    fontSize: 10,
+    fontWeight: '800',
+    fontFamily: 'monospace',
   },
   followBtnActive: {
     backgroundColor: 'rgba(0,0,0,0.05)',

@@ -378,6 +378,49 @@ export class UserService {
     return user;
   }
 
+  public static async searchUsers(query: string, limit: number = 20): Promise<User[]> {
+    if (!query || !query.trim()) return [];
+    const clean = query.trim().toLowerCase();
+
+    // 1. Search in-memory
+    const memoryMatches = Array.from(store.users.values()).filter(
+      u => u.username.toLowerCase().includes(clean) || (u.displayName && u.displayName.toLowerCase().includes(clean))
+    );
+
+    // 2. Search MySQL
+    try {
+      const { pool } = await import('../db/mysql');
+      const [rows] = await pool.query<any[]>(
+        'SELECT id, username, display_name, avatar, title, level, fp, followers_count FROM users WHERE LOWER(username) LIKE ? OR LOWER(display_name) LIKE ? LIMIT ?',
+        [`%${clean}%`, `%${clean}%`, limit]
+      );
+      if (rows && rows.length > 0) {
+        const dbMatches = rows.map(r => ({
+          id: r.id,
+          username: r.username,
+          displayName: r.display_name || r.username,
+          avatar: r.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${r.username}`,
+          title: r.title || 'Freak',
+          level: r.level || 1,
+          fp: r.fp || 0,
+          followersCount: r.followers_count || 0,
+        } as User));
+
+        // Merge without duplicates
+        const map = new Map<string, User>();
+        memoryMatches.forEach(u => map.set(u.id, u));
+        dbMatches.forEach(u => {
+          if (!map.has(u.id)) map.set(u.id, u);
+        });
+        return Array.from(map.values()).slice(0, limit);
+      }
+    } catch (e: any) {
+      console.warn('MySQL user search fallback:', e.message);
+    }
+
+    return memoryMatches.slice(0, limit);
+  }
+
   public static async updateUserStatus(
     userId: string, 
     action: 'SUSPEND' | 'BAN' | 'UNSUSPEND' | 'UNBAN', 

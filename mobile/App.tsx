@@ -8,7 +8,7 @@ enableScreens(true);
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Flame, Swords, Users, User, Zap, Sun, Moon, LogIn, Gift, MessageCircle } from 'lucide-react-native';
+import { Flame, Swords, Users, User, Zap, Sun, Moon, LogIn, Gift, MessageCircle, Search } from 'lucide-react-native';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { TouchableOpacity } from 'react-native';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -23,6 +23,7 @@ import { RewardsScreen } from './src/screens/RewardsScreen';
 import { DebateDetailScreen } from './src/screens/DebateDetailScreen';
 import { CreatePostScreen } from './src/screens/CreatePostScreen';
 import { ChatScreen } from './src/screens/ChatScreen';
+import { SearchScreen } from './src/screens/SearchScreen';
 import { AuthModal } from './src/components/AuthModal';
 import { AuthModalProvider, useAuthModal } from './src/context/AuthModalContext';
 import { ToastProvider } from './src/context/ToastContext';
@@ -73,6 +74,24 @@ function HomeTabs({
                 </Text>
               </View>
             )}
+
+            {/* Search Button in Top Header */}
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Search')}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: 'rgba(0, 173, 165, 0.12)',
+                borderWidth: 1,
+                borderColor: 'rgba(0, 173, 165, 0.3)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              activeOpacity={0.8}
+            >
+              <Search size={18} color="#00ADA5" />
+            </TouchableOpacity>
 
             {/* Instagram-style Direct Chat Icon button in top header */}
             <TouchableOpacity
@@ -372,6 +391,9 @@ function MainApp() {
           </Stack.Screen>
           <Stack.Screen name="Chat">
             {(props) => <ChatScreen {...props} currentUser={currentUser} />}
+          </Stack.Screen>
+          <Stack.Screen name="Search">
+            {(props) => <SearchScreen {...props} currentUser={currentUser} />}
           </Stack.Screen>
           <Stack.Screen name="UserProfile">
             {(props) => (

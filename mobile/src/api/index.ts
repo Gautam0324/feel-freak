@@ -440,4 +440,14 @@ export const api = {
     if (!json.success) throw new Error(json.error?.message || 'User not found');
     return json.data;
   },
+
+  async searchUsers(query: string): Promise<User[]> {
+    if (!query || !query.trim()) return [];
+    const res = await fetch(`${API_BASE}/api/users/search?q=${encodeURIComponent(query.trim())}`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json();
+    if (!json.success) return [];
+    return json.data || [];
+  },
 };

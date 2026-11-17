@@ -8,6 +8,7 @@ router.get('/auth/me', AppController.getMe);
 router.patch('/users/me', AppController.updateProfile);
 router.post('/streaks/checkin', AppController.streakCheckIn);
 router.post('/missions/:missionId/claim', AppController.claimMission);
+router.get('/users/search', AppController.searchUsers);
 router.get('/users/:username', AppController.getUserProfile);
 router.post('/users/:targetUserId/follow', AppController.toggleFollowUser);
 
