@@ -27,6 +27,7 @@ import { AuthModalProvider, useAuthModal } from './src/context/AuthModalContext'
 import { ToastProvider } from './src/context/ToastContext';
 import { FloatingIslandBadge } from './src/components/FloatingIslandBadge';
 import { NotificationService } from './src/services/NotificationService';
+import { LocationService } from './src/services/LocationService';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -213,7 +214,7 @@ function MainApp() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Enable full auto-rotation (Portrait & Landscape), register push notifications, and restore saved login session
+  // Enable full auto-rotation (Portrait & Landscape), register push notifications, ask location, and restore saved login session
   useEffect(() => {
     (async () => {
       try {
@@ -222,6 +223,15 @@ function MainApp() {
 
         // Ask for native notification permissions and configure Android channel
         await NotificationService.registerForPushNotificationsAsync();
+
+        // Check & request location on app start to localize user's feed & region
+        LocationService.getCityAndCountry().then(async (loc) => {
+          if (loc) {
+            try {
+              await api.updateProfile({ location: loc });
+            } catch (_) {}
+          }
+        });
 
         const { user } = await api.loadSavedSession();
         if (user) {
