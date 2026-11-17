@@ -10,6 +10,7 @@ import {
   DebateArgument,
   Coupon,
   UserRedemption,
+  ChatMessage,
 } from '../types';
 
 import Constants from 'expo-constants';
@@ -408,6 +409,26 @@ export const api = {
     });
     const json = await res.json();
     if (!json.success) throw new Error(json.error?.message || 'Failed to redeem reward');
+    return json.data;
+  },
+
+  // Chat API
+  async getChatMessages(roomType: 'GLOBAL' | 'BATTLE' | 'COMMUNITY' = 'GLOBAL', roomId: string = 'global'): Promise<ChatMessage[]> {
+    const res = await fetch(`${API_BASE}/api/chat/${roomType}/${roomId}`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  async sendChatMessage(content: string, roomType: 'GLOBAL' | 'BATTLE' | 'COMMUNITY' = 'GLOBAL', roomId: string = 'global'): Promise<ChatMessage> {
+    const res = await fetch(`${API_BASE}/api/chat/${roomType}/${roomId}`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify({ content }),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to send message');
     return json.data;
   },
 };

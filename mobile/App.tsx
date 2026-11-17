@@ -8,7 +8,7 @@ enableScreens(true);
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Flame, Swords, Users, User, Zap, Sun, Moon, LogIn, Gift } from 'lucide-react-native';
+import { Flame, Swords, Users, User, Zap, Sun, Moon, LogIn, Gift, MessageCircle } from 'lucide-react-native';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { TouchableOpacity } from 'react-native';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -22,6 +22,7 @@ import { ProfileScreen } from './src/screens/ProfileScreen';
 import { RewardsScreen } from './src/screens/RewardsScreen';
 import { DebateDetailScreen } from './src/screens/DebateDetailScreen';
 import { CreatePostScreen } from './src/screens/CreatePostScreen';
+import { ChatScreen } from './src/screens/ChatScreen';
 import { AuthModal } from './src/components/AuthModal';
 import { AuthModalProvider, useAuthModal } from './src/context/AuthModalContext';
 import { ToastProvider } from './src/context/ToastContext';
@@ -33,10 +34,12 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function HomeTabs({
+  navigation,
   currentUser,
   onUpdateUser,
   onLogout,
 }: {
+  navigation: any;
   currentUser: UserType | null;
   onUpdateUser: (u: UserType | null) => void;
   onLogout: () => void;
@@ -51,47 +54,73 @@ function HomeTabs({
         headerTintColor: theme.textPrimary,
         headerTitleStyle: { fontWeight: '900', fontFamily: 'monospace', fontSize: 14 },
         headerRight: () => (
-          !currentUser ? (
-            <TouchableOpacity
-              onPress={openAuthModal}
-              style={{
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginRight: 16 }}>
+            {currentUser && (
+              <View style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 5,
-                marginRight: 16,
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderRadius: 20,
+                gap: 4,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                borderRadius: 16,
+                backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                borderWidth: 1,
+                borderColor: 'rgba(245, 158, 11, 0.3)',
+              }}>
+                <Zap size={12} color="#f59e0b" />
+                <Text style={{ color: '#d97706', fontSize: 11, fontWeight: '900', fontFamily: 'monospace' }}>
+                  {currentUser.fp || 0} FP
+                </Text>
+              </View>
+            )}
+
+            {/* Instagram-style Direct Chat Icon button in top header */}
+            <TouchableOpacity
+              onPress={() => {
+                if (currentUser) {
+                  navigation.navigate('Chat');
+                } else {
+                  openAuthModal();
+                }
+              }}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
                 backgroundColor: 'rgba(0, 173, 165, 0.12)',
                 borderWidth: 1,
                 borderColor: 'rgba(0, 173, 165, 0.3)',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
               activeOpacity={0.8}
             >
-              <LogIn size={13} color="#00ADA5" />
-              <Text style={{ color: '#00ADA5', fontSize: 11, fontWeight: '900', fontFamily: 'monospace' }}>
-                SIGN IN
-              </Text>
+              <MessageCircle size={18} color="#00ADA5" />
             </TouchableOpacity>
-          ) : (
-            <View style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 4,
-              marginRight: 16,
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-              borderRadius: 16,
-              backgroundColor: 'rgba(245, 158, 11, 0.12)',
-              borderWidth: 1,
-              borderColor: 'rgba(245, 158, 11, 0.3)',
-            }}>
-              <Zap size={12} color="#f59e0b" />
-              <Text style={{ color: '#d97706', fontSize: 11, fontWeight: '900', fontFamily: 'monospace' }}>
-                {currentUser.fp || 0} FP
-              </Text>
-            </View>
-          )
+
+            {!currentUser && (
+              <TouchableOpacity
+                onPress={openAuthModal}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 20,
+                  backgroundColor: 'rgba(0, 173, 165, 0.12)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(0, 173, 165, 0.3)',
+                }}
+                activeOpacity={0.8}
+              >
+                <LogIn size={13} color="#00ADA5" />
+                <Text style={{ color: '#00ADA5', fontSize: 11, fontWeight: '900', fontFamily: 'monospace' }}>
+                  SIGN IN
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
         ),
         tabBarStyle: {
           backgroundColor: theme.bgSecondary,
@@ -340,6 +369,9 @@ function MainApp() {
           </Stack.Screen>
           <Stack.Screen name="CreatePost">
             {(props) => <CreatePostScreen {...props} />}
+          </Stack.Screen>
+          <Stack.Screen name="Chat">
+            {(props) => <ChatScreen {...props} currentUser={currentUser} />}
           </Stack.Screen>
         </Stack.Navigator>
       </NavigationContainer>

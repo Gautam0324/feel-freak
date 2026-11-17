@@ -238,3 +238,16 @@ export interface UserRedemption {
   discountValue: string;
   redeemedAt: string;
 }
+
+export interface ChatMessage {
+  id: string;
+  roomType: 'BATTLE' | 'COMMUNITY' | 'GLOBAL';
+  roomId: string;
+  authorId: string;
+  authorUsername: string;
+  authorAvatar: string;
+  authorRole: Role;
+  authorLevel: number;
+  content: string;
+  createdAt: string;
+}
