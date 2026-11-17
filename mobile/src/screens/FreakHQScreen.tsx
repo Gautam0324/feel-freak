@@ -10,7 +10,7 @@ import {
   Platform,
   Alert,
 } from 'react-native';
-import { Flame, Swords, MessageSquare, Plus, CheckCircle2, Heart, Share2, Bookmark } from 'lucide-react-native';
+import { Flame, Swords, MessageSquare, Plus, CheckCircle2, Heart, Share2, Bookmark, Search } from 'lucide-react-native';
 import { api } from '../api';
 import { Debate, HotTake, Question, Community, User } from '../types';
 import { useTheme } from '../context/ThemeContext';
@@ -149,6 +149,20 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
 
   return (
     <View style={[styles.container, { backgroundColor: theme.bgPrimary }]}>
+      {/* Prominent Search Bar directly at the top of HQ Feed */}
+      <View style={[styles.topSearchBarContainer, { backgroundColor: theme.bgSecondary, borderBottomColor: theme.border }]}>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('Search')}
+          style={[styles.searchPillInput, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}
+          activeOpacity={0.85}
+        >
+          <Search size={16} color={theme.primary} />
+          <Text style={[styles.searchPillPlaceholder, { color: theme.textMuted }]}>
+            Search users, topics, freaks & debates...
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Feed Filters */}
       <View style={[styles.filterBar, { borderBottomColor: theme.border }]}>
         {(['ALL', 'HOT_TAKES', 'DEBATES', 'POLLS'] as const).map((tab) => (
@@ -424,10 +438,29 @@ const styles = StyleSheet.create({
   filterBar: {
     flexDirection: 'row',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#1f1f28',
     gap: 8,
+  },
+  topSearchBarContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  searchPillInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 22,
+    borderWidth: 1,
+  },
+  searchPillPlaceholder: {
+    fontSize: 12,
+    fontWeight: '500',
+    flex: 1,
   },
   filterChip: {
     paddingHorizontal: 12,
