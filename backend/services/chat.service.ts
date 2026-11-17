@@ -29,15 +29,30 @@ export class ChatService {
 
       for (const row of rows) {
         // room_id is format: dm_ID1_ID2
-        const parts = row.room_id.replace('dm_', '').split('_');
-        const otherUserId = parts.find((p: string) => p !== currentUserId);
+        const raw = (row.room_id || '').replace(/^dm_/, '');
+        let otherUserId: string | null = null;
+        if (raw.startsWith(currentUserId + '_')) {
+          otherUserId = raw.slice(currentUserId.length + 1);
+        } else if (raw.endsWith('_' + currentUserId)) {
+          otherUserId = raw.slice(0, -(currentUserId.length + 1));
+        }
+
         if (!otherUserId || convMap.has(otherUserId)) continue;
 
         // Fetch other user info
         let otherUser = store.users.get(otherUserId);
         if (!otherUser) {
           const [uRows] = await pool.query<any[]>('SELECT * FROM users WHERE id = ? LIMIT 1', [otherUserId]);
-          if (uRows && uRows.length > 0) otherUser = uRows[0] as any;
+          if (uRows && uRows.length > 0) {
+            const r = uRows[0];
+            otherUser = {
+              id: r.id,
+              username: r.username,
+              displayName: r.display_name || r.username,
+              avatar: r.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${r.username}`,
+              title: r.title || 'Freak',
+            } as any;
+          }
         }
 
         if (otherUser) {
@@ -158,6 +173,53 @@ export class ChatService {
           newMsg.createdAt,
         ]
       );
+
+      // If this is a 1v1 direct message, notify the recipient!
+      if (roomId.startsWith('dm_')) {
+        const raw = roomId.replace(/^dm_/, '');
+        let targetRecipientId: string | null = null;
+        if (raw.startsWith(user.id + '_')) {
+          targetRecipientId = raw.slice(user.id.length + 1);
+        } else if (raw.endsWith('_' + user.id)) {
+          targetRecipientId = raw.slice(0, -(user.id.length + 1));
+        }
+
+        if (targetRecipientId) {
+          const notification = {
+            id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+            userId: targetRecipientId,
+            type: 'XP_EARNED',
+            title: `💬 New Message from @${user.username}`,
+            message: newMsg.content.length > 50 ? `${newMsg.content.slice(0, 47)}...` : newMsg.content,
+            link: `/chat/dm/${user.username}`,
+            read: false,
+            meta: {
+              senderId: user.id,
+              senderUsername: user.username,
+              senderAvatar: user.avatar,
+              roomId: newMsg.roomId,
+            },
+            createdAt: new Date().toISOString(),
+          };
+
+          const targetNotifs = store.notifications.get(targetRecipientId) || [];
+          store.notifications.set(targetRecipientId, [notification as any, ...targetNotifs]);
+
+          pool.query(
+            `INSERT INTO notifications (id, user_id, type, title, message, link, is_read, meta, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW())`,
+            [
+              notification.id,
+              notification.userId,
+              notification.type,
+              notification.title,
+              notification.message,
+              notification.link,
+              JSON.stringify(notification.meta),
+            ]
+          ).catch(e => console.warn('Chat notification insert error:', e.message));
+        }
+      }
     } catch (e: any) {
       console.warn('Chat message DB insert error:', e.message);
     }
