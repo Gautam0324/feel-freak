@@ -8,7 +8,7 @@ enableScreens(true);
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Flame, Swords, Users, User, Zap, Sun, Moon, LogIn } from 'lucide-react-native';
+import { Flame, Swords, Users, User, Zap, Sun, Moon, LogIn, Gift } from 'lucide-react-native';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { TouchableOpacity } from 'react-native';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -19,6 +19,7 @@ import { FreakHQScreen } from './src/screens/FreakHQScreen';
 import { FreakBattlesScreen } from './src/screens/FreakBattlesScreen';
 import { TribesScreen } from './src/screens/TribesScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { RewardsScreen } from './src/screens/RewardsScreen';
 import { DebateDetailScreen } from './src/screens/DebateDetailScreen';
 import { CreatePostScreen } from './src/screens/CreatePostScreen';
 import { AuthModal } from './src/components/AuthModal';
@@ -172,6 +173,17 @@ function HomeTabs({
         }}
       >
         {(props) => <TribesScreen {...props} currentUser={currentUser} onUpdateUser={onUpdateUser} />}
+      </Tab.Screen>
+
+      <Tab.Screen
+        name="Rewards"
+        options={{
+          tabBarLabel: 'REWARDS',
+          tabBarIcon: ({ color, size }) => <Gift color={color} size={size} />,
+          title: 'VAULT REWARDS & PERKS',
+        }}
+      >
+        {(props) => <RewardsScreen {...props} currentUser={currentUser} onUpdateUser={onUpdateUser} />}
       </Tab.Screen>
 
       <Tab.Screen

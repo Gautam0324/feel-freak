@@ -8,6 +8,8 @@ import {
   DailyMission,
   Notification,
   DebateArgument,
+  Coupon,
+  UserRedemption,
 } from '../types';
 
 import Constants from 'expo-constants';
@@ -379,6 +381,33 @@ export const api = {
     });
     const json = await res.json();
     if (!json.success) throw new Error(json.error?.message || 'Failed to update community membership');
+    return json.data;
+  },
+
+  // Rewards & Coupons
+  async getCoupons(): Promise<Coupon[]> {
+    const res = await fetch(`${API_BASE}/api/coupons`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  async getMyRedemptions(): Promise<UserRedemption[]> {
+    const res = await fetch(`${API_BASE}/api/coupons/my-redemptions`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  async redeemCoupon(couponId: string): Promise<{ coupon: Coupon; redemption: UserRedemption; newFp: number }> {
+    const res = await fetch(`${API_BASE}/api/coupons/${couponId}/redeem`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'Failed to redeem reward');
     return json.data;
   },
 };
