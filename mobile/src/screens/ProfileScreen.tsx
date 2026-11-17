@@ -33,6 +33,9 @@ import {
   Laptop,
   Camera,
   MapPin,
+  ArrowLeft,
+  UserPlus,
+  UserCheck,
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { LocationService } from '../services/LocationService';
@@ -43,21 +46,31 @@ import { useTheme } from '../context/ThemeContext';
 const { width } = Dimensions.get('window');
 
 interface ProfileScreenProps {
+  route?: any;
+  navigation?: any;
   currentUser: UserType | null;
   onUpdateUser: (user: UserType | null) => void;
   onLogout?: () => void;
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
+  route,
+  navigation,
   currentUser,
   onUpdateUser,
   onLogout,
 }) => {
   const { theme } = useTheme();
+  const targetUsername = route?.params?.username;
+  const isOtherUser = Boolean(targetUsername && targetUsername.toLowerCase() !== currentUser?.username?.toLowerCase());
+
+  const [viewedUser, setViewedUser] = useState<UserType | null>(isOtherUser ? null : currentUser);
+  const [loadingOther, setLoadingOther] = useState(isOtherUser);
+  const [isFollowing, setIsFollowing] = useState(false);
   const [activeTab, setActiveTab] = useState<'POSTS' | 'BADGES' | 'STATS' | 'SAVED' | 'APPEARANCE'>('POSTS');
   const [editing, setEditing] = useState(false);
-  const [bio, setBio] = useState(currentUser?.bio || '');
-  const [username, setUsername] = useState(currentUser?.username || '');
+  const [bio, setBio] = useState('');
+  const [username, setUsername] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
@@ -65,11 +78,37 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [hotTakes, setHotTakes] = useState<HotTake[]>([]);
 
   useEffect(() => {
-    if (currentUser) {
-      setBio(currentUser.bio || '');
-      setUsername(currentUser.username || '');
+    if (isOtherUser && targetUsername) {
+      setLoadingOther(true);
+      api.getUserProfile(targetUsername)
+        .then(res => {
+          setViewedUser(res.user);
+          setIsFollowing(currentUser?.followingUserIds?.includes(res.user.id) || false);
+        })
+        .catch(err => {
+          Alert.alert('Error', err.message || 'User not found');
+        })
+        .finally(() => setLoadingOther(false));
+    } else {
+      setViewedUser(currentUser);
+      if (currentUser) {
+        setBio(currentUser.bio || '');
+        setUsername(currentUser.username || '');
+      }
     }
-  }, [currentUser]);
+  }, [targetUsername, currentUser, isOtherUser]);
+
+  const handleToggleFollow = async () => {
+    if (!viewedUser || !currentUser) return;
+    try {
+      const res = await api.toggleFollowUser(viewedUser.id);
+      setIsFollowing(res.isFollowing);
+      onUpdateUser(res.currentUser);
+      setViewedUser(res.targetUser);
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Failed to update follow status');
+    }
+  };
 
   const handleDetectLocation = async () => {
     try {
@@ -152,8 +191,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     }
   };
 
-  if (!currentUser) return null;
-  const user = currentUser;
+  if (loadingOther) {
+    return (
+      <View style={[styles.container, styles.centerBox, { backgroundColor: theme.bgPrimary }]}>
+        <ActivityIndicator size="large" color="#00ADA5" />
+      </View>
+    );
+  }
+
+  const user = viewedUser || currentUser;
+  if (!user) return null;
 
   const myDebates = debates.filter(d => d.authorId === user.id || d.authorUsername === user.username);
   const myHotTakes = hotTakes.filter(h => h.authorId === user.id || h.authorUsername === user.username);
@@ -174,6 +221,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: theme.bgPrimary }]} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      {/* Top back navigation if opened from stack */}
+      {isOtherUser && (
+        <View style={styles.topBackHeader}>
+          <TouchableOpacity onPress={() => navigation?.goBack()} style={[styles.backIconBtn, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
+            <ArrowLeft size={18} color={theme.textPrimary} />
+          </TouchableOpacity>
+          <Text style={[styles.topBackTitle, { color: theme.textPrimary }]}>@{user.username}</Text>
+          <View style={{ width: 36 }} />
+        </View>
+      )}
+
       <View style={[styles.heroCard, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
         <View style={[styles.heroGlowBanner, { borderBottomColor: theme.borderSubtle }]}>
           <View style={styles.statusPill}>
@@ -186,22 +244,24 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         <View style={styles.avatarRow}>
           <TouchableOpacity
             style={styles.avatarContainer}
-            onPress={handlePickAvatar}
-            disabled={uploadingAvatar}
-            activeOpacity={0.8}
+            onPress={isOtherUser ? undefined : handlePickAvatar}
+            disabled={uploadingAvatar || isOtherUser}
+            activeOpacity={isOtherUser ? 1 : 0.8}
           >
             <Image
               source={{ uri: user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}` }}
               style={styles.avatar}
             />
-            {uploadingAvatar ? (
-              <View style={styles.avatarOverlay}>
-                <ActivityIndicator size="small" color="#ffffff" />
-              </View>
-            ) : (
-              <View style={styles.avatarCameraBadge}>
-                <Camera size={13} color="#ffffff" />
-              </View>
+            {!isOtherUser && (
+              uploadingAvatar ? (
+                <View style={styles.avatarOverlay}>
+                  <ActivityIndicator size="small" color="#ffffff" />
+                </View>
+              ) : (
+                <View style={styles.avatarCameraBadge}>
+                  <Camera size={13} color="#ffffff" />
+                </View>
+              )
             )}
             <View style={styles.levelBadge}>
               <Text style={styles.levelText}>LVL {user.level}</Text>
@@ -215,17 +275,26 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </View>
             <Text style={[styles.username, { color: theme.textPrimary }]}>@{user.username}</Text>
             <Text style={styles.title}>{user.title || 'Opinionated Novice'}</Text>
-            <TouchableOpacity
-              onPress={handleDetectLocation}
-              disabled={detectingLocation}
-              style={styles.locationPill}
-              activeOpacity={0.7}
-            >
-              <MapPin size={11} color="#00ADA5" />
-              <Text style={styles.locationText} numberOfLines={1}>
-                {detectingLocation ? 'Locating...' : (user.country && user.country !== 'Global' ? user.country : user.location || 'Set Region / City')}
-              </Text>
-            </TouchableOpacity>
+            {!isOtherUser ? (
+              <TouchableOpacity
+                onPress={handleDetectLocation}
+                disabled={detectingLocation}
+                style={styles.locationPill}
+                activeOpacity={0.7}
+              >
+                <MapPin size={11} color="#00ADA5" />
+                <Text style={styles.locationText} numberOfLines={1}>
+                  {detectingLocation ? 'Locating...' : (user.country && user.country !== 'Global' ? user.country : user.location || 'Set Region / City')}
+                </Text>
+              </TouchableOpacity>
+            ) : user.location || user.country ? (
+              <View style={styles.locationPill}>
+                <MapPin size={11} color="#00ADA5" />
+                <Text style={styles.locationText} numberOfLines={1}>
+                  {user.country && user.country !== 'Global' ? user.country : user.location}
+                </Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -244,7 +313,30 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </View>
         </View>
 
-        {editing ? (
+        {isOtherUser ? (
+          <View style={styles.otherUserActionRow}>
+            <Text style={[styles.bioText, { flex: 1, marginRight: 12 }]}>
+              {user.bio || 'High-conviction debater & AI systems enthusiast on FeelFreak.'}
+            </Text>
+            <TouchableOpacity
+              onPress={handleToggleFollow}
+              style={[styles.profileFollowBtn, isFollowing && styles.profileFollowingBtn]}
+              activeOpacity={0.8}
+            >
+              {isFollowing ? (
+                <>
+                  <UserCheck size={14} color="#00ADA5" />
+                  <Text style={styles.profileFollowingBtnText}>Following</Text>
+                </>
+              ) : (
+                <>
+                  <UserPlus size={14} color="#ffffff" />
+                  <Text style={styles.profileFollowBtnText}>+ Follow</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        ) : editing ? (
           <View style={styles.editSection}>
             <Text style={styles.inputLabel}>USERNAME (90-Day Cooldown)</Text>
             <TextInput
@@ -482,7 +574,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </View>
       )}
 
-      {onLogout && (
+      {!isOtherUser && onLogout && (
         <TouchableOpacity
           onPress={onLogout}
           style={[styles.logoutBtn, { backgroundColor: theme.surfaceCard, borderColor: 'rgba(239, 68, 68, 0.3)' }]}
@@ -1051,5 +1143,64 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#cbd5e1',
     marginLeft: 6,
+  },
+  centerBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBackHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+    marginBottom: 8,
+  },
+  backIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  topBackTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    fontFamily: 'monospace',
+  },
+  otherUserActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.05)',
+  },
+  profileFollowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#00ADA5',
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 20,
+  },
+  profileFollowingBtn: {
+    backgroundColor: 'rgba(0, 173, 165, 0.1)',
+    borderWidth: 1,
+    borderColor: '#00ADA5',
+  },
+  profileFollowBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '800',
+    fontFamily: 'monospace',
+  },
+  profileFollowingBtnText: {
+    color: '#00ADA5',
+    fontSize: 12,
+    fontWeight: '800',
+    fontFamily: 'monospace',
   },
 });

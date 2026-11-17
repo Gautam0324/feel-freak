@@ -431,4 +431,13 @@ export const api = {
     if (!json.success) throw new Error(json.error?.message || 'Failed to send message');
     return json.data;
   },
+
+  async getUserProfile(username: string): Promise<{ user: User; xpHistory?: any[] }> {
+    const res = await fetch(`${API_BASE}/api/users/${username}`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error?.message || 'User not found');
+    return json.data;
+  },
 };

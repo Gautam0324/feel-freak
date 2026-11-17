@@ -373,6 +373,15 @@ function MainApp() {
           <Stack.Screen name="Chat">
             {(props) => <ChatScreen {...props} currentUser={currentUser} />}
           </Stack.Screen>
+          <Stack.Screen name="UserProfile">
+            {(props) => (
+              <ProfileScreen
+                {...props}
+                currentUser={currentUser}
+                onUpdateUser={setCurrentUser}
+              />
+            )}
+          </Stack.Screen>
         </Stack.Navigator>
       </NavigationContainer>
 

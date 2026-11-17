@@ -10,7 +10,7 @@ import {
   Platform,
   Alert,
 } from 'react-native';
-import { Flame, Swords, MessageSquare, Plus, CheckCircle2 } from 'lucide-react-native';
+import { Flame, Swords, MessageSquare, Plus, CheckCircle2, Heart, Share2, Bookmark } from 'lucide-react-native';
 import { api } from '../api';
 import { Debate, HotTake, Question, Community, User } from '../types';
 import { useTheme } from '../context/ThemeContext';
@@ -194,37 +194,52 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
           if (item.feedType === 'HOT_TAKE') {
             const take = item as HotTake & { feedType: string };
             const isAuthor = take.authorId === currentUser?.id || take.authorUsername === currentUser?.username;
-
             const isFollowing = currentUser?.followingUserIds?.includes(take.authorId);
 
             cardElement = (
               <View style={[styles.card, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
+                {/* 1. Header with Author Avatar, Username, Badge, and Follow Button */}
                 <View style={styles.cardHeader}>
-                  <View style={styles.authorRow}>
-                    <View style={styles.typeBadge}>
-                      <Flame size={10} color="#f97316" />
-                      <Text style={styles.typeText}>HOT TAKE</Text>
+                  <TouchableOpacity
+                    style={styles.authorRow}
+                    onPress={() => navigation.navigate('UserProfile', { username: take.authorUsername })}
+                    activeOpacity={0.8}
+                  >
+                    <Image
+                      source={{ uri: take.authorAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${take.authorUsername}` }}
+                      style={styles.authorAvatar}
+                    />
+                    <View style={styles.authorMeta}>
+                      <View style={styles.authorNameRow}>
+                        <Text style={[styles.authorName, { color: theme.textPrimary }]}>@{take.authorUsername}</Text>
+                        <View style={styles.typeBadge}>
+                          <Flame size={10} color="#f97316" />
+                          <Text style={styles.typeText}>HOT TAKE</Text>
+                        </View>
+                      </View>
+                      <Text style={[styles.topicTag, { color: theme.textMuted }]}>#{take.topic} • LVL {take.authorLevel || 1}</Text>
                     </View>
-                    <Text style={[styles.authorName, { color: theme.textPrimary }]}>@{take.authorUsername}</Text>
-                    <Text style={styles.levelTag}>LVL {take.authorLevel}</Text>
+                  </TouchableOpacity>
 
-                    {!isAuthor && onFollowToggle && (
-                      <TouchableOpacity
-                        onPress={() => onFollowToggle(take.authorId)}
-                        style={[styles.followBtn, isFollowing && styles.followBtnActive]}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={[styles.followBtnText, isFollowing && styles.followBtnTextActive]}>
-                          {isFollowing ? 'Following' : '+ Follow'}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                  <Text style={[styles.topicTag, { color: theme.textMuted }]}>#{take.topic}</Text>
+                  {!isAuthor && onFollowToggle && (
+                    <TouchableOpacity
+                      onPress={() => onFollowToggle(take.authorId)}
+                      style={[styles.followBtn, isFollowing && styles.followBtnActive]}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={[styles.followBtnText, isFollowing && styles.followBtnTextActive]}>
+                        {isFollowing ? 'Following' : '+ Follow'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
 
-                <Text style={[styles.contentQuote, { color: theme.textPrimary }]}>"{take.content}"</Text>
+                {/* 2. Clear, Spacious Content Body */}
+                <View style={styles.contentContainer}>
+                  <Text style={[styles.contentQuote, { color: theme.textPrimary }]}>"{take.content}"</Text>
+                </View>
 
+                {/* 3. Social Interaction / Reaction Bar */}
                 <View style={[styles.actionsRow, { borderTopColor: theme.borderSubtle }]}>
                   <View style={styles.reactionGroup}>
                     <TouchableOpacity
@@ -286,25 +301,43 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
               <TouchableOpacity
                 onPress={() => navigation.navigate('DebateDetail', { debateId: debate.id })}
                 style={[styles.card, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}
-                activeOpacity={0.9}
+                activeOpacity={0.92}
               >
+                {/* 1. Header with Avatar & Meta */}
                 <View style={styles.cardHeader}>
-                  <View style={styles.authorRow}>
-                    <View style={[styles.typeBadge, { backgroundColor: theme.badgeBg, borderColor: 'rgba(0, 173, 165, 0.25)' }]}>
-                      <Swords size={10} color={theme.primary} />
-                      <Text style={[styles.typeText, { color: theme.primary }]}>DEBATE</Text>
+                  <TouchableOpacity
+                    style={styles.authorRow}
+                    onPress={() => navigation.navigate('UserProfile', { username: debate.authorUsername })}
+                    activeOpacity={0.8}
+                  >
+                    <Image
+                      source={{ uri: `https://api.dicebear.com/7.x/bottts/svg?seed=${debate.authorUsername}` }}
+                      style={styles.authorAvatar}
+                    />
+                    <View style={styles.authorMeta}>
+                      <View style={styles.authorNameRow}>
+                        <Text style={[styles.authorName, { color: theme.textPrimary }]}>@{debate.authorUsername}</Text>
+                        <View style={[styles.typeBadge, { backgroundColor: theme.badgeBg, borderColor: 'rgba(0, 173, 165, 0.25)' }]}>
+                          <Swords size={10} color={theme.primary} />
+                          <Text style={[styles.typeText, { color: theme.primary }]}>DEBATE</Text>
+                        </View>
+                      </View>
+                      <Text style={[styles.topicTag, { color: theme.textMuted }]}>#{debate.category}</Text>
                     </View>
-                    <Text style={[styles.authorName, { color: theme.textPrimary }]}>@{debate.authorUsername}</Text>
-                  </View>
-                  <Text style={[styles.topicTag, { color: theme.textMuted }]}>#{debate.category}</Text>
+                  </TouchableOpacity>
                 </View>
 
-                <Text style={[styles.debateTitle, { color: theme.textPrimary }]}>{debate.title}</Text>
+                {/* 2. Spacious Debate Title */}
+                <View style={styles.contentContainer}>
+                  <Text style={[styles.debateTitle, { color: theme.textPrimary }]}>{debate.title}</Text>
+                </View>
 
-                {/* Vote Progress Bar */}
+                {/* 3. Vote Progress Bar */}
                 <View style={[styles.voteBarBg, { backgroundColor: theme.borderSubtle }]}>
                   <View style={[styles.voteBarFill, { width: `${pctA}%`, backgroundColor: theme.primary }]} />
                 </View>
+
+                {/* 4. Sides Stance Overview */}
                 <View style={styles.sidesRow}>
                   <View style={styles.sideOptionLeft}>
                     <Text style={[styles.sideName, { color: theme.textSecondary }]} numberOfLines={1}>
@@ -316,6 +349,19 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
                     <Text style={[styles.sidePercentB, { color: theme.textMuted }]}>{100 - pctA}%</Text>
                     <Text style={[styles.sideName, { color: theme.textSecondary, textAlign: 'right' }]} numberOfLines={1}>
                       {debate.sideB}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* 5. Engagement Footer */}
+                <View style={[styles.debateFooter, { borderTopColor: theme.borderSubtle }]}>
+                  <View style={styles.debateFooterStats}>
+                    <Text style={[styles.debateFooterText, { color: theme.textMuted }]}>
+                      🔥 {(debate.votesA || 0) + (debate.votesB || 0)} Total Votes
+                    </Text>
+                    <Text style={[styles.debateFooterText, { color: theme.textMuted }]}>•</Text>
+                    <Text style={[styles.debateFooterText, { color: theme.primary }]}>
+                      Tap to Vote & Defend
                     </Text>
                   </View>
                 </View>
@@ -386,23 +432,48 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    backgroundColor: '#0e0e12',
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 22,
+    padding: 18,
     borderWidth: 1,
-    borderColor: '#1f1f28',
-    marginBottom: 14,
+    marginBottom: 18,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
   },
   authorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 12,
+    flex: 1,
+  },
+  authorAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(0, 173, 165, 0.1)',
+  },
+  authorMeta: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  authorNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  authorName: {
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
   typeBadge: {
     flexDirection: 'row',
@@ -421,33 +492,22 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     fontFamily: 'monospace',
   },
-  authorName: {
-    color: '#fafafa',
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  levelTag: {
-    color: '#00ADA5',
-    fontSize: 10,
-    fontWeight: 'bold',
-    fontFamily: 'monospace',
-  },
   followBtn: {
-    backgroundColor: 'rgba(0, 173, 165, 0.1)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
+    backgroundColor: 'rgba(0, 173, 165, 0.12)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(0, 173, 165, 0.3)',
-    marginLeft: 4,
+    marginLeft: 8,
   },
   followBtnActive: {
-    backgroundColor: '#18181f',
-    borderColor: '#2e2e3d',
+    backgroundColor: 'rgba(0,0,0,0.05)',
+    borderColor: 'rgba(0,0,0,0.1)',
   },
   followBtnText: {
     color: '#00ADA5',
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: '900',
     fontFamily: 'monospace',
   },
@@ -455,15 +515,17 @@ const styles = StyleSheet.create({
     color: '#71717a',
   },
   topicTag: {
-    color: '#71717a',
     fontSize: 10,
     fontFamily: 'monospace',
+    marginTop: 2,
+  },
+  contentContainer: {
+    marginVertical: 4,
   },
   contentQuote: {
-    color: '#fafafa',
     fontSize: 15,
     fontWeight: '600',
-    lineHeight: 22,
+    lineHeight: 23,
     marginBottom: 14,
   },
   actionsRow: {
@@ -471,28 +533,25 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#171720',
-    paddingTop: 12,
+    paddingTop: 14,
+    marginTop: 4,
   },
   reactionGroup: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
   },
   reactBtn: {
-    backgroundColor: '#121216',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#1f1f28',
   },
   reactBtnActive: {
     backgroundColor: '#00ADA5',
     borderColor: '#00ADA5',
   },
   reactBtnText: {
-    color: '#a1a1aa',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 'bold',
   },
   reactBtnTextActive: {
@@ -501,43 +560,41 @@ const styles = StyleSheet.create({
   challengeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.3)',
   },
   challengeBtnText: {
-    color: '#f87171',
+    color: '#ef4444',
     fontSize: 11,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
   debateTitle: {
-    color: '#fafafa',
-    fontSize: 15,
-    fontWeight: 'bold',
-    lineHeight: 22,
+    fontSize: 16,
+    fontWeight: '700',
+    lineHeight: 24,
     marginBottom: 14,
   },
   voteBarBg: {
-    height: 7,
-    backgroundColor: '#171720',
+    height: 8,
     borderRadius: 4,
     overflow: 'hidden',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   voteBarFill: {
     height: '100%',
-    backgroundColor: '#00ADA5',
   },
   sidesRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
+    marginBottom: 8,
   },
   sideOptionLeft: {
     flex: 1,
@@ -554,21 +611,33 @@ const styles = StyleSheet.create({
   },
   sideName: {
     flexShrink: 1,
-    color: '#a1a1aa',
-    fontSize: 11,
-    fontWeight: '500',
+    fontSize: 12,
+    fontWeight: '600',
   },
   sidePercentA: {
-    color: '#00ADA5',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 'bold',
     fontFamily: 'monospace',
   },
   sidePercentB: {
-    color: '#71717a',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 'bold',
     fontFamily: 'monospace',
+  },
+  debateFooter: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    marginTop: 6,
+  },
+  debateFooterStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  debateFooterText: {
+    fontSize: 11,
+    fontFamily: 'monospace',
+    fontWeight: '700',
   },
   fabBtn: {
     position: 'absolute',
