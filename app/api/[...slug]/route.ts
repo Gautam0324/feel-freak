@@ -115,6 +115,7 @@ const ROUTES: RouteEntry[] = [
   { method: 'POST',  segments: ['chat', ':roomType', ':roomId'],                   handler: AppController.sendChat },
 
   // Admin & Moderation
+  { method: 'POST',   segments: ['admin', 'verify-key'],                            handler: AppController.verifyAdminKey },
   { method: 'POST',   segments: ['admin', 'login'],                                 handler: AppController.adminLogin },
   { method: 'GET',    segments: ['admin', 'dashboard'],                             handler: AppController.getAdminDashboard },
   { method: 'POST',   segments: ['admin', 'users', 'role'],                         handler: AppController.changeUserRole },

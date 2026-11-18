@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { api } from '../../src/lib/api';
 import { User } from '../../src/types';
 import { AdminView } from '../../src/features/admin/AdminView';
@@ -20,7 +21,8 @@ import {
   EyeOff,
   Sun,
   Moon,
-  Laptop
+  Laptop,
+  ShieldAlert
 } from 'lucide-react';
 
 function AdminHeaderControls({ adminUser, onLogout }: { adminUser: User | null; onLogout: () => void }) {
@@ -91,7 +93,14 @@ function AdminHeaderControls({ adminUser, onLogout }: { adminUser: User | null; 
 }
 
 function AdminContent() {
+  const searchParams = useSearchParams();
+  const urlKey = searchParams.get('key') || '';
+  
   const [adminUser, setAdminUser] = useState<User | null>(null);
+  const [accessKey, setAccessKey] = useState<string>('');
+  const [isKeyValid, setIsKeyValid] = useState<boolean>(false);
+  const [keyChecking, setKeyChecking] = useState<boolean>(true);
+  
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -99,7 +108,40 @@ function AdminContent() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Check if existing token belongs to an admin
+  // 1. Check if access key matches via server verification
+  useEffect(() => {
+    let keyToTest = urlKey;
+    if (!keyToTest && typeof window !== 'undefined') {
+      keyToTest = sessionStorage.getItem('feelfreak_admin_key') || '';
+    }
+
+    if (!keyToTest) {
+      setIsKeyValid(false);
+      setKeyChecking(false);
+      return;
+    }
+
+    api.verifyAdminKey(keyToTest)
+      .then((res) => {
+        if (res.authorized) {
+          setIsKeyValid(true);
+          setAccessKey(keyToTest);
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem('feelfreak_admin_key', keyToTest);
+          }
+        } else {
+          setIsKeyValid(false);
+        }
+      })
+      .catch(() => {
+        setIsKeyValid(false);
+      })
+      .finally(() => {
+        setKeyChecking(false);
+      });
+  }, [urlKey]);
+
+  // 2. Check if existing session token belongs to an admin
   const checkAuth = async () => {
     try {
       setLoading(true);
@@ -126,7 +168,7 @@ function AdminContent() {
     setErrorMsg('');
     setSubmitting(true);
     try {
-      const res = await api.adminLogin(username.trim(), password.trim());
+      const res = await api.adminLogin(username.trim(), password.trim(), accessKey);
       if (res?.user) {
         setAdminUser(res.user);
       }
@@ -144,7 +186,7 @@ function AdminContent() {
     setPassword('');
   };
 
-  if (loading) {
+  if (loading || keyChecking) {
     return (
       <div
         className="min-h-screen flex items-center justify-center font-mono text-xs animate-pulse"
@@ -154,6 +196,33 @@ function AdminContent() {
         }}
       >
         Authenticating Sovereign Terminal...
+      </div>
+    );
+  }
+
+  // If not logged in as admin AND access key is invalid/missing, hide the page completely (404-style secure gate)
+  if (!adminUser && !isKeyValid) {
+    return (
+      <div
+        className="min-h-screen flex flex-col items-center justify-center p-6 text-center"
+        style={{
+          backgroundColor: 'var(--color-bg-primary)',
+          color: 'var(--color-text-primary)',
+        }}
+      >
+        <div className="w-16 h-16 rounded-3xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-500 mb-6 shadow-xl shadow-rose-500/10">
+          <ShieldAlert className="w-8 h-8" />
+        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight mb-2">404 - Page Not Found</h1>
+        <p className="text-sm max-w-md mb-8" style={{ color: 'var(--color-text-secondary)' }}>
+          The requested resource could not be found or has been moved to another location.
+        </p>
+        <Link
+          href="/"
+          className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-bold text-xs tracking-wide shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all"
+        >
+          Return to FeelFreak Home
+        </Link>
       </div>
     );
   }
@@ -378,7 +447,21 @@ function AdminContent() {
 export default function AdminPage() {
   return (
     <ThemeProvider>
-      <AdminContent />
+      <Suspense
+        fallback={
+          <div
+            className="min-h-screen flex items-center justify-center font-mono text-xs animate-pulse"
+            style={{
+              backgroundColor: 'var(--color-bg-primary)',
+              color: 'var(--color-primary)',
+            }}
+          >
+            Authenticating Sovereign Terminal...
+          </div>
+        }
+      >
+        <AdminContent />
+      </Suspense>
     </ThemeProvider>
   );
 }

@@ -396,12 +396,6 @@ export default function TasksRoadmapPage() {
               <BookOpen className="w-3.5 h-3.5 text-blue-600" /> Swagger API
             </Link>
             <Link
-              href="/admin"
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 border border-slate-200 shadow-sm transition-all flex items-center gap-1.5"
-            >
-              <Shield className="w-3.5 h-3.5 text-amber-600" /> Admin
-            </Link>
-            <Link
               href="/"
               className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold transition-all shadow-md shadow-amber-500/25 flex items-center gap-1.5"
             >
@@ -642,10 +636,6 @@ export default function TasksRoadmapPage() {
             <span>·</span>
             <Link href="/" className="text-amber-600 font-semibold hover:underline">
               Debate Arena
-            </Link>
-            <span>·</span>
-            <Link href="/admin" className="text-slate-600 font-semibold hover:underline">
-              Admin Telemetry
             </Link>
           </div>
         </div>

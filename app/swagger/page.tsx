@@ -245,12 +245,6 @@ export default function SwaggerPage() {
             Checklist Model
           </Link>
           <Link
-            href="/admin"
-            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-all flex items-center gap-1.5"
-          >
-            Admin Panel
-          </Link>
-          <Link
             href="/"
             className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"
           >

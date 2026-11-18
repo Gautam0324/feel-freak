@@ -962,13 +962,84 @@ export class AppController {
   }
 
   // Admin & Moderation
+  public static async verifyAdminKey(req: Request, res: Response) {
+    try {
+      const { key } = req.body || {};
+      const expectedKey = process.env.ADMIN_ACCESS_KEY || 'feelfreak_super_admin_key_2026';
+      if (!key || key !== expectedKey) {
+        return res.status(403).json({ success: false, error: { message: 'Invalid administrative access key' } });
+      }
+      return res.json({ success: true, data: { authorized: true } });
+    } catch (e: unknown) {
+      return res.status(500).json({ success: false, error: { message: (e as Error).message } });
+    }
+  }
+
   public static async adminLogin(req: Request, res: Response) {
     try {
-      const { username, password } = req.body;
+      const { username, password, key } = req.body;
+      const expectedKey = process.env.ADMIN_ACCESS_KEY || 'feelfreak_super_admin_key_2026';
+      if (!key || key !== expectedKey) {
+        return res.status(403).json({ success: false, error: { message: 'Unauthorized entry: Invalid admin access key' } });
+      }
+
       if (!username || !password) {
         return res.status(400).json({ success: false, error: { message: 'Username and password are required' } });
       }
 
+      // Check if credentials match master admin configured in .env
+      const envAdminUser = process.env.ADMIN_USERNAME;
+      const envAdminPass = process.env.ADMIN_PASSWORD;
+
+      if (envAdminUser && envAdminPass && username === envAdminUser && password === envAdminPass) {
+        const token = AuthService.signToken({
+          userId: 'master-admin',
+          username: envAdminUser,
+          role: 'ADMIN',
+        });
+        const masterAdminUser: User = {
+          id: 'master-admin',
+          username: envAdminUser,
+          displayName: 'System Administrator',
+          freakId: '#FF00001',
+          email: 'admin@feelfreak.com',
+          avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${envAdminUser}`,
+          bio: 'System Administrator & Sovereign Platform Operator',
+          role: 'ADMIN',
+          title: 'Master Administrator',
+          frame: 'gold',
+          level: 99,
+          fp: 99999,
+          totalFpEarned: 99999,
+          reputation: 1000,
+          globalRank: 1,
+          rankDelta: 0,
+          streakDays: 365,
+          lastActiveDate: new Date().toISOString(),
+          country: 'Global',
+          interests: {},
+          stats: {
+            debatesWon: 0,
+            debatesParticipated: 0,
+            questionsCreated: 0,
+            hotTakesCreated: 0,
+            predictionsCorrect: 0,
+            predictionsTotal: 0,
+            upvotesReceived: 0,
+            commentsCount: 0,
+          },
+          achievements: [],
+          followerIds: [],
+          followingUserIds: [],
+          followingCommunityIds: [],
+          bookmarkedIds: [],
+          joinedAt: new Date().toISOString(),
+        };
+        store.users.set(masterAdminUser.id, masterAdminUser);
+        return res.json({ success: true, data: { user: masterAdminUser, token } });
+      }
+
+      // Fallback to database user authentication with ADMIN role
       const authRes = await AuthService.login({ login: username, password });
       if (authRes.user.role !== 'ADMIN' && (authRes.user.role as any) !== 'SUPER_ADMIN') {
         return res.status(403).json({ success: false, error: { message: 'Access denied. Account does not have Administrator privileges.' } });

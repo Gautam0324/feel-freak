@@ -616,11 +616,22 @@ export const api = {
   },
 
   // Admin & Moderation
-  async adminLogin(username: string, password: string): Promise<{ user: User; token: string }> {
+  async verifyAdminKey(key: string): Promise<{ authorized: boolean }> {
+    const res = await fetch('/api/admin/verify-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key }),
+    });
+    const json = await res.json();
+    if (!json.success && json.error) throw new Error(json.error.message);
+    return json.data;
+  },
+
+  async adminLogin(username: string, password: string, key?: string): Promise<{ user: User; token: string }> {
     const res = await fetch('/api/admin/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, key }),
     });
     const json = await res.json();
     if (!json.success && json.error) throw new Error(json.error.message);
