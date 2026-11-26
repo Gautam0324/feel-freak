@@ -80,10 +80,13 @@ export class QuestionService {
     const followingTribes = new Set<string>((user?.followingCommunityIds || []).map(id => id.toLowerCase()));
     const userInterests = Object.keys(user?.interests || {}).map(k => k.toLowerCase());
 
-    // If user has chosen specific tribes and no explicit category filter was queried,
-    // filter to their chosen tribes/categories (with fallback to trending if empty)
+    // Prioritize user's followed tribes/interests while always keeping user's own questions visible
     if ((followingTribes.size > 0 || userInterests.length > 0) && (!category || category === 'All')) {
       const userTribeQuestions = list.filter(q => {
+        // Always include questions authored by this user
+        if (q.authorId === userId || q.authorUsername?.toLowerCase() === user?.username?.toLowerCase()) {
+          return true;
+        }
         const commId = (q.communityId || '').toLowerCase();
         const cat = (q.category || '').toLowerCase();
         return followingTribes.has(commId) || userInterests.some(interest => cat.includes(interest));

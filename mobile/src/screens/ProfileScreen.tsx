@@ -41,7 +41,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { LocationService } from '../services/LocationService';
 import { api } from '../api';
-import { User as UserType, Debate, HotTake } from '../types';
+import { User as UserType, Debate, HotTake, Question } from '../types';
 import { useTheme } from '../context/ThemeContext';
 
 const { width } = Dimensions.get('window');
@@ -77,6 +77,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [detectingLocation, setDetectingLocation] = useState(false);
   const [debates, setDebates] = useState<Debate[]>([]);
   const [hotTakes, setHotTakes] = useState<HotTake[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
 
   useEffect(() => {
     if (isOtherUser && targetUsername) {
@@ -168,9 +169,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     Promise.all([
       api.getDebates().catch(() => []),
       api.getHotTakes().catch(() => []),
-    ]).then(([debs, takes]) => {
+      api.getQuestions().catch(() => ({ questions: [] })),
+    ]).then(([debs, takes, qs]) => {
       setDebates(debs || []);
       setHotTakes(takes || []);
+      setQuestions(qs?.questions || []);
     });
   }, []);
 
@@ -203,11 +206,26 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const user = viewedUser || currentUser;
   if (!user) return null;
 
-  const myDebates = debates.filter(d => d.authorId === user.id || d.authorUsername === user.username);
-  const myHotTakes = hotTakes.filter(h => h.authorId === user.id || h.authorUsername === user.username);
+  const cleanUsername = (user.username || '').toLowerCase().replace(/^@/, '');
+  const activeUserId = user.id;
+
+  const myDebates = debates.filter(d => 
+    (d.authorUsername && d.authorUsername.toLowerCase().replace(/^@/, '') === cleanUsername) || 
+    (activeUserId && d.authorId === activeUserId)
+  );
+  const myHotTakes = hotTakes.filter(h => 
+    (h.authorUsername && h.authorUsername.toLowerCase().replace(/^@/, '') === cleanUsername) || 
+    (activeUserId && h.authorId === activeUserId)
+  );
+  const myQuestions = questions.filter(q => 
+    (q.authorUsername && q.authorUsername.toLowerCase().replace(/^@/, '') === cleanUsername) || 
+    (activeUserId && q.authorId === activeUserId)
+  );
+
   const allMyPosts = [
     ...myDebates.map(d => ({ ...d, postType: 'DEBATE' })),
     ...myHotTakes.map(h => ({ ...h, postType: 'HOT_TAKE' })),
+    ...myQuestions.map(q => ({ ...q, postType: 'QUESTION' })),
   ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const levelProgress = Math.min(100, Math.max(12, ((user.fp || 0) % 500) / 5));
@@ -466,7 +484,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <View key={post.id} style={[styles.postCard, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
                   <View style={styles.postCardHeader}>
                     <Text style={styles.postTypeTag}>
-                      {post.postType === 'DEBATE' ? '⚖️ DEBATE' : '🔥 HOT TAKE'}
+                      {post.postType === 'DEBATE' ? '⚖️ DEBATE' : post.postType === 'QUESTION' ? '📊 POLL' : '🔥 HOT TAKE'}
                     </Text>
                     <Text style={[styles.postDate, { color: theme.textMuted }]}>
                       {new Date(post.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
