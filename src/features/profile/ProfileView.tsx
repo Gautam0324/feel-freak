@@ -69,12 +69,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onRequireAuth,
 }) => {
   // Determine if viewing own profile or another freak
-  const isViewingSelf = !targetUsername || 
-    (currentUser && targetUsername.toLowerCase().replace(/^@/, '') === currentUser.username?.toLowerCase()) ||
-    (initialUser && currentUser && initialUser.id === currentUser.id);
+  const cleanTarget = targetUsername ? targetUsername.trim().toLowerCase().replace(/^@/, '') : '';
+  const currentClean = currentUser?.username ? currentUser.username.trim().toLowerCase().replace(/^@/, '') : '';
+  
+  const isViewingSelf = !cleanTarget || (Boolean(currentClean) && cleanTarget === currentClean);
 
   const [profileUser, setProfileUser] = useState<User | null>(isViewingSelf ? (currentUser || initialUser) : null);
-  const [loadingProfile, setLoadingProfile] = useState(!isViewingSelf && Boolean(targetUsername));
+  const [loadingProfile, setLoadingProfile] = useState(!isViewingSelf && Boolean(cleanTarget));
   const [following, setFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
 
@@ -106,12 +107,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         setTitle(active.title || '');
       }
       setLoadingProfile(false);
-    } else if (targetUsername) {
+    } else if (cleanTarget) {
       const fetchTargetUser = async () => {
         try {
           setLoadingProfile(true);
-          const clean = targetUsername.toLowerCase().replace(/^@/, '');
-          const res = await api.getUserProfile(clean);
+          const res = await api.getUserProfile(cleanTarget);
           if (res?.user) {
             setProfileUser(res.user);
             if (currentUser?.followingUserIds?.includes(res.user.id)) {
@@ -121,16 +121,39 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             }
           }
         } catch (err) {
-          console.error('Failed to load profile for user:', targetUsername, err);
+          console.error('Failed to load profile for user:', cleanTarget, err);
         } finally {
           setLoadingProfile(false);
         }
       };
       fetchTargetUser();
     }
-  }, [targetUsername, currentUser, initialUser, isViewingSelf]);
+  }, [cleanTarget, currentUser?.username, isViewingSelf]);
 
-  const activeUser = isViewingSelf ? (currentUser || initialUser) : profileUser;
+  const activeUser = isViewingSelf ? (currentUser || initialUser) : (profileUser || null);
+
+  if (!activeUser && loadingProfile) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 min-h-[50vh]">
+        <div className="w-8 h-8 border-2 border-[#00ADA5] border-t-transparent rounded-full animate-spin" />
+        <p className="mt-4 text-xs font-mono text-neutral-400">Loading @{cleanTarget}'s Profile...</p>
+      </div>
+    );
+  }
+
+  if (!activeUser) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 min-h-[50vh] text-center">
+        <p className="text-base font-bold text-neutral-300">User @{cleanTarget} not found</p>
+        <button
+          onClick={onBack}
+          className="mt-4 px-4 py-2 rounded-xl bg-[#00ADA5] text-white text-xs font-bold cursor-pointer hover:brightness-110"
+        >
+          Go Back
+        </button>
+      </div>
+    );
+  }
 
   // Handle follow / unfollow toggle
   const handleFollow = async () => {
