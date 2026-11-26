@@ -53,9 +53,10 @@ export interface AppProps {
     communities?: Community[];
   };
   initialTab?: string;
+  initialUsername?: string;
 }
 
-export default function App({ initialData, initialTab }: AppProps = {}) {
+export default function App({ initialData, initialTab, initialUsername }: AppProps = {}) {
   // GSAP Smooth Scroll Hook for buttery 60-120fps interpolated scrolling
   const mainScrollRef = useGsapSmoothScroll<HTMLElement>({ friction: 0.12, multiplier: 1.05 });
 
@@ -110,6 +111,11 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
         return routeMap[firstSegment];
       }
 
+      const decodedFirst = decodeURIComponent(firstSegment);
+      if (decodedFirst.startsWith('@') || decodedFirst.startsWith('%40')) {
+        return 'profile';
+      }
+
       const hash = window.location.hash.replace('#', '').toLowerCase();
       if (['hq', 'debates', 'takes', 'battles', 'communities', 'questions', 'leaderboards', 'profile', 'admin'].includes(hash)) {
         return hash;
@@ -151,7 +157,24 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
   };
   const [selectedDebateId, setSelectedDebateId] = useState<string | null>(null);
   const [selectedCommunitySlug, setSelectedCommunitySlug] = useState<string | null>(null);
-  const [inspectedUsername, setInspectedUsername] = useState<string | null>(null);
+  const [inspectedUsername, setInspectedUsername] = useState<string | null>(() => {
+    if (initialUsername) return initialUsername.replace(/^@/, '');
+    if (typeof window !== 'undefined') {
+      const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '');
+      const segments = pathname.split('/');
+      const firstSegment = decodeURIComponent(segments[0] || '').toLowerCase();
+      if (firstSegment.startsWith('@')) {
+        return firstSegment.replace(/^@/, '');
+      }
+      if ((firstSegment === 'user' || firstSegment === 'profile') && segments[1]) {
+        return decodeURIComponent(segments[1]).replace(/^@/, '');
+      }
+      const params = new URLSearchParams(window.location.search);
+      const userParam = params.get('user') || params.get('profile');
+      if (userParam) return userParam.replace(/^@/, '');
+    }
+    return null;
+  });
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -229,7 +252,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
     if (typeof window !== 'undefined') {
       const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '');
       const segments = pathname.split('/');
-      const firstSegment = (segments[0] || '').toLowerCase();
+      const firstSegment = decodeURIComponent(segments[0] || '').toLowerCase();
       const secondSegment = segments[1];
 
       if (firstSegment === 'debates' || firstSegment === 'debate') {
@@ -245,8 +268,8 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
         setInspectedUsername(firstSegment.replace(/^@/, ''));
       } else if (firstSegment === 'user' || firstSegment === 'profile') {
         setActiveTab('profile');
-        if (secondSegment) setInspectedUsername(secondSegment.replace(/^@/, ''));
-        else setInspectedUsername(null);
+        if (secondSegment) setInspectedUsername(decodeURIComponent(secondSegment).replace(/^@/, ''));
+        else if (!initialUsername) setInspectedUsername(null);
       }
 
       // Query params fallback
@@ -271,9 +294,9 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
 
       // Handle browser back/forward navigation
       window.onpopstate = () => {
-        const curPath = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+        const curPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
         const seg = curPath.split('/');
-        const seg0 = seg[0] || 'hq';
+        const seg0 = decodeURIComponent(seg[0] || '').toLowerCase();
         const seg1 = seg[1];
         
         if (seg0 === 'debates') {
@@ -301,7 +324,7 @@ export default function App({ initialData, initialTab }: AppProps = {}) {
           setInspectedUsername(seg0.replace(/^@/, ''));
         } else if (seg0 === 'profile' || seg0 === 'user') {
           setActiveTab('profile');
-          setInspectedUsername(seg1 ? seg1.replace(/^@/, '') : null);
+          setInspectedUsername(seg1 ? decodeURIComponent(seg1).replace(/^@/, '') : null);
         } else if (seg0 === 'admin') {
           setActiveTab('admin');
           setInspectedUsername(null);
