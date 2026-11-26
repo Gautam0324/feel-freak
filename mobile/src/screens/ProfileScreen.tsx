@@ -62,8 +62,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onLogout,
 }) => {
   const { theme } = useTheme();
-  const targetUsername = route?.params?.username;
-  const isOtherUser = Boolean(targetUsername && targetUsername.toLowerCase() !== currentUser?.username?.toLowerCase());
+  const rawUsername = route?.params?.username;
+  const targetUsername = rawUsername ? String(rawUsername).trim().replace(/^@/, '') : undefined;
+  const currentCleanUsername = currentUser?.username ? String(currentUser.username).trim().replace(/^@/, '').toLowerCase() : '';
+  const isOtherUser = Boolean(targetUsername && targetUsername.toLowerCase() !== currentCleanUsername);
 
   const [viewedUser, setViewedUser] = useState<UserType | null>(isOtherUser ? null : currentUser);
   const [loadingOther, setLoadingOther] = useState(isOtherUser);

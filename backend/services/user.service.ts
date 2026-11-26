@@ -10,11 +10,11 @@ export class UserService {
 
   public static async getByUsername(username: string): Promise<User | null> {
     if (!username) return null;
-    const clean = username.toLowerCase();
+    const clean = username.trim().toLowerCase().replace(/^@/, '');
 
     // 1. Check in-memory store
     const memUser = Array.from(store.users.values()).find(
-      u => u.username.toLowerCase() === clean
+      u => (u.username && u.username.toLowerCase().replace(/^@/, '') === clean) || u.id === username
     );
     if (memUser) return memUser;
 

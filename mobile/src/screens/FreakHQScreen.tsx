@@ -404,6 +404,81 @@ export const FreakHQScreen: React.FC<FreakHQScreenProps> = ({
                 </View>
               </TouchableOpacity>
             );
+          } else if (item.feedType === 'QUESTION') {
+            const question = item as Question & { feedType: string };
+            const totalVotes = question.totalVotes || (question.votesYes + question.votesNo) || 1;
+            const pctYes = Math.round((question.votesYes / totalVotes) * 100);
+
+            cardElement = (
+              <View style={[styles.card, { backgroundColor: theme.surfaceCard, borderColor: theme.border }]}>
+                {/* 1. Header with Avatar & Meta */}
+                <View style={styles.cardHeader}>
+                  <TouchableOpacity
+                    style={styles.authorRow}
+                    onPress={() => navigation.navigate('UserProfile', { username: question.authorUsername })}
+                    activeOpacity={0.8}
+                  >
+                    <Image
+                      source={{ uri: question.authorAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${question.authorUsername}` }}
+                      style={styles.authorAvatar}
+                    />
+                    <View style={styles.authorMeta}>
+                      <View style={styles.authorNameRow}>
+                        <Text style={[styles.authorName, { color: theme.textPrimary }]}>@{question.authorUsername}</Text>
+                        <View style={[styles.typeBadge, { backgroundColor: theme.badgeBg, borderColor: 'rgba(0, 173, 165, 0.25)' }]}>
+                          <Text style={[styles.typeText, { color: theme.primary }]}>POLL</Text>
+                        </View>
+                      </View>
+                      <Text style={[styles.topicTag, { color: theme.textMuted }]}>#{question.category || 'Opinion'}</Text>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+
+                {/* 2. Poll Title */}
+                <View style={styles.contentContainer}>
+                  <Text style={[styles.debateTitle, { color: theme.textPrimary }]}>{question.title}</Text>
+                  {question.description ? (
+                    <Text style={[styles.contentQuote, { color: theme.textSecondary, marginTop: 4, fontStyle: 'normal' }]}>
+                      {question.description}
+                    </Text>
+                  ) : null}
+                </View>
+
+                {/* 3. Vote Progress Bar */}
+                <View style={[styles.voteBarBg, { backgroundColor: theme.borderSubtle, marginTop: 12 }]}>
+                  <View style={[styles.voteBarFill, { width: `${pctYes}%`, backgroundColor: theme.primary }]} />
+                </View>
+
+                {/* 4. Sides Stance Overview */}
+                <View style={styles.sidesRow}>
+                  <View style={styles.sideOptionLeft}>
+                    <Text style={[styles.sideName, { color: theme.textSecondary }]} numberOfLines={1}>
+                      YES
+                    </Text>
+                    <Text style={[styles.sidePercentA, { color: theme.primary }]}>{pctYes}%</Text>
+                  </View>
+                  <View style={styles.sideOptionRight}>
+                    <Text style={[styles.sidePercentB, { color: theme.textMuted }]}>{100 - pctYes}%</Text>
+                    <Text style={[styles.sideName, { color: theme.textSecondary, textAlign: 'right' }]} numberOfLines={1}>
+                      NO
+                    </Text>
+                  </View>
+                </View>
+
+                {/* 5. Engagement Footer */}
+                <View style={[styles.debateFooter, { borderTopColor: theme.borderSubtle }]}>
+                  <View style={styles.debateFooterStats}>
+                    <Text style={[styles.debateFooterText, { color: theme.textMuted }]}>
+                      📊 {question.totalVotes || (question.votesYes + question.votesNo)} Total Votes
+                    </Text>
+                    <Text style={[styles.debateFooterText, { color: theme.textMuted }]}>•</Text>
+                    <Text style={[styles.debateFooterText, { color: theme.textMuted }]}>
+                      💬 {question.commentsCount || 0} Comments
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            );
           }
 
           return (
