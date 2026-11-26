@@ -192,6 +192,19 @@ export const api = {
     return json.data;
   },
 
+  async deleteAccount(): Promise<boolean> {
+    try {
+      await fetch(`${API_BASE}/api/users/me`, {
+        method: 'DELETE',
+        headers: this.getAuthHeaders(),
+      });
+    } catch (e) {
+      // Continue with local cleanup
+    }
+    await this.clearSession();
+    return true;
+  },
+
   async toggleFollowUser(targetUserId: string): Promise<{ currentUser: User; targetUser: User; isFollowing: boolean }> {
     const res = await fetch(`${API_BASE}/api/users/${targetUserId}/follow`, {
       method: 'POST',

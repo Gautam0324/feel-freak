@@ -6,6 +6,11 @@
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#050508"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.feelfreak.app"
@@ -15,8 +20,19 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#050508",
-        "foregroundImage": "./assets/feel-freak-brand-logo.png"
+        "foregroundImage": "./assets/feel-freak-brand-logo.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": [
+        "INTERNET",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -25,7 +41,28 @@
     "plugins": [
       "expo-asset",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "FeelFreak needs your location to display local debates, community feeds, and nearby trending hot takes.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "FeelFreak needs access to your photos so you can choose and update your profile picture.",
+          "cameraPermission": "FeelFreak needs access to your camera so you can take and upload a profile picture."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/feel-freak-brand-logo.png",
+          "color": "#00ADA5"
+        }
+      ]
     ]
   }
 }

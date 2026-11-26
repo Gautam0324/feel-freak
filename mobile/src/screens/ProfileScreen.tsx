@@ -209,16 +209,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const cleanUsername = (user.username || '').toLowerCase().replace(/^@/, '');
   const activeUserId = user.id;
 
-  const myDebates = debates.filter(d => 
-    (d.authorUsername && d.authorUsername.toLowerCase().replace(/^@/, '') === cleanUsername) || 
+  const myDebates = debates.filter(d =>
+    (d.authorUsername && d.authorUsername.toLowerCase().replace(/^@/, '') === cleanUsername) ||
     (activeUserId && d.authorId === activeUserId)
   );
-  const myHotTakes = hotTakes.filter(h => 
-    (h.authorUsername && h.authorUsername.toLowerCase().replace(/^@/, '') === cleanUsername) || 
+  const myHotTakes = hotTakes.filter(h =>
+    (h.authorUsername && h.authorUsername.toLowerCase().replace(/^@/, '') === cleanUsername) ||
     (activeUserId && h.authorId === activeUserId)
   );
-  const myQuestions = questions.filter(q => 
-    (q.authorUsername && q.authorUsername.toLowerCase().replace(/^@/, '') === cleanUsername) || 
+  const myQuestions = questions.filter(q =>
+    (q.authorUsername && q.authorUsername.toLowerCase().replace(/^@/, '') === cleanUsername) ||
     (activeUserId && q.authorId === activeUserId)
   );
 
