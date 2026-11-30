@@ -175,11 +175,11 @@ export class BattleService {
     return battle;
   }
 
-  public static voteSide(
+  public static async voteSide(
     battleId: string,
     userId: string,
     side: 'A' | 'B'
-  ): { battle: FreakBattle; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  ): Promise<{ battle: FreakBattle; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const battle = store.battles.get(battleId);
     if (!battle) throw new Error('Battle not found');
 
@@ -216,7 +216,13 @@ export class BattleService {
       ).catch(e => console.warn('User interaction DB error:', e.message));
     });
 
-    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_BATTLE'), 'Voted in Freak Battle Arena', 'DEBATE');
+    const xpResult = await XpEngine.awardXP(
+      userId,
+      XpEngine.getRuleAmount('VOTE_BATTLE'),
+      'Voted in Freak Battle Arena',
+      'DEBATE',
+      `fp_bvote_${battle.id}_${userId}`
+    );
     return { battle, xpResult };
   }
 
@@ -296,7 +302,7 @@ export class BattleService {
     };
 
     store.battles.set(battle.id, battle);
-    XpEngine.awardXP(userA.id, 50, `Launched 1v1 Battle vs @${userB.username}`, 'DEBATE');
+    await XpEngine.awardXP(userA.id, 50, `Launched 1v1 Battle vs @${userB.username}`, 'DEBATE', `fp_battle_launch_${battle.id}`);
 
     // Persist battle to MySQL database
     pool.query(
@@ -373,7 +379,13 @@ export class BattleService {
 
     if (action === 'ACCEPT') {
       battle.status = 'LIVE';
-      const xpResult = XpEngine.awardXP(userId, 50, `Accepted 1v1 Arena Challenge vs @${battle.userA.username}`, 'DEBATE');
+      const xpResult = await XpEngine.awardXP(
+        userId,
+        50,
+        `Accepted 1v1 Arena Challenge vs @${battle.userA.username}`,
+        'DEBATE',
+        `fp_battle_accept_${battle.id}_${userId}`
+      );
 
       // Mark the challenge notification as read/resolved for the host
       const hostNotifs = store.notifications.get(userId) || [];

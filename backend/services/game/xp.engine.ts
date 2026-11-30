@@ -14,15 +14,26 @@ export interface AwardXPResult {
 export class XpEngine {
   /**
    * Database-first, transactionally isolated XP reward processor.
-   * Uses a stable idempotencyKey to strictly prevent duplicate reward distributions.
+   * Enforces business idempotency keys and updates in-memory cache ONLY after DB commit.
    */
-  public static async awardXPAsync(
+  public static async awardXP(
     userId: string,
     amount: number,
     reason: string,
     category: XPTransaction['category'],
     idempotencyKey?: string
   ): Promise<AwardXPResult> {
+    if (amount <= 0) {
+      const user = store.users.get(userId);
+      return {
+        fpAwarded: 0,
+        newTotalFp: user?.fp || 0,
+        levelUp: false,
+        currentLevel: user?.level || 1,
+        alreadyProcessed: true,
+      };
+    }
+
     const txId = idempotencyKey || `tx_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const createdAt = new Date().toISOString();
 
@@ -131,53 +142,22 @@ export class XpEngine {
       };
     } catch (err: any) {
       if (conn) await conn.rollback();
-      console.error(`[XpEngine.awardXPAsync Error] User ${userId}:`, err.message);
+      console.error(`[XpEngine.awardXP Error] User ${userId}:`, err.message);
       throw err;
     } finally {
       if (conn) conn.release();
     }
   }
 
-  /**
-   * Synchronous backwards-compatible wrapper calling awardXPAsync
-   */
-  public static awardXP(
+  // Alias for backward compatibility during migration
+  public static async awardXPAsync(
     userId: string,
     amount: number,
     reason: string,
     category: XPTransaction['category'],
     idempotencyKey?: string
-  ): { fpAwarded: number; newTotalFp: number; levelUp: boolean; currentLevel: number } {
-    const user = store.users.get(userId);
-    const prevFp = user?.fp || 0;
-    const prevLevel = user?.level || 1;
-
-    // Trigger atomic persistence
-    this.awardXPAsync(userId, amount, reason, category, idempotencyKey).catch(e => {
-      console.warn('[XpEngine Background Sync Warning]:', e.message);
-    });
-
-    if (user) {
-      user.fp += amount;
-      user.totalFpEarned += amount;
-      const levelInfo = calculateLevelFromFP(user.totalFpEarned);
-      const levelUp = levelInfo.level > prevLevel;
-      user.level = levelInfo.level;
-      user.title = levelInfo.title;
-      return {
-        fpAwarded: amount,
-        newTotalFp: user.fp,
-        levelUp,
-        currentLevel: user.level,
-      };
-    }
-
-    return {
-      fpAwarded: amount,
-      newTotalFp: prevFp + amount,
-      levelUp: false,
-      currentLevel: prevLevel,
-    };
+  ): Promise<AwardXPResult> {
+    return this.awardXP(userId, amount, reason, category, idempotencyKey);
   }
 
   public static getRuleAmount(ruleKey: keyof typeof XP_RULES): number {

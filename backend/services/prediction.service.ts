@@ -48,10 +48,10 @@ export class PredictionService {
     return { prediction: pred, newTotalFp: user.fp };
   }
 
-  public static resolvePrediction(
+  public static async resolvePrediction(
     predictionId: string,
     winningOptionId: string
-  ): { prediction: Prediction; totalPayoutFP: number } {
+  ): Promise<{ prediction: Prediction; totalPayoutFP: number }> {
     const pred = store.predictions.get(predictionId);
     if (!pred) throw new Error('Prediction not found');
 
@@ -69,7 +69,13 @@ export class PredictionService {
       const user = store.users.get('u_gautam');
       if (user) {
         user.stats.predictionsCorrect++;
-        XpEngine.awardXP(user.id, payout, `Prediction Won: ${pred.title.slice(0, 30)}...`, 'PREDICTION');
+        await XpEngine.awardXP(
+          user.id,
+          payout,
+          `Prediction Won: ${pred.title.slice(0, 30)}...`,
+          'PREDICTION',
+          `fp_pred_win_${pred.id}_${user.id}`
+        );
         AchievementEngine.checkAndAward(user.id, 'PREDICTION_WIN');
       }
       pred.userEntry.claimed = true;

@@ -130,7 +130,7 @@ export class AppController {
         }
 
         if (shouldAward) {
-          const streakRes = UserService.checkInStreak(user.id);
+          const streakRes = await UserService.checkInStreak(user.id);
           streakAwarded = {
             fpAwarded: streakRes.xpResult.fpAwarded,
             newStreakDays: streakRes.user.streakDays,
@@ -218,7 +218,7 @@ export class AppController {
       const user = await AppController.getAuthUser(req);
       if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
       const { missionId } = req.params as any;
-      const result = UserService.claimMission(user.id, missionId);
+      const result = await UserService.claimMission(user.id, missionId);
       return res.json({ success: true, data: result });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
@@ -419,7 +419,7 @@ export class AppController {
     try {
       const user = await AppController.getAuthUser(req);
       if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
-      const result = DebateService.createDebate(user.id, req.body);
+      const result = await DebateService.createDebate(user.id, req.body);
       return res.status(201).json({ success: true, data: result });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });
@@ -521,7 +521,8 @@ export class AppController {
   public static async createQuestion(req: Request, res: Response) {
     try {
       const user = await AppController.getAuthUser(req);
-      const result = QuestionService.createQuestion(user.id, req.body);
+      if (!user) return res.status(401).json({ success: false, error: { message: 'Unauthorized' } });
+      const result = await QuestionService.createQuestion(user.id, req.body);
       return res.status(201).json({ success: true, data: result });
     } catch (e: unknown) {
       return res.status(400).json({ success: false, error: { message: (e as Error).message } });

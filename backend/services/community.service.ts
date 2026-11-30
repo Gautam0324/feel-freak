@@ -15,10 +15,10 @@ export class CommunityService {
     return store.communities.get(id) || null;
   }
 
-  public static toggleJoin(
+  public static async toggleJoin(
     communityId: string,
     userId: string
-  ): { community: Community; isJoined: boolean; newFp?: number } {
+  ): Promise<{ community: Community; isJoined: boolean; newFp?: number }> {
     const comm = store.communities.get(communityId);
     const user = store.users.get(userId);
     if (!comm || !user) throw new Error('Community or user not found');
@@ -35,7 +35,13 @@ export class CommunityService {
     } else {
       user.followingCommunityIds.push(communityId);
       comm.memberCount++;
-      const xpRes = XpEngine.awardXP(userId, XpEngine.getRuleAmount('JOIN_COMMUNITY'), `Joined ${comm.name} Tribe`, 'COMMUNITY');
+      const xpRes = await XpEngine.awardXP(
+        userId,
+        XpEngine.getRuleAmount('JOIN_COMMUNITY'),
+        `Joined ${comm.name} Tribe`,
+        'COMMUNITY',
+        `fp_join_comm_${communityId}_${userId}`
+      );
       isNowJoined = true;
       newFp = xpRes.newTotalFp;
     }
@@ -56,14 +62,14 @@ export class CommunityService {
     return { community: comm, isJoined: isNowJoined, newFp };
   }
 
-  public static create(userId: string, data: {
+  public static async create(userId: string, data: {
     name: string;
     tagline: string;
     description: string;
     icon: string;
     category: string;
     rules?: string[];
-  }): { community: Community; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  }): Promise<{ community: Community; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const user = store.users.get(userId);
     if (!user) throw new Error('User not found');
 
@@ -115,7 +121,13 @@ export class CommunityService {
       ).catch(e => console.warn('User following_community_ids update error:', e.message));
     });
 
-    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_COMMUNITY'), `Founded ${newComm.name} Tribe`, 'COMMUNITY');
+    const xpResult = await XpEngine.awardXP(
+      userId,
+      XpEngine.getRuleAmount('CREATE_COMMUNITY'),
+      `Founded ${newComm.name} Tribe`,
+      'COMMUNITY',
+      `fp_create_comm_${newComm.id}_${userId}`
+    );
     return { community: newComm, xpResult };
   }
 }
