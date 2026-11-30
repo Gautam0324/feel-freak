@@ -106,83 +106,100 @@ export class CouponService {
       throw new Error('You have already claimed this coupon!');
     }
 
-    // 1. Deduct FP from user
-    const newFp = user.fp - c.cost_fp;
-    user.fp = newFp;
+    // Execute atomic claim and deduction within a single MySQL transaction
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
 
-    // Update in MySQL
-    await pool.query('UPDATE users SET fp = ? WHERE id = ?', [newFp, userId]);
+      // 1. Atomic decrement/claim with inventory guard
+      const [updateResult] = await connection.query<any>(
+        'UPDATE coupons SET claimed_quantity = claimed_quantity + 1 WHERE id = ? AND claimed_quantity < total_quantity AND is_active = 1',
+        [couponId]
+      );
 
-    // 2. Increment claimed quantity
-    await pool.query('UPDATE coupons SET claimed_quantity = claimed_quantity + 1 WHERE id = ?', [couponId]);
+      if (!updateResult || updateResult.affectedRows === 0) {
+        throw new Error('Coupon is no longer available or maximum capacity reached.');
+      }
 
-    // 3. Create redemption record
-    const redemptionId = generateId('red');
-    const redemption: UserRedemption = {
-      id: redemptionId,
-      userId,
-      couponId,
-      couponTitle: c.title,
-      couponCode: c.code,
-      costFp: Number(c.cost_fp),
-      discountValue: c.discount_value,
-      redeemedAt: new Date().toISOString(),
-    };
+      // 2. Atomic user balance deduction with balance guard
+      const [userDeductResult] = await connection.query<any>(
+        'UPDATE users SET fp = fp - ? WHERE id = ? AND fp >= ?',
+        [c.cost_fp, userId, c.cost_fp]
+      );
 
-    await pool.query(
-      'INSERT INTO user_redemptions (id, user_id, coupon_id, coupon_title, coupon_code, cost_fp, discount_value, redeemed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [
-        redemption.id,
-        redemption.userId,
-        redemption.couponId,
-        redemption.couponTitle,
-        redemption.couponCode,
-        redemption.costFp,
-        redemption.discountValue,
-        new Date().toISOString().slice(0, 19).replace('T', ' '),
-      ]
-    );
+      if (!userDeductResult || userDeductResult.affectedRows === 0) {
+        throw new Error(`Insufficient Freak Points balance to redeem this coupon.`);
+      }
 
-    // 4. Log XP Deduction Transaction
-    const txId = generateId('tx');
-    await pool.query(
-      'INSERT INTO xp_transactions (id, user_id, amount, reason, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [
-        txId,
+      // 3. Create redemption record
+      const redemptionId = generateId('red');
+      const redemption: UserRedemption = {
+        id: redemptionId,
         userId,
-        -c.cost_fp,
-        `Redeemed Coupon: ${c.title}`,
-        'DAILY',
-        new Date().toISOString().slice(0, 19).replace('T', ' '),
-      ]
-    ).catch(console.warn);
+        couponId,
+        couponTitle: c.title,
+        couponCode: c.code,
+        costFp: Number(c.cost_fp),
+        discountValue: c.discount_value,
+        redeemedAt: new Date().toISOString(),
+      };
 
-    const updatedCoupon: Coupon = {
-      id: c.id,
-      title: c.title,
-      description: c.description || '',
-      code: c.code,
-      costFp: Number(c.cost_fp),
-      discountValue: c.discount_value,
-      category: c.category || 'DISCOUNT',
-      icon: c.icon || '🎁',
-      partnerName: c.partner_name || 'FeelFreak Partner',
-      partnerLogo: c.partner_logo || '',
-      totalQuantity: Number(c.total_quantity),
-      claimedQuantity: Number(c.claimed_quantity) + 1,
-      minLevel: Number(c.min_level || 1),
-      expiresAt: c.expires_at ? new Date(c.expires_at).toISOString() : undefined,
-      isActive: Boolean(c.is_active),
-      createdAt: c.created_at ? new Date(c.created_at).toISOString() : new Date().toISOString(),
-      isRedeemed: true,
-    };
+      await connection.query(
+        'INSERT INTO user_redemptions (id, user_id, coupon_id, coupon_title, coupon_code, cost_fp, discount_value, redeemed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          redemption.id,
+          redemption.userId,
+          redemption.couponId,
+          redemption.couponTitle,
+          redemption.couponCode,
+          redemption.costFp,
+          redemption.discountValue,
+          new Date().toISOString().slice(0, 19).replace('T', ' '),
+        ]
+      );
 
-    return {
-      coupon: updatedCoupon,
-      redemption,
-      user,
-      newFp,
-    };
+      // 4. Log XP Deduction Transaction in ledger
+      const txId = generateId('tx');
+      await connection.query(
+        'INSERT INTO xp_transactions (id, user_id, amount, reason, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [
+          txId,
+          userId,
+          -c.cost_fp,
+          `Redeemed Coupon: ${c.title}`,
+          'DAILY',
+          new Date().toISOString().slice(0, 19).replace('T', ' '),
+        ]
+      );
+
+      await connection.commit();
+
+      // Reflect change in memory store
+      user.fp = Math.max(0, user.fp - c.cost_fp);
+
+      const updatedCoupon: Coupon = {
+        ...c,
+        id: c.id,
+        costFp: Number(c.cost_fp),
+        totalQuantity: Number(c.total_quantity),
+        claimedQuantity: Number(c.claimed_quantity) + 1,
+        minLevel: Number(c.min_level),
+        isActive: Boolean(c.is_active),
+        isRedeemed: true,
+      };
+
+      return {
+        coupon: updatedCoupon,
+        redemption,
+        user,
+        newFp: user.fp,
+      };
+    } catch (err: any) {
+      await connection.rollback();
+      throw err;
+    } finally {
+      connection.release();
+    }
   }
 
   public static async createCoupon(data: {

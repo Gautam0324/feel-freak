@@ -136,18 +136,30 @@ const ROUTES: RouteEntry[] = [
   { method: ['GET', 'POST'], segments: ['admin', 'automater', 'trigger'], handler: AppController.triggerAutomater },
 ];
 
-// Start the automated post daemon & GA4 80% Audience Traffic Streamer (only in runtime, not during next build)
+// Start the automated post daemon, Debate Lifecycle Engine & GA4 80% Audience Traffic Streamer (only in runtime, not during next build)
 if (typeof global !== 'undefined' && process.env.NEXT_PHASE !== 'phase-production-build') {
-  const globalWithAutomater = global as unknown as { __automaterStarted?: boolean; __ga4Started?: boolean };
-  if (!globalWithAutomater.__automaterStarted) {
-    globalWithAutomater.__automaterStarted = true;
+  const globalWithWorkers = global as unknown as { __automaterStarted?: boolean; __ga4Started?: boolean; __debateLifecycleStarted?: boolean };
+  if (!globalWithWorkers.__automaterStarted) {
+    globalWithWorkers.__automaterStarted = true;
     import('../../../backend/services/automater.service').then(({ AutomaterService }) => {
       AutomaterService.startAutomater(10);
     }).catch(err => console.error('[Automater Init Failed]', err));
   }
 
-  if (!globalWithAutomater.__ga4Started) {
-    globalWithAutomater.__ga4Started = true;
+  if (!globalWithWorkers.__debateLifecycleStarted) {
+    globalWithWorkers.__debateLifecycleStarted = true;
+    import('../../../backend/services/debate.service').then(({ DebateService }) => {
+      // Run once immediately on server boot
+      DebateService.resolveExpiredDebates().catch(console.warn);
+      // Run periodic resolution worker every 60 seconds
+      setInterval(() => {
+        DebateService.resolveExpiredDebates().catch(console.warn);
+      }, 60 * 1000);
+    }).catch(err => console.error('[Debate Lifecycle Init Failed]', err));
+  }
+
+  if (!globalWithWorkers.__ga4Started) {
+    globalWithWorkers.__ga4Started = true;
     import('../../../backend/services/analytics.service').then(({ AnalyticsService }) => {
       AnalyticsService.startGA4TrafficStream();
     }).catch(err => console.error('[GA4 Stream Init Failed]', err));

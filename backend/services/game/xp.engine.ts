@@ -56,13 +56,31 @@ export class XpEngine {
     // Invalidate leaderboard cache
     store.clearCachePrefix('leaderboard:');
 
-    // Persist to MySQL asynchronously
+    // Persist to MySQL transactionally (atomic balance update + ledger insert)
     try {
-      import('../../db/mysql').then(({ pool }) => {
-        pool.query(
-          'UPDATE users SET fp = ?, total_fp_earned = ?, level = ?, title = ? WHERE id = ?',
-          [user.fp, user.totalFpEarned, user.level, user.title, userId]
-        ).catch(e => console.warn('MySQL FP update error:', e.message));
+      import('../../db/mysql').then(async ({ pool }) => {
+        let conn;
+        try {
+          conn = await pool.getConnection();
+          await conn.beginTransaction();
+
+          await conn.query(
+            'UPDATE users SET fp = fp + ?, total_fp_earned = total_fp_earned + ?, level = ?, title = ? WHERE id = ?',
+            [amount, amount, user.level, user.title, userId]
+          );
+
+          await conn.query(
+            'INSERT INTO xp_transactions (id, user_id, amount, reason, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+            [tx.id, userId, amount, reason, category, tx.createdAt]
+          );
+
+          await conn.commit();
+        } catch (txErr: any) {
+          if (conn) await conn.rollback();
+          console.warn('[XpEngine] Transaction rollback:', txErr.message);
+        } finally {
+          if (conn) conn.release();
+        }
       }).catch(e => console.warn('MySQL import error:', e.message));
     } catch (e) {
       console.warn('MySQL async persist error:', e);

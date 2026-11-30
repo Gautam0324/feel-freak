@@ -330,8 +330,10 @@ export class QuestionService {
 
     store.questions.delete(questionId);
 
-    // Persist delete to MySQL
+    // Persist delete to MySQL and cascade child interactions
     import('../db/mysql').then(({ pool }) => {
+      pool.query('DELETE FROM comments WHERE target_id = ? OR question_id = ?', [questionId, questionId]).catch(err => console.warn('Question comments delete error:', err.message));
+      pool.query('DELETE FROM user_interactions WHERE target_id = ?', [questionId]).catch(err => console.warn('Question interactions delete error:', err.message));
       pool.query('DELETE FROM questions WHERE id = ?', [questionId]).catch(err => console.warn('Question delete DB error:', err.message));
     });
 

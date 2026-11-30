@@ -168,6 +168,17 @@ export class DebateService {
     const debate = store.debates.get(debateId);
     if (!debate) throw new Error('Debate not found');
 
+    // Reject votes if debate has ended or is resolved/locked
+    if (debate.status !== 'ACTIVE') {
+      throw new Error(`This debate is ${debate.status.toLowerCase()} and voting is closed.`);
+    }
+
+    if (debate.endsAt && new Date(debate.endsAt).getTime() <= Date.now()) {
+      // Auto-trigger resolution if expired
+      DebateService.resolveDebate(debate.id).catch(console.warn);
+      throw new Error('Voting has ended for this debate as the deadline has passed.');
+    }
+
     // Creator / Author cannot vote on their own debate
     if (debate.authorId === userId) {
       throw new Error('You cannot vote on your own debate.');
@@ -539,6 +550,127 @@ export class DebateService {
     return { debate: newDebate, xpResult };
   }
 
+  /**
+   * Resolve an expired debate, calculate authoritative winner, store final verdict, and award eligible FP.
+   */
+  public static async resolveDebate(debateId: string): Promise<boolean> {
+    const debate = store.debates.get(debateId);
+    if (!debate) return false;
+    if (debate.status === 'RESOLVED') return false; // Idempotent check
+
+    let conn;
+    try {
+      conn = await pool.getConnection();
+      await conn.beginTransaction();
+
+      // Lock row for resolution to prevent concurrent duplicate winner distribution
+      const [rows]: any = await conn.query(
+        'SELECT * FROM debates WHERE id = ? FOR UPDATE',
+        [debateId]
+      );
+
+      if (!rows || rows.length === 0 || rows[0].status === 'RESOLVED') {
+        await conn.rollback();
+        return false;
+      }
+
+      const dbDebate = rows[0];
+      const votesA = dbDebate.votes_a || 0;
+      const votesB = dbDebate.votes_b || 0;
+      const totalVotes = votesA + votesB;
+
+      let winner: 'A' | 'B' | 'TIED' = 'TIED';
+      let convincedPercentage = 50;
+
+      if (votesA > votesB) {
+        winner = 'A';
+        convincedPercentage = totalVotes > 0 ? Math.round((votesA / totalVotes) * 100) : 100;
+      } else if (votesB > votesA) {
+        winner = 'B';
+        convincedPercentage = totalVotes > 0 ? Math.round((votesB / totalVotes) * 100) : 100;
+      }
+
+      const verdict = {
+        winner,
+        summary: winner === 'TIED'
+          ? 'The debate concluded in an exact deadlock between both sides.'
+          : `Side ${winner} emerged victorious with ${convincedPercentage}% community consensus.`,
+        keyTakeaways: [
+          `Total community votes verified: ${totalVotes}`,
+          `Winning position: ${winner === 'A' ? dbDebate.side_a : winner === 'B' ? dbDebate.side_b : 'Tied Consensus'}`
+        ],
+        convincedPercentage,
+        mvpFreakUsername: dbDebate.author_username || 'Community Freak',
+        resolvedAt: new Date().toISOString()
+      };
+
+      // Update debate state to RESOLVED
+      await conn.query(
+        'UPDATE debates SET status = ?, verdict = ? WHERE id = ?',
+        ['RESOLVED', JSON.stringify(verdict), debateId]
+      );
+
+      await conn.commit();
+
+      // Update in-memory cache
+      debate.status = 'RESOLVED';
+      debate.verdict = verdict;
+
+      // Distribute winner FP rewards to users who voted for the winning side
+      if (winner !== 'TIED') {
+        const [voters] = await pool.query<any[]>(
+          'SELECT user_id FROM user_interactions WHERE target_type = ? AND target_id = ? AND action_value = ?',
+          ['DEBATE_VOTE', debateId, winner]
+        );
+
+        for (const voter of voters) {
+          try {
+            XpEngine.awardXP(
+              voter.user_id,
+              25, // Bonus FP for backing the winning side
+              `Debate Victory Bonus: Backed winning side in "${debate.title.slice(0, 30)}..."`,
+              'DEBATE'
+            );
+          } catch (rewardErr) {
+            console.warn(`[Debate Reward Error] User ${voter.user_id}:`, rewardErr);
+          }
+        }
+      }
+
+      return true;
+    } catch (e: any) {
+      if (conn) await conn.rollback();
+      console.error(`[Debate Resolution Error] Debate ${debateId}:`, e.message);
+      return false;
+    } finally {
+      if (conn) conn.release();
+    }
+  }
+
+  /**
+   * Scan and resolve all debates whose deadline has passed
+   */
+  public static async resolveExpiredDebates(): Promise<number> {
+    const now = new Date().toISOString();
+    let resolvedCount = 0;
+
+    try {
+      const [expired] = await pool.query<any[]>(
+        'SELECT id FROM debates WHERE status = ? AND ends_at IS NOT NULL AND ends_at <= ?',
+        ['ACTIVE', now]
+      );
+
+      for (const row of expired) {
+        const success = await DebateService.resolveDebate(row.id);
+        if (success) resolvedCount++;
+      }
+    } catch (e: any) {
+      console.warn('[Debate Lifecycle Worker Error]:', e.message);
+    }
+
+    return resolvedCount;
+  }
+
   public static deleteDebate(userId: string, debateId: string): boolean {
     const user = store.users.get(userId);
     const debate = store.debates.get(debateId);
@@ -549,10 +681,11 @@ export class DebateService {
 
     store.debates.delete(debateId);
 
-    // Persist delete to MySQL
+    // Persist delete to MySQL and cascade child records
     import('../db/mysql').then(({ pool }) => {
-      pool.query('DELETE FROM debates WHERE id = ?', [debateId]).catch(err => console.warn('Debate delete DB error:', err.message));
+      pool.query('DELETE FROM user_interactions WHERE target_id = ?', [debateId]).catch(err => console.warn('Debate interactions delete DB error:', err.message));
       pool.query('DELETE FROM debate_arguments WHERE debate_id = ?', [debateId]).catch(err => console.warn('Debate arguments delete DB error:', err.message));
+      pool.query('DELETE FROM debates WHERE id = ?', [debateId]).catch(err => console.warn('Debate delete DB error:', err.message));
     });
 
     return true;
