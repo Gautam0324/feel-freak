@@ -196,7 +196,7 @@ export class UserService {
     return user;
   }
 
-  public static checkInStreak(userId: string): { user: User; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  public static async checkInStreak(userId: string): Promise<{ user: User; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const user = store.users.get(userId);
     if (!user) throw new Error('User not found');
 
@@ -228,7 +228,14 @@ export class UserService {
     else if (user.streakDays % 7 === 0) bonus += XpEngine.getRuleAmount('STREAK_7_DAY_BONUS');
 
     AchievementEngine.checkAndAward(userId, 'STREAK');
-    const xpResult = XpEngine.awardXP(userId, bonus, `${user.streakDays}-Day Freak Streak Check-In`, 'DAILY');
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const xpResult = await XpEngine.awardXP(
+      userId,
+      bonus,
+      `${user.streakDays}-Day Freak Streak Check-In`,
+      'DAILY',
+      `fp_streak_${userId}_${todayStr}`
+    );
 
     // Persist streak to MySQL
     try {
@@ -264,7 +271,7 @@ export class UserService {
     return store.dailyMissions.get(userId) || [];
   }
 
-  public static claimMission(userId: string, missionId: string): { mission: DailyMission; newFp: number } {
+  public static async claimMission(userId: string, missionId: string): Promise<{ mission: DailyMission; newFp: number }> {
     const list = store.dailyMissions.get(userId) || [];
     const mission = list.find(m => m.id === missionId);
     if (!mission) throw new Error('Mission not found');
@@ -272,7 +279,13 @@ export class UserService {
     if (mission.claimed) throw new Error('Mission already claimed');
 
     mission.claimed = true;
-    const res = XpEngine.awardXP(userId, mission.rewardFp, `Mission Completed: ${mission.title}`, 'DAILY');
+    const res = await XpEngine.awardXP(
+      userId,
+      mission.rewardFp,
+      `Mission Completed: ${mission.title}`,
+      'DAILY',
+      `fp_mission_${mission.id}_${userId}`
+    );
     return { mission, newFp: res.newTotalFp };
   }
 
@@ -313,7 +326,7 @@ export class UserService {
       isFollowing = true;
 
       // Award XP for expanding social graph (+15 FP)
-      XpEngine.awardXP(current.id, 15, `Followed @${target.username}`, 'DAILY');
+      XpEngine.awardXP(current.id, 15, `Followed @${target.username}`, 'DAILY', `fp_follow_${current.id}_${target.id}`).catch(console.warn);
 
       // Send notification to target user
       const notification: any = {

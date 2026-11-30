@@ -729,7 +729,7 @@ export class AutomaterService {
           });
 
           if (newArg && newArg.trim().length > 10) {
-            const { argument } = DebateService.addArgument(targetDebate.id, botA.id, sideName, newArg.trim());
+            const { argument } = await DebateService.addArgument(targetDebate.id, botA.id, sideName, newArg.trim());
             if (argument && botB.id !== botA.id) {
               const counterSide = sideName === 'PRO' ? 'CON' : 'PRO';
               const counterReply = await OpenAIService.generateSingleRebuttal({
@@ -1204,7 +1204,7 @@ export class AutomaterService {
 
             try {
               // Post root argument (bypassVoteCheck = true since automater seeds debate arguments for bot accounts)
-              const { argument } = DebateService.addArgument(debateId, commenter.id, thread.side, thread.argumentText, true);
+              const { argument } = await DebateService.addArgument(debateId, commenter.id, thread.side, thread.argumentText, true);
 
               // Post nested counter-rebuttals (1-2 replies)
               if (thread.rebuttals && thread.rebuttals.length > 0) {
@@ -1426,7 +1426,7 @@ export class AutomaterService {
           } catch (e) {}
 
           try {
-            const { argument } = DebateService.addArgument(debate.id, debater.id, thread.side, thread.argumentText, true);
+            const { argument } = await DebateService.addArgument(debate.id, debater.id, thread.side, thread.argumentText, true);
             if (argument && thread.rebuttals && thread.rebuttals.length > 0) {
               for (const rebuttal of thread.rebuttals) {
                 const replier = botUsers[debaterIdx % botUsers.length];

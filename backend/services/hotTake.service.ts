@@ -10,11 +10,11 @@ export class HotTakeService {
     );
   }
 
-  public static react(
+  public static async react(
     takeId: string,
     userId: string,
     reaction: 'AGREE' | 'MAYBE' | 'DISAGREE'
-  ): { hotTake: HotTake; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  ): Promise<{ hotTake: HotTake; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const take = store.hotTakes.get(takeId);
     if (!take) throw new Error('Hot take not found');
 
@@ -63,20 +63,20 @@ export class HotTakeService {
 
     // Only award FP to reactor and author once (first time reacting)
     if (isFirstTimeReaction) {
-      XpEngine.awardXP(take.authorId, 1, 'Reaction received on Hot Take', 'HOT_TAKE');
+      await XpEngine.awardXP(take.authorId, 1, 'Reaction received on Hot Take', 'HOT_TAKE', `fp_ht_react_auth_${take.id}_${userId}`);
       take.fpEarned += 1;
-      xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('REACT_HOT_TAKE'), 'Reacted to Hot Take', 'HOT_TAKE');
+      xpResult = await XpEngine.awardXP(userId, XpEngine.getRuleAmount('REACT_HOT_TAKE'), 'Reacted to Hot Take', 'HOT_TAKE', `fp_ht_react_usr_${take.id}_${userId}`);
     }
 
     return { hotTake: take, xpResult };
   }
 
-  public static create(
+  public static async create(
     userId: string,
     content: string,
     topic: string,
     imageUrl?: string
-  ): { hotTake: HotTake; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  ): Promise<{ hotTake: HotTake; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const user = store.users.get(userId);
     if (!user) throw new Error('User not found');
 
@@ -122,7 +122,13 @@ export class HotTakeService {
     // Check achievement
     AchievementEngine.checkAndAward(userId, 'HOT_TAKE');
 
-    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('POST_HOT_TAKE'), 'Posted Hot Take', 'HOT_TAKE');
+    const xpResult = await XpEngine.awardXP(
+      userId,
+      XpEngine.getRuleAmount('POST_HOT_TAKE'),
+      'Posted Hot Take',
+      'HOT_TAKE',
+      `fp_post_ht_${newTake.id}_${userId}`
+    );
     return { hotTake: newTake, xpResult };
   }
 

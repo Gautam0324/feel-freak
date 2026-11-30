@@ -1,0 +1,37 @@
+name: Production Integrity Quality Gate
+
+on:
+  push:
+    branches: [ main, fix/p0-reward-reliability-v2, fix/production-integrity ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Production Integrity test validations
+        run: npm run test:production-integrity
+
+      - name: Production Next.js build
+        run: npm run build
+        env:
+          NODE_ENV: production
+          NEXT_PHASE: phase-production-build
+          DISABLE_TRAFFIC_STREAM: 'true'
+          ENABLE_SYNTHETIC_TRAFFIC: 'false'

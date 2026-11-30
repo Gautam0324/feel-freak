@@ -1,0 +1,185 @@
+import { pool } from '../db/mysql';
+import { XpEngine } from './game/xp.engine';
+import { XPTransaction } from '../types/index';
+
+export interface OutboxEvent {
+  id: string;
+  eventKey: string;
+  eventType: string;
+  userId: string;
+  sourceType: string;
+  sourceId: string;
+  rewardAmount: number;
+  payload?: any;
+  status: 'PENDING' | 'PROCESSING' | 'RETRY' | 'DELIVERED' | 'DEAD_LETTER';
+  attemptCount: number;
+  lastError?: string;
+  nextRetryAt?: string;
+  createdAt: string;
+  processedAt?: string;
+}
+
+export class OutboxService {
+  /**
+   * Insert a reward event into the durable reward_outbox using an active MySQL connection/transaction.
+   */
+  public static async insertRewardEvent(
+    conn: any,
+    event: {
+      eventKey: string;
+      eventType: string;
+      userId: string;
+      sourceType: string;
+      sourceId: string;
+      rewardAmount: number;
+      payload?: any;
+    }
+  ): Promise<string> {
+    const id = `outbox_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    await conn.query(
+      `INSERT INTO reward_outbox 
+       (id, event_key, event_type, user_id, source_type, source_id, reward_amount, payload, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')
+       ON DUPLICATE KEY UPDATE status = status`, // Idempotent: don't overwrite if already enqueued
+      [
+        id,
+        event.eventKey,
+        event.eventType,
+        event.userId,
+        event.sourceType,
+        event.sourceId,
+        event.rewardAmount,
+        event.payload ? JSON.stringify(event.payload) : null,
+      ]
+    );
+    return id;
+  }
+
+  /**
+   * Process pending or retryable outbox events.
+   * Concurrency-safe: claims events with row locking or status transition.
+   */
+  public static async processPendingEvents(batchSize: number = 20): Promise<{ processed: number; failed: number }> {
+    let conn;
+    let claimedEvents: any[] = [];
+
+    try {
+      conn = await pool.getConnection();
+      await conn.beginTransaction();
+
+      const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+      // 1. Claim pending or due retry events with FOR UPDATE
+      const [rows]: any = await conn.query(
+        `SELECT * FROM reward_outbox 
+         WHERE status IN ('PENDING', 'RETRY') 
+           AND (next_retry_at IS NULL OR next_retry_at <= ?)
+         ORDER BY created_at ASC 
+         LIMIT ? FOR UPDATE SKIP LOCKED`,
+        [now, batchSize]
+      );
+
+      if (rows && rows.length > 0) {
+        claimedEvents = rows;
+        const ids = claimedEvents.map(r => r.id);
+        const placeholders = ids.map(() => '?').join(',');
+        await conn.query(
+          `UPDATE reward_outbox SET status = 'PROCESSING', attempt_count = attempt_count + 1 WHERE id IN (${placeholders})`,
+          ids
+        );
+      }
+
+      await conn.commit();
+    } catch (err: any) {
+      if (conn) await conn.rollback();
+      console.warn('[OutboxService] Failed to claim events:', err.message);
+      return { processed: 0, failed: 0 };
+    } finally {
+      if (conn) conn.release();
+    }
+
+    if (claimedEvents.length === 0) {
+      return { processed: 0, failed: 0 };
+    }
+
+    let processed = 0;
+    let failed = 0;
+
+    for (const evt of claimedEvents) {
+      try {
+        // Execute atomic FP ledger reward with the eventKey as the stable idempotency key
+        const category: XPTransaction['category'] = (evt.event_type === 'VOTE_DEBATE' || evt.event_type === 'DEBATE_WIN')
+          ? 'DEBATE'
+          : evt.event_type === 'VOTE_QUESTION'
+          ? 'QUESTION'
+          : 'DAILY';
+
+        await XpEngine.awardXPAsync(
+          evt.user_id,
+          evt.reward_amount,
+          `Outbox reward: ${evt.event_type} (${evt.source_type} #${evt.source_id})`,
+          category,
+          evt.event_key
+        );
+
+        // Mark DELIVERED only after successful FP commit
+        await pool.query(
+          `UPDATE reward_outbox 
+           SET status = 'DELIVERED', processed_at = NOW(), last_error = NULL 
+           WHERE id = ?`,
+          [evt.id]
+        );
+        processed++;
+      } catch (procErr: any) {
+        failed++;
+        const attempts = (evt.attempt_count || 1);
+        const maxRetries = 5;
+        const isDeadLetter = attempts >= maxRetries;
+        const status = isDeadLetter ? 'DEAD_LETTER' : 'RETRY';
+
+        // Exponential backoff: 30s, 60s, 120s, 240s...
+        const delaySeconds = Math.min(30 * Math.pow(2, attempts - 1), 600);
+        const nextRetryDate = new Date(Date.now() + delaySeconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
+
+        await pool.query(
+          `UPDATE reward_outbox 
+           SET status = ?, last_error = ?, next_retry_at = ? 
+           WHERE id = ?`,
+          [status, procErr.message.slice(0, 500), isDeadLetter ? null : nextRetryDate, evt.id]
+        ).catch(e => console.warn('[OutboxService] Error updating retry status:', e.message));
+
+        console.error(`[Outbox Worker Error] Event ${evt.id} (${evt.event_key}): ${procErr.message}`);
+      }
+    }
+
+    return { processed, failed };
+  }
+
+  /**
+   * Diagnostic statistics for monitoring outbox health.
+   */
+  public static async getOutboxStats(): Promise<{
+    pending: number;
+    processing: number;
+    retry: number;
+    delivered: number;
+    deadLetter: number;
+  }> {
+    try {
+      const [rows]: any = await pool.query(
+        `SELECT status, COUNT(*) as cnt FROM reward_outbox GROUP BY status`
+      );
+      const stats = { pending: 0, processing: 0, retry: 0, delivered: 0, deadLetter: 0 };
+      for (const r of rows) {
+        if (r.status === 'PENDING') stats.pending = Number(r.cnt);
+        if (r.status === 'PROCESSING') stats.processing = Number(r.cnt);
+        if (r.status === 'RETRY') stats.retry = Number(r.cnt);
+        if (r.status === 'DELIVERED') stats.delivered = Number(r.cnt);
+        if (r.status === 'DEAD_LETTER') stats.deadLetter = Number(r.cnt);
+      }
+      return stats;
+    } catch {
+      return { pending: 0, processing: 0, retry: 0, delivered: 0, deadLetter: 0 };
+    }
+  }
+}

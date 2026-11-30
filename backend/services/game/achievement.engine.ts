@@ -16,8 +16,14 @@ export class AchievementEngine {
           user.achievements.push(achievementId);
           newlyUnlocked.push(ach);
 
-          // Award FP
-          XpEngine.awardXP(userId, ach.fpReward, `Achievement: ${ach.name}`, 'ACHIEVEMENT');
+          // Award FP asynchronously with deterministic idempotency key
+          XpEngine.awardXP(
+            userId,
+            ach.fpReward,
+            `Achievement: ${ach.name}`,
+            'ACHIEVEMENT',
+            `fp_ach_${achievementId}_${userId}`
+          ).catch(e => console.warn('[Achievement FP Warning]:', e.message));
 
           // Send notification
           const notifs = store.notifications.get(userId) || [];

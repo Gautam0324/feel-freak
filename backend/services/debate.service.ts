@@ -251,9 +251,24 @@ export class DebateService {
         [`vote_${debateId}_${userId}`, userId, debateId, side]
       );
 
+      // 5. If first-time vote, insert durable reward event in the SAME transaction
+      if (isFirstTimeVote) {
+        const { OutboxService } = await import('./outbox.service');
+        const idempotencyKey = `fp_vote_${debateId}_${userId}`;
+        await OutboxService.insertRewardEvent(conn, {
+          eventKey: idempotencyKey,
+          eventType: 'VOTE_DEBATE',
+          userId,
+          sourceType: 'DEBATE',
+          sourceId: debateId,
+          rewardAmount: XpEngine.getRuleAmount('VOTE_DEBATE'),
+          payload: { title: dbDebate.title, side },
+        });
+      }
+
       await conn.commit();
 
-      // 5. Update in-memory cache with committed DB values
+      // 6. Update in-memory cache with committed DB values
       const cachedDebate = store.debates.get(debateId);
       if (cachedDebate) {
         cachedDebate.votesA = votesA;
@@ -264,20 +279,19 @@ export class DebateService {
 
       let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
 
-      // 6. Award initial FP transactionally only on first-time vote
       if (isFirstTimeVote) {
+        // Optimistic / fast fulfillment through outbox processor or immediate award
         const idempotencyKey = `fp_vote_${debateId}_${userId}`;
         try {
-          const awardRes = await XpEngine.awardXPAsync(
+          xpResult = await XpEngine.awardXP(
             userId,
             XpEngine.getRuleAmount('VOTE_DEBATE'),
             `Voted on debate: ${dbDebate.title.slice(0, 30)}...`,
             'DEBATE',
             idempotencyKey
           );
-          xpResult = awardRes;
         } catch (e: any) {
-          console.warn('[Debate Vote FP Warning]:', e.message);
+          console.warn('[Debate Vote Outbox Immediate Sync]:', e.message);
         }
 
         ReputationEngine.adjustReputation(userId, 5);
@@ -327,13 +341,13 @@ export class DebateService {
     }
   }
 
-  public static addArgument(
+  public static async addArgument(
     debateId: string,
     userId: string,
     side: 'PRO' | 'CON',
     content: string,
     bypassVoteCheck: boolean = false
-  ): { argument: DebateArgument; debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  ): Promise<{ argument: DebateArgument; debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const debate = store.debates.get(debateId);
     const user = store.users.get(userId);
     if (!debate || !user) throw new Error('Debate or user not found');
@@ -404,17 +418,23 @@ export class DebateService {
       ).catch(e => console.warn('Debate comments_count DB update error:', e.message));
     });
 
-    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('POST_ARGUMENT'), `Posted argument in ${debate.title.slice(0, 30)}...`, 'DEBATE');
+    const xpResult = await XpEngine.awardXP(
+      userId,
+      XpEngine.getRuleAmount('POST_ARGUMENT'),
+      `Posted argument in ${debate.title.slice(0, 30)}...`,
+      'DEBATE',
+      `fp_arg_${newArg.id}_${userId}`
+    );
     ReputationEngine.adjustReputation(userId, 15);
 
     return { argument: newArg, debate, xpResult };
   }
 
-  public static upvoteArgument(
+  public static async upvoteArgument(
     debateId: string,
     argumentId: string,
     voterUserId: string
-  ): { argument: DebateArgument; xpAwarded: number } {
+  ): Promise<{ argument: DebateArgument; xpAwarded: number }> {
     const args = store.debateArguments.get(debateId) || [];
     const target = args.find(a => a.id === argumentId);
     if (!target) throw new Error('Argument not found');
@@ -456,7 +476,13 @@ export class DebateService {
     });
 
     // Reward the author (+2 FP)
-    XpEngine.awardXP(target.authorId, XpEngine.getRuleAmount('UPVOTE_ARGUMENT'), 'Received argument upvote', 'DEBATE');
+    await XpEngine.awardXP(
+      target.authorId,
+      XpEngine.getRuleAmount('UPVOTE_ARGUMENT'),
+      'Received argument upvote',
+      'DEBATE',
+      `fp_upv_arg_${target.id}_${voterUserId}`
+    );
     const author = store.users.get(target.authorId);
     if (author) {
       author.stats.upvotesReceived++;
@@ -518,13 +544,19 @@ export class DebateService {
       console.error('[DB Error] Failed to persist debate argument reply:', e.message);
     }
 
-    const xpResult = XpEngine.awardXP(userId, 5, `Replied to debate argument`, 'DEBATE');
+    const xpResult = await XpEngine.awardXP(
+      userId,
+      5,
+      `Replied to debate argument`,
+      'DEBATE',
+      `fp_rep_${newReply.id}_${userId}`
+    );
     ReputationEngine.adjustReputation(userId, 2);
 
     return { reply: newReply, argument: target, xpResult };
   }
 
-  public static createDebate(userId: string, data: {
+  public static async createDebate(userId: string, data: {
     title: string;
     description: string;
     communityId: string;
@@ -532,7 +564,7 @@ export class DebateService {
     sideB: string;
     category: string;
     imageUrl?: string;
-  }): { debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  }): Promise<{ debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const user = store.users.get(userId);
     const comm = store.communities.get(data.communityId);
     if (!user || !comm) throw new Error('User or community not found');
@@ -595,7 +627,13 @@ export class DebateService {
       ).catch(err => console.warn('Debate MySQL insert error:', err.message));
     });
 
-    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_DEBATE'), `Hosted debate: ${data.title.slice(0, 30)}...`, 'DEBATE');
+    const xpResult = await XpEngine.awardXP(
+      userId,
+      XpEngine.getRuleAmount('CREATE_DEBATE'),
+      `Hosted debate: ${data.title.slice(0, 30)}...`,
+      'DEBATE',
+      `fp_host_deb_${newDebate.id}_${userId}`
+    );
 
     // Trigger instant real-time bot responses & AI topic image generation on user's new debate
     setTimeout(async () => {
@@ -695,37 +733,41 @@ export class DebateService {
         ['RESOLVED', JSON.stringify(verdict), debateId]
       );
 
+      // 3. Atomically enqueue winner reward events into durable outbox in the SAME transaction
+      if (winner !== 'TIED') {
+        const { OutboxService } = await import('./outbox.service');
+        const [voters]: any = await conn.query(
+          'SELECT user_id FROM user_interactions WHERE target_type = ? AND target_id = ? AND action_value = ?',
+          ['DEBATE_VOTE', debateId, winner]
+        );
+
+        for (const voter of voters) {
+          const rewardKey = `fp_win_${debateId}_${voter.user_id}`;
+          await OutboxService.insertRewardEvent(conn, {
+            eventKey: rewardKey,
+            eventType: 'DEBATE_WIN',
+            userId: voter.user_id,
+            sourceType: 'DEBATE',
+            sourceId: debateId,
+            rewardAmount: 25,
+            payload: { title: dbDebate.title, winningSide: winner },
+          });
+        }
+      }
+
       await conn.commit();
 
-      // 3. Update in-memory cache if debate is loaded
+      // 4. Update in-memory cache if debate is loaded
       const cached = store.debates.get(debateId);
       if (cached) {
         cached.status = 'RESOLVED';
         cached.verdict = verdict;
       }
 
-      // 4. Distribute winner FP rewards with stable business idempotency keys
-      if (winner !== 'TIED') {
-        const [voters]: any = await pool.query(
-          'SELECT user_id FROM user_interactions WHERE target_type = ? AND target_id = ? AND action_value = ?',
-          ['DEBATE_VOTE', debateId, winner]
-        );
-
-        for (const voter of voters) {
-          const rewardIdempotencyKey = `fp_win_${debateId}_${voter.user_id}`;
-          try {
-            await XpEngine.awardXPAsync(
-              voter.user_id,
-              25, // Authoritative victory bonus
-              `Debate Victory Bonus: Backed winning side in "${dbDebate.title.slice(0, 30)}..."`,
-              'DEBATE',
-              rewardIdempotencyKey
-            );
-          } catch (rewardErr: any) {
-            console.warn(`[Debate Reward Warning] Failed for user ${voter.user_id}:`, rewardErr.message);
-          }
-        }
-      }
+      // 5. Trigger outbox processor in background for fast delivery
+      import('./outbox.service').then(({ OutboxService }) => {
+        OutboxService.processPendingEvents().catch(console.warn);
+      }).catch(() => {});
 
       return true;
     } catch (e: any) {

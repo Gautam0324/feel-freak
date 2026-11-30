@@ -138,7 +138,12 @@ const ROUTES: RouteEntry[] = [
 
 // Start the automated post daemon, Debate Lifecycle Engine & GA4 80% Audience Traffic Streamer (only in runtime, not during next build)
 if (typeof global !== 'undefined' && process.env.NEXT_PHASE !== 'phase-production-build') {
-  const globalWithWorkers = global as unknown as { __automaterStarted?: boolean; __ga4Started?: boolean; __debateLifecycleStarted?: boolean };
+  const globalWithWorkers = global as unknown as { 
+    __automaterStarted?: boolean; 
+    __ga4Started?: boolean; 
+    __debateLifecycleStarted?: boolean;
+    __outboxWorkerStarted?: boolean;
+  };
   if (!globalWithWorkers.__automaterStarted) {
     globalWithWorkers.__automaterStarted = true;
     import('../../../backend/services/automater.service').then(({ AutomaterService }) => {
@@ -156,6 +161,17 @@ if (typeof global !== 'undefined' && process.env.NEXT_PHASE !== 'phase-productio
         DebateService.resolveExpiredDebates().catch(console.warn);
       }, 60 * 1000);
     }).catch(err => console.error('[Debate Lifecycle Init Failed]', err));
+  }
+
+  // Durable Reward Outbox Worker daemon (runs every 15s to guarantee reliable delivery)
+  if (!globalWithWorkers.__outboxWorkerStarted) {
+    globalWithWorkers.__outboxWorkerStarted = true;
+    import('../../../backend/services/outbox.service').then(({ OutboxService }) => {
+      OutboxService.processPendingEvents().catch(console.warn);
+      setInterval(() => {
+        OutboxService.processPendingEvents().catch(console.warn);
+      }, 15 * 1000);
+    }).catch(err => console.error('[Outbox Worker Init Failed]', err));
   }
 
   // Synthetic GA4 traffic simulation is strictly prohibited in production and fail-closed

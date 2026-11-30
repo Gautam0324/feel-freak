@@ -332,6 +332,66 @@ const schemaQueries = [
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_uts_user_id (user_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 18. Coupons table
+  `CREATE TABLE IF NOT EXISTS coupons (
+    id VARCHAR(64) PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    code VARCHAR(100) NOT NULL,
+    cost_fp INT NOT NULL DEFAULT 100,
+    discount_value VARCHAR(100) NOT NULL,
+    category VARCHAR(50) DEFAULT 'DISCOUNT',
+    icon VARCHAR(255) DEFAULT '🎁',
+    image_url TEXT,
+    partner_name VARCHAR(150) DEFAULT 'FeelFreak Partner',
+    partner_logo TEXT,
+    total_quantity INT NOT NULL DEFAULT 100,
+    claimed_quantity INT NOT NULL DEFAULT 0,
+    min_level INT NOT NULL DEFAULT 1,
+    expires_at VARCHAR(50),
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_active (is_active)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 19. User Redemptions table (Enforcing strict UNIQUE constraint on (user_id, coupon_id))
+  `CREATE TABLE IF NOT EXISTS user_redemptions (
+    id VARCHAR(64) PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL,
+    coupon_id VARCHAR(64) NOT NULL,
+    coupon_title VARCHAR(255),
+    coupon_code VARCHAR(100),
+    cost_fp INT NOT NULL DEFAULT 0,
+    discount_value VARCHAR(100),
+    redeemed_at VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_user_coupon (user_id, coupon_id),
+    INDEX idx_user (user_id),
+    INDEX idx_coupon (coupon_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+  // 20. Durable Reward Outbox table
+  `CREATE TABLE IF NOT EXISTS reward_outbox (
+    id VARCHAR(64) PRIMARY KEY,
+    event_key VARCHAR(191) NOT NULL UNIQUE,
+    event_type VARCHAR(50) NOT NULL,
+    user_id VARCHAR(64) NOT NULL,
+    source_type VARCHAR(50) NOT NULL,
+    source_id VARCHAR(64) NOT NULL,
+    reward_amount INT NOT NULL,
+    payload JSON,
+    status ENUM('PENDING', 'PROCESSING', 'RETRY', 'DELIVERED', 'DEAD_LETTER') NOT NULL DEFAULT 'PENDING',
+    attempt_count INT NOT NULL DEFAULT 0,
+    last_error TEXT,
+    next_retry_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    processed_at TIMESTAMP NULL,
+    INDEX idx_status_retry (status, next_retry_at),
+    INDEX idx_user (user_id),
+    INDEX idx_source (source_type, source_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`
 ];
 

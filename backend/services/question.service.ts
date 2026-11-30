@@ -221,9 +221,24 @@ export class QuestionService {
         [`qvote_${questionId}_${userId}`, userId, questionId, vote]
       );
 
+      // 5. If first-time vote, insert durable reward event in the SAME transaction
+      if (isFirstTimeVote) {
+        const { OutboxService } = await import('./outbox.service');
+        const idempotencyKey = `fp_qvote_${questionId}_${userId}`;
+        await OutboxService.insertRewardEvent(conn, {
+          eventKey: idempotencyKey,
+          eventType: 'VOTE_QUESTION',
+          userId,
+          sourceType: 'QUESTION',
+          sourceId: questionId,
+          rewardAmount: XpEngine.getRuleAmount('VOTE_QUESTION'),
+          payload: { title: dbQuestion.title, vote },
+        });
+      }
+
       await conn.commit();
 
-      // 5. Sync in-memory store
+      // 6. Sync in-memory store
       const cached = store.questions.get(questionId);
       if (cached) {
         cached.votesYes = votesYes;
@@ -236,20 +251,19 @@ export class QuestionService {
 
       let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
 
-      // 6. Award initial voting FP only once with idempotency key
+      // 7. Award initial voting FP with idempotency key
       if (isFirstTimeVote) {
         const idempotencyKey = `fp_qvote_${questionId}_${userId}`;
         try {
-          const awardRes = await XpEngine.awardXPAsync(
+          xpResult = await XpEngine.awardXP(
             userId,
             XpEngine.getRuleAmount('VOTE_QUESTION'),
             `Voted on question: ${dbQuestion.title.slice(0, 30)}...`,
             'QUESTION',
             idempotencyKey
           );
-          xpResult = awardRes;
         } catch (e: any) {
-          console.warn('[Question Vote FP Warning]:', e.message);
+          console.warn('[Question Vote Outbox Immediate Sync]:', e.message);
         }
 
         ReputationEngine.adjustReputation(userId, 2);
@@ -287,7 +301,7 @@ export class QuestionService {
     }
   }
 
-  public static createQuestion(userId: string, data: {
+  public static async createQuestion(userId: string, data: {
     title: string;
     description?: string;
     communityId: string;
@@ -295,7 +309,7 @@ export class QuestionService {
     tags?: string[];
     imageUrl?: string;
     options?: string[] | { id: string; text: string; votes: number }[];
-  }): { question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } } {
+  }): Promise<{ question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
     const user = store.users.get(userId);
     const comm = store.communities.get(data.communityId);
     if (!user || !comm) throw new Error('User or community not found');
@@ -368,7 +382,13 @@ export class QuestionService {
       ).catch(err => console.warn('Question MySQL insert error:', err.message));
     });
 
-    const xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('CREATE_QUESTION'), `Asked question: ${data.title.slice(0, 30)}...`, 'QUESTION');
+    const xpResult = await XpEngine.awardXP(
+      userId,
+      XpEngine.getRuleAmount('CREATE_QUESTION'),
+      `Asked question: ${data.title.slice(0, 30)}...`,
+      'QUESTION',
+      `fp_create_q_${newQ.id}_${userId}`
+    );
 
     // Trigger instant real-time bot responses & debate threads on user's new question
     setTimeout(() => {
@@ -455,7 +475,13 @@ export class QuestionService {
     question.commentsCount = (question.commentsCount || 0) + 1;
     await pool.query('UPDATE questions SET comments_count = ? WHERE id = ?', [question.commentsCount, questionId]);
 
-    const xpResult = XpEngine.awardXP(userId, 10, `Commented on poll: ${question.title.slice(0, 30)}...`, 'QUESTION');
+    const xpResult = await XpEngine.awardXP(
+      userId,
+      10,
+      `Commented on poll: ${question.title.slice(0, 30)}...`,
+      'QUESTION',
+      `fp_comment_q_${comment.id}_${userId}`
+    );
     return { comment, xpResult };
   }
 

@@ -97,21 +97,59 @@ export class CouponService {
       throw new Error(`Insufficient Freak Points! You have ${user.fp} FP, but this coupon requires ${c.cost_fp} FP.`);
     }
 
-    // Check if already claimed by this user
-    const [alreadyClaimed] = await pool.query<any[]>(
-      'SELECT id FROM user_redemptions WHERE user_id = ? AND coupon_id = ?',
-      [userId, couponId]
-    );
-    if (alreadyClaimed && alreadyClaimed.length > 0) {
-      throw new Error('You have already claimed this coupon!');
-    }
-
     // Execute atomic claim and deduction within a single MySQL transaction
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
 
-      // 1. Atomic decrement/claim with inventory guard
+      // 1. Lock coupon row first (Lock Order: coupons -> users)
+      const [couponLockRows]: any = await connection.query(
+        'SELECT * FROM coupons WHERE id = ? FOR UPDATE',
+        [couponId]
+      );
+
+      if (!couponLockRows || couponLockRows.length === 0) {
+        throw new Error('Coupon not found');
+      }
+
+      const lockedCoupon = couponLockRows[0];
+      if (!lockedCoupon.is_active) {
+        throw new Error('This coupon is currently inactive or expired.');
+      }
+
+      if (lockedCoupon.claimed_quantity >= lockedCoupon.total_quantity) {
+        throw new Error('All available codes for this coupon have been claimed.');
+      }
+
+      // 2. Lock user row second (Consistent lock hierarchy)
+      const [userLockRows]: any = await connection.query(
+        'SELECT id, fp, level FROM users WHERE id = ? FOR UPDATE',
+        [userId]
+      );
+
+      if (!userLockRows || userLockRows.length === 0) {
+        throw new Error('User not found');
+      }
+
+      const lockedUser = userLockRows[0];
+      if (lockedUser.level < lockedCoupon.min_level) {
+        throw new Error(`Minimum Level ${lockedCoupon.min_level} required to redeem this coupon.`);
+      }
+
+      if (lockedUser.fp < lockedCoupon.cost_fp) {
+        throw new Error(`Insufficient Freak Points! You have ${lockedUser.fp} FP, but this coupon requires ${lockedCoupon.cost_fp} FP.`);
+      }
+
+      // 3. Check existing redemption inside transaction
+      const [alreadyClaimed]: any = await connection.query(
+        'SELECT id FROM user_redemptions WHERE user_id = ? AND coupon_id = ? FOR UPDATE',
+        [userId, couponId]
+      );
+      if (alreadyClaimed && alreadyClaimed.length > 0) {
+        throw new Error('You have already claimed this coupon!');
+      }
+
+      // 4. Atomic decrement/claim with inventory guard
       const [updateResult] = await connection.query<any>(
         'UPDATE coupons SET claimed_quantity = claimed_quantity + 1 WHERE id = ? AND claimed_quantity < total_quantity AND is_active = 1',
         [couponId]
@@ -121,26 +159,26 @@ export class CouponService {
         throw new Error('Coupon is no longer available or maximum capacity reached.');
       }
 
-      // 2. Atomic user balance deduction with balance guard
+      // 5. Atomic user balance deduction
       const [userDeductResult] = await connection.query<any>(
         'UPDATE users SET fp = fp - ? WHERE id = ? AND fp >= ?',
-        [c.cost_fp, userId, c.cost_fp]
+        [lockedCoupon.cost_fp, userId, lockedCoupon.cost_fp]
       );
 
       if (!userDeductResult || userDeductResult.affectedRows === 0) {
         throw new Error(`Insufficient Freak Points balance to redeem this coupon.`);
       }
 
-      // 3. Create redemption record
+      // 6. Create redemption record (Protected by database UNIQUE constraint on (user_id, coupon_id))
       const redemptionId = generateId('red');
       const redemption: UserRedemption = {
         id: redemptionId,
         userId,
         couponId,
-        couponTitle: c.title,
-        couponCode: c.code,
-        costFp: Number(c.cost_fp),
-        discountValue: c.discount_value,
+        couponTitle: lockedCoupon.title,
+        couponCode: lockedCoupon.code,
+        costFp: Number(lockedCoupon.cost_fp),
+        discountValue: lockedCoupon.discount_value,
         redeemedAt: new Date().toISOString(),
       };
 
@@ -158,15 +196,15 @@ export class CouponService {
         ]
       );
 
-      // 4. Log XP Deduction Transaction in ledger
-      const txId = generateId('tx');
+      // 7. Log XP Deduction Transaction in immutable ledger with business idempotency key
+      const txId = `fp_coupon_${redemptionId}`;
       await connection.query(
         'INSERT INTO xp_transactions (id, user_id, amount, reason, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         [
           txId,
           userId,
-          -c.cost_fp,
-          `Redeemed Coupon: ${c.title}`,
+          -lockedCoupon.cost_fp,
+          `Redeemed Coupon: ${lockedCoupon.title}`,
           'DAILY',
           new Date().toISOString().slice(0, 19).replace('T', ' '),
         ]
@@ -174,17 +212,17 @@ export class CouponService {
 
       await connection.commit();
 
-      // Reflect change in memory store
-      user.fp = Math.max(0, user.fp - c.cost_fp);
+      // Reflect change in memory store after successful commit
+      user.fp = Math.max(0, lockedUser.fp - lockedCoupon.cost_fp);
 
       const updatedCoupon: Coupon = {
-        ...c,
-        id: c.id,
-        costFp: Number(c.cost_fp),
-        totalQuantity: Number(c.total_quantity),
-        claimedQuantity: Number(c.claimed_quantity) + 1,
-        minLevel: Number(c.min_level),
-        isActive: Boolean(c.is_active),
+        ...lockedCoupon,
+        id: lockedCoupon.id,
+        costFp: Number(lockedCoupon.cost_fp),
+        totalQuantity: Number(lockedCoupon.total_quantity),
+        claimedQuantity: Number(lockedCoupon.claimed_quantity) + 1,
+        minLevel: Number(lockedCoupon.min_level),
+        isActive: Boolean(lockedCoupon.is_active),
         isRedeemed: true,
       };
 
@@ -196,6 +234,10 @@ export class CouponService {
       };
     } catch (err: any) {
       await connection.rollback();
+      // Handle MySQL duplicate key race (ER_DUP_ENTRY)
+      if (err.code === 'ER_DUP_ENTRY' || err.message?.includes('uq_user_coupon')) {
+        throw new Error('You have already claimed this coupon!');
+      }
       throw err;
     } finally {
       connection.release();

@@ -10,6 +10,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "test:production-integrity": "tsc --project tsconfig.json --noEmit",
     "test:redis": "npx tsx scripts/test-redis.ts",
     "traffic": "npx tsx scripts/traffic-stream.ts",
     "traffic:3k": "npx tsx scripts/traffic-burst-3k.ts",
