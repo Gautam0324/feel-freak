@@ -1,43 +1,44 @@
-# FEELFREAK — P0 REPAIR FINAL REPORT
-**Version:** 2.0.0-PROD  
-**Branch:** `main` (Direct Branch Alignment)  
-**Baseline HEAD:** `f524580f28938051ce0618e73ee30095480a123f`  
+# FEELFREAK — SECOND-PASS PRODUCTION INTEGRITY REPORT
+**Release Baseline:** Commit `8b03507`  
+**Target Branch:** `main`  
 **Date:** November 30, 2026  
-**Status:** COMPLETE & VERIFIED  
+**Status:** ALL FIXES IMPLEMENTED & LOCALLY VERIFIED  
 
 ---
 
-## 1. Executive Summary
+## 1. Executive Summary & Defect Remediation
 
-This release resolves the critical P0 and P1 production reliability defects identified across transaction boundaries, coupon claiming, outbox leases, and worker process lifecycle on FeelFreak. All work was executed directly on `main` under non-negotiable Git safety protocols (zero feature branches, zero force pushes, uncommitted verification state pending explicit user approval).
+This second-pass repair addresses the defects identified in commit `8b03507`:
 
-### Key Defect Remediations:
-1. **Reward Outbox Lease & Crash Recovery**: Introduced leasing semantics (`worker_id`, `processing_started_at`, `locked_until`, `idx_locked_until`). Outbox events stuck in `PROCESSING` after ungraceful worker termination are reclaimed automatically once `locked_until <= NOW()`.
-2. **XpEngine Payload Tampering Protection**: Added verification against idempotency collisions. Attempting to replay an existing transaction ID with mismatched `user_id` or `amount` throws an explicit integrity error rather than returning false success.
-3. **Strict In-Transaction Coupon Expiration**: Enforced strict UTC timestamp validation against `lockedCoupon.expires_at` within the row-locked MySQL transaction (`SELECT ... FOR UPDATE`).
-4. **Idempotent Non-Destructive Migrations**: Updated `backend/db/migrate.mjs` to check for and clean duplicate rows before applying composite unique key `uq_user_coupon (user_id, coupon_id)`.
-5. **Decoupled Outbox Worker**: Decoupled background queue processing from API web requests into a standalone worker script `workers/reward-outbox.worker.ts` with graceful OS signal handling (`SIGINT`, `SIGTERM`).
-6. **Assertion-Based Regression Suite**: Upgraded `tests/production-integrity.test.ts` into a test suite exiting non-zero upon any test failure.
+### Fix 1 — CI GitHub Actions Isolated MySQL Service & Healthcheck
+- Configured dedicated MySQL 8.0 service container in `.github/workflows/production-integrity.yml`.
+- Configured `DB_HOST: 127.0.0.1`, `DB_PORT: 3306`, `DB_USER: feelfreak`, `DB_PASSWORD: testpassword`, `DB_NAME: feelfreak_test`.
+- Enforced container health checks with `mysqladmin ping` before running steps.
+- Configured automated schema migrations (`node backend/db/migrate.mjs`) against the isolated test database prior to test execution.
+- In test runners, failure to connect to MySQL when running in CI (`NODE_ENV === 'test' || CI === 'true'`) terminates with exit code 1 instead of skipping.
 
----
+### Fix 2 — Outbox Lease Ownership Verification
+- In `backend/services/outbox.service.ts`, all status transitions (`DELIVERED`, `RETRY`, `DEAD_LETTER`) now verify lease ownership:
+  `WHERE id = ? AND worker_id = ? AND status = 'PROCESSING'`.
+- A stale worker that finishes late cannot overwrite the state of a newer worker that reclaimed the lease.
+- Database claim errors throw immediately rather than returning false zero results.
 
-## 2. Modified & Created Files Summary
+### Fix 3 — Visible & Hard-Failing Schema Migration
+- In `backend/db/migrate.mjs`, all ALTER TABLE operations and required columns/indexes are checked independently.
+- If duplicate `user_redemptions` exist, the migration logs the duplicates and throws a fatal error, exiting non-zero without deleting historical data.
+- If any ALTER operation fails, the error is logged and rethrown.
+- Final schema verification validates the existence of all mandatory tables before exiting.
 
-| File | Status | Description |
-|---|---|---|
-| `backend/db/migrate.mjs` | MODIFIED | Added lease columns to `reward_outbox` and duplicate-safe index creation for `user_redemptions`. |
-| `backend/services/outbox.service.ts` | MODIFIED | Implemented `locked_until` lease expiration claiming, non-failing diagnostics error handling, and manual replay methods. |
-| `backend/services/game/xp.engine.ts` | MODIFIED | Added idempotency payload mismatch detection and validation. |
-| `backend/services/coupon.service.ts` | MODIFIED | Added UTC coupon expiration check inside locked transaction. |
-| `backend/services/debate.service.ts` | MODIFIED | Enhanced vote pre-validation against self-voting and expired deadlines. |
-| `workers/reward-outbox.worker.ts` | CREATED | Dedicated standalone background outbox worker with graceful shutdown. |
-| `package.json` | MODIFIED | Added scripts `worker:rewards` and configured `test:production-integrity`. |
-| `tests/production-integrity.test.ts` | MODIFIED | Comprehensive assertion test suite covering analytics guards, FP idempotency, outbox leases, and coupons. |
+### Fix 4 — Coupon Validation Inside Locked Transaction
+- In `backend/services/coupon.service.ts`, all validation happens inside `SELECT ... FOR UPDATE` (coupons, then users).
+- Explicitly rejects malformed non-empty `expires_at` values.
+- Enforces UTC comparison (`expiryTime <= Date.now()`).
+- Eliminates reliance on in-memory user balances or levels.
+- Verifies atomicity across coupon claiming, balance deduction, redemption row insertion, and XP transaction logging.
 
----
+### Fix 5 — Full-Identity XP Idempotency
+- In `backend/services/game/xp.engine.ts`, verifying an existing transaction checks `user_id`, `amount`, and `category`.
+- Any mismatch is rejected as an integrity violation rather than silently succeeding.
 
-## 3. Verification & Test Results
-
-- **Production Integrity Suite (`npm run test:production-integrity`)**: **9 / 9 PASSED (100%)**
-- **TypeScript Typecheck (`npm run typecheck`)**: **0 Errors (Passed)**
-- **Turbopack Production Build (`npm run build`)**: **Compiled & Prerendered Successfully (Passed)**
+### Fix 6 — Graceful Worker Shutdown
+- In `workers/reward-outbox.worker.ts`, receiving `SIGINT` or `SIGTERM` prevents new polling operations, awaits in-flight poll execution (`currentPollPromise`), and cleanly closes the MySQL connection pool before exiting.

@@ -10,8 +10,13 @@ const BATCH_SIZE = parseInt(process.env.OUTBOX_BATCH_SIZE || '20', 10);
 const LEASE_SECONDS = parseInt(process.env.OUTBOX_LEASE_SECONDS || '90', 10);
 
 let isRunning = true;
+let isPolling = false;
+let currentPollPromise: Promise<void> | null = null;
 
 async function pollOnce(): Promise<void> {
+  if (!isRunning || isPolling) return;
+  isPolling = true;
+
   try {
     const result = await OutboxService.processPendingEvents(BATCH_SIZE, WORKER_ID, LEASE_SECONDS);
     if (result.processed > 0 || result.failed > 0) {
@@ -19,6 +24,8 @@ async function pollOnce(): Promise<void> {
     }
   } catch (err: any) {
     console.error(`[RewardWorker ${WORKER_ID}] Iteration error:`, err.message);
+  } finally {
+    isPolling = false;
   }
 }
 
@@ -27,7 +34,10 @@ async function startWorker(): Promise<void> {
   console.log(`[RewardWorker] Poll interval: ${POLL_INTERVAL_MS}ms, Batch size: ${BATCH_SIZE}, Lease: ${LEASE_SECONDS}s`);
 
   while (isRunning) {
-    await pollOnce();
+    currentPollPromise = pollOnce();
+    await currentPollPromise;
+    currentPollPromise = null;
+
     if (!isRunning) break;
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
@@ -35,27 +45,37 @@ async function startWorker(): Promise<void> {
   console.log(`[RewardWorker ${WORKER_ID}] Worker loop stopped.`);
 }
 
-function handleShutdown(signal: string): void {
+let shutdownInitiated = false;
+
+async function handleShutdown(signal: string): Promise<void> {
+  if (shutdownInitiated) return;
+  shutdownInitiated = true;
+
   console.log(`\n[RewardWorker ${WORKER_ID}] Received ${signal}. Shutting down gracefully...`);
   isRunning = false;
 
-  // Allow up to 10 seconds for currently executing task to finalize before forcing exit
+  // Bounded safety timeout
   const forceExit = setTimeout(() => {
-    console.error(`[RewardWorker ${WORKER_ID}] Shutdown timed out. Forcing exit.`);
+    console.error(`[RewardWorker ${WORKER_ID}] Shutdown timed out after 10s. Forcing exit.`);
     process.exit(1);
   }, 10000);
 
-  setTimeout(async () => {
-    try {
-      await pool.end();
-      console.log(`[RewardWorker ${WORKER_ID}] Database pool closed.`);
-    } catch (e: any) {
-      console.warn(`[RewardWorker ${WORKER_ID}] Error closing pool:`, e.message);
-    } finally {
-      clearTimeout(forceExit);
-      process.exit(0);
+  try {
+    // Await active poll batch if in-flight
+    if (currentPollPromise) {
+      console.log(`[RewardWorker ${WORKER_ID}] Awaiting active polling operation to finish...`);
+      await currentPollPromise;
     }
-  }, 1000);
+
+    await pool.end();
+    console.log(`[RewardWorker ${WORKER_ID}] Database pool closed cleanly.`);
+    clearTimeout(forceExit);
+    process.exit(0);
+  } catch (e: any) {
+    console.warn(`[RewardWorker ${WORKER_ID}] Error during shutdown:`, e.message);
+    clearTimeout(forceExit);
+    process.exit(1);
+  }
 }
 
 process.on('SIGINT', () => handleShutdown('SIGINT'));

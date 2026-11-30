@@ -460,7 +460,8 @@ async function migrate() {
       console.log('✅ Debates slugs backfilled successfully.');
     }
   } catch (err) {
-    console.warn('Schema check warning for debates.slug:', err.message);
+    console.error('Schema check failed for debates.slug:', err.message);
+    throw err;
   }
 
   // Safe slug column check & backfill for questions table
@@ -491,7 +492,8 @@ async function migrate() {
       console.log('✅ Questions slugs backfilled successfully.');
     }
   } catch (err) {
-    console.warn('Schema check warning for questions.slug:', err.message);
+    console.error('Schema check failed for questions.slug:', err.message);
+    throw err;
   }
 
   // Safe idempotent migration for uq_user_coupon on user_redemptions table
@@ -509,47 +511,72 @@ async function migrate() {
       if (duplicates && duplicates.length > 0) {
         console.error('❌ MIGRATION BLOCKED: Duplicate records detected in user_redemptions:');
         console.table(duplicates);
-        console.error('Please perform manual data remediation before applying the unique index.');
+        throw new Error(
+          `Migration blocked: Found ${duplicates.length} duplicate user_redemptions groups. Duplicates must be resolved manually without data loss.`
+        );
+      }
+
+      // 2. Check if index already exists
+      const [indices]: any = await connection.query("SHOW INDEX FROM user_redemptions WHERE Key_name = 'uq_user_coupon'");
+      if (!indices || indices.length === 0) {
+        console.log('Adding UNIQUE KEY uq_user_coupon (user_id, coupon_id)...');
+        await connection.query('ALTER TABLE user_redemptions ADD UNIQUE KEY uq_user_coupon (user_id, coupon_id)');
+        console.log('✅ UNIQUE KEY uq_user_coupon added successfully.');
       } else {
-        // 2. Check if index already exists
-        const [indices]: any = await connection.query("SHOW INDEX FROM user_redemptions WHERE Key_name = 'uq_user_coupon'");
-        if (!indices || indices.length === 0) {
-          console.log('Adding UNIQUE KEY uq_user_coupon (user_id, coupon_id)...');
-          await connection.query('ALTER TABLE user_redemptions ADD UNIQUE KEY uq_user_coupon (user_id, coupon_id)');
-          console.log('✅ UNIQUE KEY uq_user_coupon added successfully.');
-        } else {
-          console.log('ℹ️ UNIQUE KEY uq_user_coupon already exists on user_redemptions.');
-        }
+        console.log('ℹ️ UNIQUE KEY uq_user_coupon already exists on user_redemptions.');
       }
     }
   } catch (err: any) {
-    console.warn('user_redemptions index check warning:', err.message);
+    console.error('user_redemptions unique constraint check failed:', err.message);
+    throw err;
   }
 
   // Safe idempotent migration for reward_outbox lease columns on existing tables
   try {
     const [tables] = await connection.query("SHOW TABLES LIKE 'reward_outbox'");
     if (tables && (Array.isArray(tables) && tables.length > 0)) {
-      const [cols]: any = await connection.query("SHOW COLUMNS FROM reward_outbox LIKE 'locked_until'");
-      if (!cols || cols.length === 0) {
-        console.log('Adding lease columns to reward_outbox...');
-        await connection.query('ALTER TABLE reward_outbox ADD COLUMN locked_until TIMESTAMP NULL AFTER next_retry_at');
-        await connection.query('ALTER TABLE reward_outbox ADD COLUMN worker_id VARCHAR(100) NULL AFTER locked_until');
-        await connection.query('ALTER TABLE reward_outbox ADD COLUMN processing_started_at TIMESTAMP NULL AFTER worker_id');
+      const requiredColumns = [
+        { name: 'locked_until', def: 'TIMESTAMP NULL AFTER next_retry_at' },
+        { name: 'worker_id', def: 'VARCHAR(100) NULL AFTER locked_until' },
+        { name: 'processing_started_at', def: 'TIMESTAMP NULL AFTER worker_id' }
+      ];
+
+      for (const col of requiredColumns) {
+        const [c]: any = await connection.query(`SHOW COLUMNS FROM reward_outbox LIKE '${col.name}'`);
+        if (!c || c.length === 0) {
+          console.log(`Adding column ${col.name} to reward_outbox...`);
+          await connection.query(`ALTER TABLE reward_outbox ADD COLUMN ${col.name} ${col.def}`);
+          console.log(`✅ Column ${col.name} added to reward_outbox.`);
+        }
+      }
+
+      const [idx]: any = await connection.query("SHOW INDEX FROM reward_outbox WHERE Key_name = 'idx_locked_until'");
+      if (!idx || idx.length === 0) {
+        console.log('Adding index idx_locked_until to reward_outbox...');
         await connection.query('ALTER TABLE reward_outbox ADD INDEX idx_locked_until (locked_until)');
-        console.log('✅ Lease columns added to reward_outbox.');
+        console.log('✅ Index idx_locked_until added to reward_outbox.');
       }
     }
   } catch (err: any) {
-    console.warn('reward_outbox lease columns check warning:', err.message);
+    console.error('reward_outbox lease columns check failed:', err.message);
+    throw err;
   }
 
+  // Final schema verification: verify required tables exist
   const [tables] = await connection.query('SHOW TABLES;');
-  console.log('\n--- All Database Tables ---');
+  const tableNames = (tables as any[]).map(t => Object.values(t)[0]);
+  const mandatoryTables = ['users', 'debates', 'questions', 'coupons', 'user_redemptions', 'reward_outbox', 'xp_transactions'];
+  for (const mt of mandatoryTables) {
+    if (!tableNames.includes(mt)) {
+      throw new Error(`Migration verification failed: Required table '${mt}' is missing from schema.`);
+    }
+  }
+
+  console.log('\n--- All Database Tables Verified ---');
   console.table(tables);
 
   await connection.end();
-  console.log('Migration completed successfully.');
+  console.log('Migration completed and verified successfully.');
 }
 
 migrate().catch((err) => {

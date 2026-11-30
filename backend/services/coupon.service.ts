@@ -72,32 +72,7 @@ export class CouponService {
   }
 
   public static async redeemCoupon(userId: string, couponId: string): Promise<{ coupon: Coupon; redemption: UserRedemption; user: User; newFp: number }> {
-    const user = store.users.get(userId);
-    if (!user) throw new Error('User not found');
-
-    const [couponRows] = await pool.query<any[]>('SELECT * FROM coupons WHERE id = ?', [couponId]);
-    if (!couponRows || couponRows.length === 0) {
-      throw new Error('Coupon not found');
-    }
-
-    const c = couponRows[0];
-    if (!c.is_active) {
-      throw new Error('This coupon is currently inactive or expired.');
-    }
-
-    if (c.claimed_quantity >= c.total_quantity) {
-      throw new Error('All available codes for this coupon have been claimed.');
-    }
-
-    if (user.level < c.min_level) {
-      throw new Error(`Minimum Level ${c.min_level} required to redeem this coupon. Your current level is ${user.level}.`);
-    }
-
-    if (user.fp < c.cost_fp) {
-      throw new Error(`Insufficient Freak Points! You have ${user.fp} FP, but this coupon requires ${c.cost_fp} FP.`);
-    }
-
-    // Execute atomic claim and deduction within a single MySQL transaction
+    // Execute atomic claim, validation and deduction within a single MySQL transaction
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -117,10 +92,13 @@ export class CouponService {
         throw new Error('This coupon is currently inactive or expired.');
       }
 
-      // Check explicit UTC expiry inside the locked transaction
-      if (lockedCoupon.expires_at) {
+      // Check explicit UTC expiry inside the locked transaction; reject malformed non-empty dates
+      if (lockedCoupon.expires_at !== null && lockedCoupon.expires_at !== undefined && String(lockedCoupon.expires_at).trim() !== '') {
         const expiryTime = new Date(lockedCoupon.expires_at).getTime();
-        if (Number.isFinite(expiryTime) && expiryTime <= Date.now()) {
+        if (Number.isNaN(expiryTime)) {
+          throw new Error('This coupon has a malformed expiration date.');
+        }
+        if (expiryTime <= Date.now()) {
           throw new Error('This coupon has expired.');
         }
       }
@@ -131,21 +109,24 @@ export class CouponService {
 
       // 2. Lock user row second (Consistent lock hierarchy)
       const [userLockRows]: any = await connection.query(
-        'SELECT id, fp, level FROM users WHERE id = ? FOR UPDATE',
+        'SELECT * FROM users WHERE id = ? FOR UPDATE',
         [userId]
       );
 
       if (!userLockRows || userLockRows.length === 0) {
-        throw new Error('User not found');
+        throw new Error('User not found in database');
       }
 
       const lockedUser = userLockRows[0];
-      if (lockedUser.level < lockedCoupon.min_level) {
-        throw new Error(`Minimum Level ${lockedCoupon.min_level} required to redeem this coupon.`);
+      const userLevel = Number(lockedUser.level || 1);
+      const userFp = Number(lockedUser.fp || 0);
+
+      if (userLevel < Number(lockedCoupon.min_level)) {
+        throw new Error(`Minimum Level ${lockedCoupon.min_level} required to redeem this coupon. Your current level is ${userLevel}.`);
       }
 
-      if (lockedUser.fp < lockedCoupon.cost_fp) {
-        throw new Error(`Insufficient Freak Points! You have ${lockedUser.fp} FP, but this coupon requires ${lockedCoupon.cost_fp} FP.`);
+      if (userFp < Number(lockedCoupon.cost_fp)) {
+        throw new Error(`Insufficient Freak Points! You have ${userFp} FP, but this coupon requires ${lockedCoupon.cost_fp} FP.`);
       }
 
       // 3. Check existing redemption inside transaction
@@ -220,8 +201,13 @@ export class CouponService {
 
       await connection.commit();
 
-      // Reflect change in memory store after successful commit
-      user.fp = Math.max(0, lockedUser.fp - lockedCoupon.cost_fp);
+      const newBalance = userFp - Number(lockedCoupon.cost_fp);
+
+      // Update in-memory user if present
+      const inMemoryUser = store.users.get(userId);
+      if (inMemoryUser) {
+        inMemoryUser.fp = newBalance;
+      }
 
       const updatedCoupon: Coupon = {
         ...lockedCoupon,
@@ -234,11 +220,48 @@ export class CouponService {
         isRedeemed: true,
       };
 
+      const userObject: User = inMemoryUser || {
+        id: lockedUser.id,
+        username: lockedUser.username,
+        displayName: lockedUser.display_name || lockedUser.username,
+        freakId: lockedUser.freak_id,
+        email: lockedUser.email,
+        avatar: lockedUser.avatar || '',
+        bio: lockedUser.bio || '',
+        role: lockedUser.role || 'FREAK',
+        title: lockedUser.title || 'Rookie Freak',
+        frame: lockedUser.frame || 'bronze',
+        level: userLevel,
+        fp: newBalance,
+        totalFpEarned: Number(lockedUser.total_fp_earned || 0),
+        reputation: Number(lockedUser.reputation || 100),
+        globalRank: Number(lockedUser.global_rank || 0),
+        rankDelta: Number(lockedUser.rank_delta || 0),
+        streakDays: Number(lockedUser.streak_days || 0),
+        lastActiveDate: lockedUser.last_active_date || new Date().toISOString(),
+        joinedAt: lockedUser.joined_at || new Date().toISOString(),
+        interests: {},
+        stats: {
+          debatesWon: 0,
+          debatesParticipated: 0,
+          questionsCreated: 0,
+          hotTakesCreated: 0,
+          predictionsCorrect: 0,
+          predictionsTotal: 0,
+          upvotesReceived: 0,
+          commentsCount: 0,
+        },
+        achievements: [],
+        followingUserIds: [],
+        followingCommunityIds: [],
+        bookmarkedIds: [],
+      };
+
       return {
         coupon: updatedCoupon,
         redemption,
-        user,
-        newFp: user.fp,
+        user: userObject,
+        newFp: newBalance,
       };
     } catch (err: any) {
       await connection.rollback();

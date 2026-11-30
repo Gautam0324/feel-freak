@@ -2,13 +2,36 @@ name: Production Integrity Quality Gate
 
 on:
   push:
-    branches: [ main, fix/p0-reward-reliability-v2, fix/production-integrity ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpassword
+          MYSQL_DATABASE: feelfreak_test
+          MYSQL_USER: feelfreak
+          MYSQL_PASSWORD: testpassword
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: feelfreak
+      DB_PASSWORD: testpassword
+      DB_NAME: feelfreak_test
+      DISABLE_TRAFFIC_STREAM: 'true'
+      ENABLE_SYNTHETIC_TRAFFIC: 'false'
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,6 +45,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run Database Migrations on Isolated Test Database
+        run: node backend/db/migrate.mjs
+
       - name: Run TypeScript typecheck
         run: npm run typecheck
 
@@ -33,5 +59,3 @@ jobs:
         env:
           NODE_ENV: production
           NEXT_PHASE: phase-production-build
-          DISABLE_TRAFFIC_STREAM: 'true'
-          ENABLE_SYNTHETIC_TRAFFIC: 'false'

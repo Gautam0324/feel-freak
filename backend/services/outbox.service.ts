@@ -112,8 +112,8 @@ export class OutboxService {
       await conn.commit();
     } catch (err: any) {
       if (conn) await conn.rollback();
-      console.warn('[OutboxService] Failed to claim events:', err.message);
-      return { processed: 0, failed: 0 };
+      console.error('[OutboxService] Failed to claim events due to DB error:', err.message);
+      throw new Error(`Failed to claim outbox events: ${err.message}`);
     } finally {
       if (conn) conn.release();
     }
@@ -142,17 +142,24 @@ export class OutboxService {
           evt.event_key
         );
 
-        // Mark DELIVERED only after successful FP commit, clearing lease and errors
-        await pool.query(
+        // Mark DELIVERED only if this worker still owns the processing lease
+        const [delResult]: any = await pool.query(
           `UPDATE reward_outbox 
            SET status = 'DELIVERED', 
                processed_at = NOW(), 
                locked_until = NULL,
                last_error = NULL 
-           WHERE id = ?`,
-          [evt.id]
+           WHERE id = ? AND worker_id = ? AND status = 'PROCESSING'`,
+          [evt.id, workerId]
         );
-        processed++;
+
+        if (delResult.affectedRows === 0) {
+          console.warn(
+            `[OutboxService] Stale worker ${workerId} lease lost for event ${evt.id}; delivery update skipped.`
+          );
+        } else {
+          processed++;
+        }
       } catch (procErr: any) {
         failed++;
         const attempts = (evt.attempt_count || 1);
@@ -164,14 +171,15 @@ export class OutboxService {
         const delaySeconds = Math.min(30 * Math.pow(2, attempts - 1), 600);
         const nextRetryDate = new Date(Date.now() + delaySeconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
 
+        // Update RETRY / DEAD_LETTER only if this worker still owns the processing lease
         await pool.query(
           `UPDATE reward_outbox 
            SET status = ?, 
                last_error = ?, 
                next_retry_at = ?,
                locked_until = NULL 
-           WHERE id = ?`,
-          [status, procErr.message.slice(0, 500), isDeadLetter ? null : nextRetryDate, evt.id]
+           WHERE id = ? AND worker_id = ? AND status = 'PROCESSING'`,
+          [status, procErr.message.slice(0, 500), isDeadLetter ? null : nextRetryDate, evt.id, workerId]
         ).catch(e => console.warn('[OutboxService] Error updating retry status:', e.message));
 
         console.error(`[Outbox Worker Error] Event ${evt.id} (${evt.event_key}): ${procErr.message}`);

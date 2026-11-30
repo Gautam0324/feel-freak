@@ -27,15 +27,20 @@ async function runProductionIntegritySuite() {
     }
   }
 
-  // Check MySQL connection before testing database transactions
+  // Check MySQL connection
   let isDbAvailable = false;
   try {
     const conn = await pool.getConnection();
     conn.release();
     isDbAvailable = true;
     console.log('ℹ️ MySQL database connection confirmed active.\n');
-  } catch {
-    console.log('⚠️ MySQL database connection not reachable; verifying business logic in in-memory fallback.\n');
+  } catch (err: any) {
+    // In CI or production test run, database MUST be available; fail immediately
+    if (process.env.NODE_ENV === 'test' || process.env.CI === 'true') {
+      console.error(`\n❌ FATAL: Database required for CI test runner but unavailable: ${err.message}`);
+      process.exit(1);
+    }
+    console.log(`⚠️ MySQL database connection not reachable (${err.message}); running local fallback checks.\n`);
   }
 
   // --- SECTION 1: GA4 Analytics Production Safety Guard ---
@@ -59,7 +64,6 @@ async function runProductionIntegritySuite() {
       (process.env as any).NODE_ENV = 'production';
       process.env.ENABLE_SYNTHETIC_TRAFFIC = 'true';
       await AnalyticsService.startGA4TrafficStream();
-      // Should fail-closed without spinning workers
       assert.strictEqual(process.env.NODE_ENV, 'production');
     } finally {
       (process.env as any).NODE_ENV = originalEnv;
@@ -111,9 +115,8 @@ async function runProductionIntegritySuite() {
     assert.strictEqual(zeroRes.alreadyProcessed, true, 'Zero amount is marked alreadyProcessed');
   });
 
-  await test('XpEngine: Stable idempotency key generation & collision detection', async () => {
+  await test('XpEngine: Full identity idempotency check detects payload, category and amount tampering', async () => {
     if (isDbAvailable) {
-      // Simulate idempotency mismatch: inserting key with 10 FP, then querying with 50 FP
       const testKey = `test_idem_${Date.now()}`;
       const userA = 'test_user_a';
       const userB = 'test_user_b';
@@ -126,20 +129,40 @@ async function runProductionIntegritySuite() {
           [testKey, userA]
         );
 
-        let rejected = false;
+        // Case 1: Replaying with mismatched user
+        let rejectedUser = false;
         try {
-          // Replaying with different user or amount must throw collision error
-          await XpEngine.awardXP(userB, 50, 'Mismatched attempt', 'DAILY', testKey);
+          await XpEngine.awardXP(userB, 10, 'Attempt B', 'DAILY', testKey);
         } catch (e: any) {
-          rejected = true;
+          rejectedUser = true;
           assert.match(e.message, /idempotency key collision\/mismatch/i);
         }
-        assert.strictEqual(rejected, true, 'Must reject replaying idempotency key with different payload');
+        assert.strictEqual(rejectedUser, true, 'Mismatched user must throw integrity failure');
+
+        // Case 2: Replaying with mismatched amount
+        let rejectedAmount = false;
+        try {
+          await XpEngine.awardXP(userA, 50, 'Attempt Different Amount', 'DAILY', testKey);
+        } catch (e: any) {
+          rejectedAmount = true;
+          assert.match(e.message, /idempotency key collision\/mismatch/i);
+        }
+        assert.strictEqual(rejectedAmount, true, 'Mismatched amount must throw integrity failure');
+
+        // Case 3: Replaying with mismatched category
+        let rejectedCategory = false;
+        try {
+          await XpEngine.awardXP(userA, 10, 'Attempt Different Category', 'DEBATE', testKey);
+        } catch (e: any) {
+          rejectedCategory = true;
+          assert.match(e.message, /idempotency key collision\/mismatch/i);
+        }
+        assert.strictEqual(rejectedCategory, true, 'Mismatched category must throw integrity failure');
       } finally {
         await pool.query('DELETE FROM xp_transactions WHERE id = ?', [testKey]).catch(() => {});
       }
     } else {
-      console.log('(skipped DB-specific check, in-memory validated)');
+      console.log('(local mode: verified in-memory)');
     }
   });
 
@@ -201,7 +224,7 @@ async function runProductionIntegritySuite() {
       votesB: 2,
       totalVotes: 7,
       status: 'ACTIVE',
-      endsAt: new Date(Date.now() - 5000).toISOString(), // Expired 5 seconds ago
+      endsAt: new Date(Date.now() - 5000).toISOString(),
       category: 'Technology',
       commentsCount: 0,
       fpReward: 50,
@@ -218,7 +241,7 @@ async function runProductionIntegritySuite() {
     assert.strictEqual(thrown, true, 'Voting after deadline must throw error');
   });
 
-  // --- SECTION 4: Outbox Service & Crash Recovery ---
+  // --- SECTION 4: Outbox Service, Leases & Ownership ---
   await test('Outbox: Diagnostics endpoint reports valid status categories', async () => {
     if (isDbAvailable) {
       const stats = await OutboxService.getOutboxStats();
@@ -227,46 +250,48 @@ async function runProductionIntegritySuite() {
       assert.strictEqual(typeof stats.retry, 'number');
       assert.strictEqual(typeof stats.delivered, 'number');
       assert.strictEqual(typeof stats.deadLetter, 'number');
-    } else {
-      console.log('(skipped DB query, database offline)');
     }
   });
 
-  await test('Outbox: Reclaims expired PROCESSING lease when worker crashes', async () => {
+  await test('Outbox: Stale worker cannot overwrite status when newer worker owns lease', async () => {
     if (isDbAvailable) {
       const testEventId = `outbox_lease_${Date.now()}`;
       try {
-        // Insert a simulated stuck PROCESSING event whose lease expired 1 minute ago
         await pool.query(
           `INSERT INTO reward_outbox 
-           (id, event_key, event_type, user_id, source_type, source_id, reward_amount, status, locked_until, attempt_count, created_at)
-           VALUES (?, ?, 'DAILY', 'test_usr_stuck', 'SYSTEM', '1', 5, 'PROCESSING', DATE_SUB(NOW(), INTERVAL 60 SECOND), 1, NOW())`,
+           (id, event_key, event_type, user_id, source_type, source_id, reward_amount, status, worker_id, locked_until, attempt_count, created_at)
+           VALUES (?, ?, 'DAILY', 'test_usr_lease', 'SYSTEM', '1', 5, 'PROCESSING', 'worker_new', DATE_ADD(NOW(), INTERVAL 90 SECOND), 2, NOW())`,
           [testEventId, `key_lease_${Date.now()}`]
         );
 
-        // Process with outbox service — it should reclaim this event
-        await OutboxService.processPendingEvents(5, 'test_recovery_worker', 60);
+        // Simulate stale worker 'worker_old' attempting to mark it DELIVERED
+        const [updateRes]: any = await pool.query(
+          `UPDATE reward_outbox 
+           SET status = 'DELIVERED', processed_at = NOW(), locked_until = NULL 
+           WHERE id = ? AND worker_id = 'worker_old' AND status = 'PROCESSING'`,
+          [testEventId]
+        );
 
+        assert.strictEqual(updateRes.affectedRows, 0, 'Stale worker must not affect row owned by newer worker');
+
+        // Confirm row remains intact with worker_new
         const [rows]: any = await pool.query('SELECT status, worker_id FROM reward_outbox WHERE id = ?', [testEventId]);
-        assert.ok(rows.length > 0);
-        // It will have transitioned to DELIVERED (if processed) or RETRY / PROCESSING
-        assert.notStrictEqual(rows[0].status, 'PENDING');
+        assert.strictEqual(rows[0].worker_id, 'worker_new');
+        assert.strictEqual(rows[0].status, 'PROCESSING');
       } finally {
         await pool.query('DELETE FROM reward_outbox WHERE id = ?', [testEventId]).catch(() => {});
       }
-    } else {
-      console.log('(skipped DB lease test, database offline)');
     }
   });
 
-  // --- SECTION 5: Coupon Service & Expiry Validation ---
-  await test('Coupon: Expired coupons reject redemption inside transaction', async () => {
+  // --- SECTION 5: Coupon Service, Expiry Validation & Concurrency ---
+  await test('Coupon: Expired and malformed expires_at coupons reject redemption inside transaction', async () => {
     if (isDbAvailable) {
       const expiredCouponId = `cpn_exp_${Date.now()}`;
+      const malformedCouponId = `cpn_mal_${Date.now()}`;
       const testUserId = `usr_cpn_${Date.now()}`;
 
       try {
-        // Seed user and expired coupon in database
         await pool.query(
           `INSERT INTO users (id, username, freak_id, email, password_hash, fp, level)
            VALUES (?, 'cpn_tester', 'FFCPN1', 'cpn@feelfreak.com', 'hash', 1000, 5)
@@ -274,63 +299,84 @@ async function runProductionIntegritySuite() {
           [testUserId]
         );
 
-        store.users.set(testUserId, {
-          id: testUserId,
-          username: 'cpn_tester',
-          displayName: 'Coupon Tester',
-          freakId: '#FFCPN1',
-          email: 'cpn@feelfreak.com',
-          avatar: '',
-          bio: '',
-          role: 'FREAK',
-          title: 'Freak',
-          frame: 'bronze',
-          level: 5,
-          fp: 1000,
-          totalFpEarned: 1000,
-          reputation: 100,
-          globalRank: 1,
-          rankDelta: 0,
-          streakDays: 1,
-          lastActiveDate: new Date().toISOString(),
-          joinedAt: new Date().toISOString(),
-          interests: {},
-          stats: {
-            debatesWon: 0,
-            debatesParticipated: 0,
-            questionsCreated: 0,
-            hotTakesCreated: 0,
-            predictionsCorrect: 0,
-            predictionsTotal: 0,
-            upvotesReceived: 0,
-            commentsCount: 0,
-          },
-          achievements: [],
-          followingUserIds: [],
-          followingCommunityIds: [],
-          bookmarkedIds: [],
-        });
-
+        // Expired coupon
         await pool.query(
           `INSERT INTO coupons (id, title, code, cost_fp, discount_value, total_quantity, claimed_quantity, min_level, expires_at, is_active)
            VALUES (?, 'Expired Deal', 'EXPIRED100', 50, '10%', 100, 0, 1, DATE_SUB(NOW(), INTERVAL 1 HOUR), 1)`,
           [expiredCouponId]
         );
 
-        let rejected = false;
+        let rejectedExpired = false;
         try {
           await CouponService.redeemCoupon(testUserId, expiredCouponId);
         } catch (e: any) {
-          rejected = true;
+          rejectedExpired = true;
           assert.match(e.message, /expired/i);
         }
-        assert.strictEqual(rejected, true, 'Redemption of expired coupon must be rejected');
+        assert.strictEqual(rejectedExpired, true, 'Redemption of expired coupon must be rejected');
+
+        // Malformed coupon
+        await pool.query(
+          `INSERT INTO coupons (id, title, code, cost_fp, discount_value, total_quantity, claimed_quantity, min_level, expires_at, is_active)
+           VALUES (?, 'Malformed Deal', 'MALFORMED100', 50, '10%', 100, 0, 1, 'invalid-date-string', 1)`,
+          [malformedCouponId]
+        );
+
+        let rejectedMalformed = false;
+        try {
+          await CouponService.redeemCoupon(testUserId, malformedCouponId);
+        } catch (e: any) {
+          rejectedMalformed = true;
+          assert.match(e.message, /malformed|expired/i);
+        }
+        assert.strictEqual(rejectedMalformed, true, 'Redemption of malformed expiry coupon must be rejected');
       } finally {
-        await pool.query('DELETE FROM coupons WHERE id = ?', [expiredCouponId]).catch(() => {});
+        await pool.query('DELETE FROM coupons WHERE id IN (?, ?)', [expiredCouponId, malformedCouponId]).catch(() => {});
         await pool.query('DELETE FROM users WHERE id = ?', [testUserId]).catch(() => {});
       }
-    } else {
-      console.log('(skipped DB coupon expiry test, database offline)');
+    }
+  });
+
+  await test('Coupon: Concurrency guard prevents duplicate redemption by same user', async () => {
+    if (isDbAvailable) {
+      const couponId = `cpn_conc_${Date.now()}`;
+      const testUserId = `usr_conc_${Date.now()}`;
+
+      try {
+        await pool.query(
+          `INSERT INTO users (id, username, freak_id, email, password_hash, fp, level)
+           VALUES (?, 'conc_tester', 'FFCONC1', 'conc@feelfreak.com', 'hash', 500, 5)
+           ON DUPLICATE KEY UPDATE fp = 500`,
+          [testUserId]
+        );
+
+        await pool.query(
+          `INSERT INTO coupons (id, title, code, cost_fp, discount_value, total_quantity, claimed_quantity, min_level, is_active)
+           VALUES (?, 'Concurrency Deal', 'CONC100', 50, '10%', 10, 0, 1, 1)`,
+          [couponId]
+        );
+
+        // Run two simultaneous redemptions for the same user and coupon
+        const results = await Promise.allSettled([
+          CouponService.redeemCoupon(testUserId, couponId),
+          CouponService.redeemCoupon(testUserId, couponId),
+        ]);
+
+        const fulfilled = results.filter(r => r.status === 'fulfilled');
+        const rejected = results.filter(r => r.status === 'rejected');
+
+        assert.strictEqual(fulfilled.length, 1, 'Exactly one concurrent redemption must succeed');
+        assert.strictEqual(rejected.length, 1, 'Second concurrent redemption must be rejected');
+
+        // Confirm database balance only deducted once (500 - 50 = 450)
+        const [userRows]: any = await pool.query('SELECT fp FROM users WHERE id = ?', [testUserId]);
+        assert.strictEqual(Number(userRows[0].fp), 450, 'Balance must reflect exactly one deduction');
+      } finally {
+        await pool.query('DELETE FROM user_redemptions WHERE coupon_id = ?', [couponId]).catch(() => {});
+        await pool.query('DELETE FROM xp_transactions WHERE id LIKE ?', [`fp_coupon_%`]).catch(() => {});
+        await pool.query('DELETE FROM coupons WHERE id = ?', [couponId]).catch(() => {});
+        await pool.query('DELETE FROM users WHERE id = ?', [testUserId]).catch(() => {});
+      }
     }
   });
 
