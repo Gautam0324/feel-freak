@@ -158,11 +158,14 @@ if (typeof global !== 'undefined' && process.env.NEXT_PHASE !== 'phase-productio
     }).catch(err => console.error('[Debate Lifecycle Init Failed]', err));
   }
 
-  if (!globalWithWorkers.__ga4Started) {
-    globalWithWorkers.__ga4Started = true;
-    import('../../../backend/services/analytics.service').then(({ AnalyticsService }) => {
-      AnalyticsService.startGA4TrafficStream();
-    }).catch(err => console.error('[GA4 Stream Init Failed]', err));
+  // Synthetic GA4 traffic simulation is strictly prohibited in production and fail-closed
+  if (process.env.NODE_ENV !== 'production' && process.env.ENABLE_SYNTHETIC_TRAFFIC === 'true') {
+    if (!globalWithWorkers.__ga4Started) {
+      globalWithWorkers.__ga4Started = true;
+      import('../../../backend/services/analytics.service').then(({ AnalyticsService }) => {
+        AnalyticsService.startGA4TrafficStream();
+      }).catch(err => console.error('[GA4 Stream Init Failed]', err));
+    }
   }
 }
 

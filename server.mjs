@@ -51,11 +51,11 @@ async function run() {
     env: { ...process.env, PORT: String(targetPort) }
   });
 
-  // Automatically start background traffic streamer alongside the server
-  let trafficProc = null;
-  if (process.env.DISABLE_TRAFFIC_STREAM !== 'true') {
-    console.log(`\x1b[36m⚡ Starting automated traffic streamer in background...\x1b[0m\n`);
-    trafficProc = spawn('npx', ['tsx', 'scripts/traffic-stream.ts'], {
+  // Background traffic simulation is strictly disabled in production
+  // Only enabled if explicitly opted-in in local dev via ENABLE_SYNTHETIC_TRAFFIC=true
+  if (process.env.NODE_ENV !== 'production' && process.env.ENABLE_SYNTHETIC_TRAFFIC === 'true') {
+    console.log(`\x1b[36m⚡ Starting automated traffic streamer in development mode...\x1b[0m\n`);
+    const trafficProc = spawn('npx', ['tsx', 'scripts/traffic-stream.ts'], {
       stdio: 'inherit',
       shell: true,
       env: { ...process.env, PORT: String(targetPort) }
