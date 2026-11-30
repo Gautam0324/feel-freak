@@ -117,6 +117,14 @@ export class CouponService {
         throw new Error('This coupon is currently inactive or expired.');
       }
 
+      // Check explicit UTC expiry inside the locked transaction
+      if (lockedCoupon.expires_at) {
+        const expiryTime = new Date(lockedCoupon.expires_at).getTime();
+        if (Number.isFinite(expiryTime) && expiryTime <= Date.now()) {
+          throw new Error('This coupon has expired.');
+        }
+      }
+
       if (lockedCoupon.claimed_quantity >= lockedCoupon.total_quantity) {
         throw new Error('All available codes for this coupon have been claimed.');
       }

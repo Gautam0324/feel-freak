@@ -44,12 +44,21 @@ export class XpEngine {
 
       // 1. Check idempotency in database ledger first
       const [existingRows]: any = await conn.query(
-        'SELECT id, amount FROM xp_transactions WHERE id = ? FOR UPDATE',
+        'SELECT id, user_id, amount, category FROM xp_transactions WHERE id = ? FOR UPDATE',
         [txId]
       );
 
       if (existingRows && existingRows.length > 0) {
-        // Idempotent exit: transaction already committed
+        const existingTx = existingRows[0];
+        // Validate against payload tampering/collision
+        if (existingTx.user_id !== userId || Number(existingTx.amount) !== amount) {
+          await conn.rollback();
+          throw new Error(
+            `Idempotency key collision/mismatch: key ${txId} exists with user=${existingTx.user_id}, amount=${existingTx.amount}; requested user=${userId}, amount=${amount}`
+          );
+        }
+
+        // Idempotent exit: transaction already committed with identical parameters
         await conn.rollback();
         const user = store.users.get(userId);
         return {

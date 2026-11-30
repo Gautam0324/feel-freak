@@ -165,6 +165,20 @@ export class DebateService {
     userId: string,
     side: 'A' | 'B'
   ): Promise<{ debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
+    // 0. Pre-validate in-memory cached state first (e.g. author self-voting and expired deadline)
+    const cachedPrecheck = store.debates.get(debateId);
+    if (cachedPrecheck) {
+      if (cachedPrecheck.authorId === userId) {
+        throw new Error('You cannot vote on your own debate.');
+      }
+      if (cachedPrecheck.status !== 'ACTIVE') {
+        throw new Error(`This debate is ${cachedPrecheck.status.toLowerCase()} and voting is closed.`);
+      }
+      if (cachedPrecheck.endsAt && new Date(cachedPrecheck.endsAt).getTime() <= Date.now()) {
+        throw new Error('Voting has ended for this debate as the deadline has passed.');
+      }
+    }
+
     let conn;
     try {
       conn = await pool.getConnection();

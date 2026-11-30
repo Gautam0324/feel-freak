@@ -15,11 +15,16 @@ export interface OutboxEvent {
   attemptCount: number;
   lastError?: string;
   nextRetryAt?: string;
+  workerId?: string;
+  lockedUntil?: string;
+  processingStartedAt?: string;
   createdAt: string;
   processedAt?: string;
 }
 
 export class OutboxService {
+  public static readonly DEFAULT_LEASE_SECONDS = 90;
+
   /**
    * Insert a reward event into the durable reward_outbox using an active MySQL connection/transaction.
    */
@@ -56,10 +61,14 @@ export class OutboxService {
   }
 
   /**
-   * Process pending or retryable outbox events.
-   * Concurrency-safe: claims events with row locking or status transition.
+   * Process pending or retryable outbox events, including reclaiming expired PROCESSING leases.
+   * Concurrency-safe: claims events with row locking (FOR UPDATE SKIP LOCKED) and time-based lease.
    */
-  public static async processPendingEvents(batchSize: number = 20): Promise<{ processed: number; failed: number }> {
+  public static async processPendingEvents(
+    batchSize: number = 20,
+    workerId: string = `worker_${process.pid}_${Math.random().toString(36).substring(2, 6)}`,
+    leaseSeconds: number = OutboxService.DEFAULT_LEASE_SECONDS
+  ): Promise<{ processed: number; failed: number }> {
     let conn;
     let claimedEvents: any[] = [];
 
@@ -69,23 +78,34 @@ export class OutboxService {
 
       const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
-      // 1. Claim pending or due retry events with FOR UPDATE
+      // Claim pending, due retry, OR expired processing lease events
       const [rows]: any = await conn.query(
         `SELECT * FROM reward_outbox 
-         WHERE status IN ('PENDING', 'RETRY') 
-           AND (next_retry_at IS NULL OR next_retry_at <= ?)
+         WHERE (
+           (status IN ('PENDING', 'RETRY') AND (next_retry_at IS NULL OR next_retry_at <= ?))
+           OR
+           (status = 'PROCESSING' AND locked_until IS NOT NULL AND locked_until <= ?)
+         )
          ORDER BY created_at ASC 
          LIMIT ? FOR UPDATE SKIP LOCKED`,
-        [now, batchSize]
+        [now, now, batchSize]
       );
 
       if (rows && rows.length > 0) {
         claimedEvents = rows;
         const ids = claimedEvents.map(r => r.id);
         const placeholders = ids.map(() => '?').join(',');
+
+        // Set status to PROCESSING, update worker_id, processing_started_at, locked_until (lease)
         await conn.query(
-          `UPDATE reward_outbox SET status = 'PROCESSING', attempt_count = attempt_count + 1 WHERE id IN (${placeholders})`,
-          ids
+          `UPDATE reward_outbox 
+           SET status = 'PROCESSING',
+               worker_id = ?,
+               processing_started_at = NOW(),
+               locked_until = DATE_ADD(NOW(), INTERVAL ? SECOND),
+               attempt_count = attempt_count + 1 
+           WHERE id IN (${placeholders})`,
+          [workerId, leaseSeconds, ...ids]
         );
       }
 
@@ -122,10 +142,13 @@ export class OutboxService {
           evt.event_key
         );
 
-        // Mark DELIVERED only after successful FP commit
+        // Mark DELIVERED only after successful FP commit, clearing lease and errors
         await pool.query(
           `UPDATE reward_outbox 
-           SET status = 'DELIVERED', processed_at = NOW(), last_error = NULL 
+           SET status = 'DELIVERED', 
+               processed_at = NOW(), 
+               locked_until = NULL,
+               last_error = NULL 
            WHERE id = ?`,
           [evt.id]
         );
@@ -143,7 +166,10 @@ export class OutboxService {
 
         await pool.query(
           `UPDATE reward_outbox 
-           SET status = ?, last_error = ?, next_retry_at = ? 
+           SET status = ?, 
+               last_error = ?, 
+               next_retry_at = ?,
+               locked_until = NULL 
            WHERE id = ?`,
           [status, procErr.message.slice(0, 500), isDeadLetter ? null : nextRetryDate, evt.id]
         ).catch(e => console.warn('[OutboxService] Error updating retry status:', e.message));
@@ -157,6 +183,7 @@ export class OutboxService {
 
   /**
    * Diagnostic statistics for monitoring outbox health.
+   * Throws on database query error so callers/monitors do NOT get false 0 health reports.
    */
   public static async getOutboxStats(): Promise<{
     pending: number;
@@ -165,21 +192,34 @@ export class OutboxService {
     delivered: number;
     deadLetter: number;
   }> {
-    try {
-      const [rows]: any = await pool.query(
-        `SELECT status, COUNT(*) as cnt FROM reward_outbox GROUP BY status`
-      );
-      const stats = { pending: 0, processing: 0, retry: 0, delivered: 0, deadLetter: 0 };
-      for (const r of rows) {
-        if (r.status === 'PENDING') stats.pending = Number(r.cnt);
-        if (r.status === 'PROCESSING') stats.processing = Number(r.cnt);
-        if (r.status === 'RETRY') stats.retry = Number(r.cnt);
-        if (r.status === 'DELIVERED') stats.delivered = Number(r.cnt);
-        if (r.status === 'DEAD_LETTER') stats.deadLetter = Number(r.cnt);
-      }
-      return stats;
-    } catch {
-      return { pending: 0, processing: 0, retry: 0, delivered: 0, deadLetter: 0 };
+    const [rows]: any = await pool.query(
+      `SELECT status, COUNT(*) as cnt FROM reward_outbox GROUP BY status`
+    );
+    const stats = { pending: 0, processing: 0, retry: 0, delivered: 0, deadLetter: 0 };
+    for (const r of rows) {
+      if (r.status === 'PENDING') stats.pending = Number(r.cnt);
+      if (r.status === 'PROCESSING') stats.processing = Number(r.cnt);
+      if (r.status === 'RETRY') stats.retry = Number(r.cnt);
+      if (r.status === 'DELIVERED') stats.delivered = Number(r.cnt);
+      if (r.status === 'DEAD_LETTER') stats.deadLetter = Number(r.cnt);
     }
+    return stats;
+  }
+
+  /**
+   * Admin utility to safely replay a DEAD_LETTER event.
+   */
+  public static async replayDeadLetter(eventId: string, adminReason: string = 'Manual admin replay'): Promise<boolean> {
+    const [result]: any = await pool.query(
+      `UPDATE reward_outbox 
+       SET status = 'RETRY', 
+           next_retry_at = NOW(), 
+           attempt_count = 0,
+           locked_until = NULL,
+           last_error = CONCAT(IFNULL(last_error, ''), ' | Replay: ', ?) 
+       WHERE id = ? AND status = 'DEAD_LETTER'`,
+      [adminReason.slice(0, 200), eventId]
+    );
+    return result.affectedRows > 0;
   }
 }

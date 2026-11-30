@@ -386,10 +386,14 @@ const schemaQueries = [
     attempt_count INT NOT NULL DEFAULT 0,
     last_error TEXT,
     next_retry_at TIMESTAMP NULL,
+    locked_until TIMESTAMP NULL,
+    worker_id VARCHAR(100) NULL,
+    processing_started_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     processed_at TIMESTAMP NULL,
     INDEX idx_status_retry (status, next_retry_at),
+    INDEX idx_locked_until (locked_until),
     INDEX idx_user (user_id),
     INDEX idx_source (source_type, source_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`
@@ -488,6 +492,56 @@ async function migrate() {
     }
   } catch (err) {
     console.warn('Schema check warning for questions.slug:', err.message);
+  }
+
+  // Safe idempotent migration for uq_user_coupon on user_redemptions table
+  try {
+    const [tables] = await connection.query("SHOW TABLES LIKE 'user_redemptions'");
+    if (tables && (Array.isArray(tables) && tables.length > 0)) {
+      // 1. Check for existing duplicate records
+      const [duplicates]: any = await connection.query(
+        `SELECT user_id, coupon_id, COUNT(*) as count 
+         FROM user_redemptions 
+         GROUP BY user_id, coupon_id 
+         HAVING count > 1`
+      );
+
+      if (duplicates && duplicates.length > 0) {
+        console.error('❌ MIGRATION BLOCKED: Duplicate records detected in user_redemptions:');
+        console.table(duplicates);
+        console.error('Please perform manual data remediation before applying the unique index.');
+      } else {
+        // 2. Check if index already exists
+        const [indices]: any = await connection.query("SHOW INDEX FROM user_redemptions WHERE Key_name = 'uq_user_coupon'");
+        if (!indices || indices.length === 0) {
+          console.log('Adding UNIQUE KEY uq_user_coupon (user_id, coupon_id)...');
+          await connection.query('ALTER TABLE user_redemptions ADD UNIQUE KEY uq_user_coupon (user_id, coupon_id)');
+          console.log('✅ UNIQUE KEY uq_user_coupon added successfully.');
+        } else {
+          console.log('ℹ️ UNIQUE KEY uq_user_coupon already exists on user_redemptions.');
+        }
+      }
+    }
+  } catch (err: any) {
+    console.warn('user_redemptions index check warning:', err.message);
+  }
+
+  // Safe idempotent migration for reward_outbox lease columns on existing tables
+  try {
+    const [tables] = await connection.query("SHOW TABLES LIKE 'reward_outbox'");
+    if (tables && (Array.isArray(tables) && tables.length > 0)) {
+      const [cols]: any = await connection.query("SHOW COLUMNS FROM reward_outbox LIKE 'locked_until'");
+      if (!cols || cols.length === 0) {
+        console.log('Adding lease columns to reward_outbox...');
+        await connection.query('ALTER TABLE reward_outbox ADD COLUMN locked_until TIMESTAMP NULL AFTER next_retry_at');
+        await connection.query('ALTER TABLE reward_outbox ADD COLUMN worker_id VARCHAR(100) NULL AFTER locked_until');
+        await connection.query('ALTER TABLE reward_outbox ADD COLUMN processing_started_at TIMESTAMP NULL AFTER worker_id');
+        await connection.query('ALTER TABLE reward_outbox ADD INDEX idx_locked_until (locked_until)');
+        console.log('✅ Lease columns added to reward_outbox.');
+      }
+    }
+  } catch (err: any) {
+    console.warn('reward_outbox lease columns check warning:', err.message);
   }
 
   const [tables] = await connection.query('SHOW TABLES;');
