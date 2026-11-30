@@ -1,96 +1,182 @@
 import { store } from '../../db/store';
 import { XP_RULES, calculateLevelFromFP } from '../../config/constants';
 import { XPTransaction } from '../../types/index';
+import { pool } from '../../db/mysql';
+
+export interface AwardXPResult {
+  fpAwarded: number;
+  newTotalFp: number;
+  levelUp: boolean;
+  currentLevel: number;
+  alreadyProcessed?: boolean;
+}
 
 export class XpEngine {
+  /**
+   * Database-first, transactionally isolated XP reward processor.
+   * Uses a stable idempotencyKey to strictly prevent duplicate reward distributions.
+   */
+  public static async awardXPAsync(
+    userId: string,
+    amount: number,
+    reason: string,
+    category: XPTransaction['category'],
+    idempotencyKey?: string
+  ): Promise<AwardXPResult> {
+    const txId = idempotencyKey || `tx_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const createdAt = new Date().toISOString();
+
+    let conn;
+    try {
+      conn = await pool.getConnection();
+      await conn.beginTransaction();
+
+      // 1. Check idempotency in database ledger first
+      const [existingRows]: any = await conn.query(
+        'SELECT id, amount FROM xp_transactions WHERE id = ? FOR UPDATE',
+        [txId]
+      );
+
+      if (existingRows && existingRows.length > 0) {
+        // Idempotent exit: transaction already committed
+        await conn.rollback();
+        const user = store.users.get(userId);
+        return {
+          fpAwarded: 0,
+          newTotalFp: user?.fp || 0,
+          levelUp: false,
+          currentLevel: user?.level || 1,
+          alreadyProcessed: true,
+        };
+      }
+
+      // 2. Lock user row and fetch authoritative database balance
+      const [userRows]: any = await conn.query(
+        'SELECT id, fp, total_fp_earned, level, title FROM users WHERE id = ? FOR UPDATE',
+        [userId]
+      );
+
+      if (!userRows || userRows.length === 0) {
+        await conn.rollback();
+        throw new Error(`User not found in database: ${userId}`);
+      }
+
+      const dbUser = userRows[0];
+      const prevLevel = dbUser.level || 1;
+      const newFp = (dbUser.fp || 0) + amount;
+      const newTotalFp = (dbUser.total_fp_earned || 0) + amount;
+
+      const levelInfo = calculateLevelFromFP(newTotalFp);
+      const levelUp = levelInfo.level > prevLevel;
+
+      // 3. Atomically update user balance and level
+      await conn.query(
+        'UPDATE users SET fp = ?, total_fp_earned = ?, level = ?, title = ? WHERE id = ?',
+        [newFp, newTotalFp, levelInfo.level, levelInfo.title, userId]
+      );
+
+      // 4. Atomically insert into immutable ledger
+      await conn.query(
+        'INSERT INTO xp_transactions (id, user_id, amount, reason, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [txId, userId, amount, reason, category, createdAt]
+      );
+
+      await conn.commit();
+
+      // 5. Update in-memory state ONLY after successful database commit
+      const user = store.users.get(userId);
+      if (user) {
+        user.fp = newFp;
+        user.totalFpEarned = newTotalFp;
+        user.level = levelInfo.level;
+        user.title = levelInfo.title;
+
+        const tx: XPTransaction = {
+          id: txId,
+          userId,
+          amount,
+          reason,
+          category,
+          createdAt,
+        };
+
+        const userTxs = store.xpTransactions.get(userId) || [];
+        userTxs.unshift(tx);
+        store.xpTransactions.set(userId, userTxs);
+
+        if (levelUp) {
+          const notifs = store.notifications.get(userId) || [];
+          notifs.unshift({
+            id: `notif_lvl_${Date.now()}`,
+            userId,
+            type: 'LEVEL_UP',
+            title: `⚡ Level ${user.level} Unlocked!`,
+            message: `You earned the title "${user.title}" and unlocked new tribe capabilities.`,
+            read: false,
+            createdAt,
+          });
+          store.notifications.set(userId, notifs);
+        }
+      }
+
+      // Invalidate leaderboard cache
+      store.clearCachePrefix('leaderboard:');
+
+      return {
+        fpAwarded: amount,
+        newTotalFp: newFp,
+        levelUp,
+        currentLevel: levelInfo.level,
+        alreadyProcessed: false,
+      };
+    } catch (err: any) {
+      if (conn) await conn.rollback();
+      console.error(`[XpEngine.awardXPAsync Error] User ${userId}:`, err.message);
+      throw err;
+    } finally {
+      if (conn) conn.release();
+    }
+  }
+
+  /**
+   * Synchronous backwards-compatible wrapper calling awardXPAsync
+   */
   public static awardXP(
     userId: string,
     amount: number,
     reason: string,
-    category: XPTransaction['category']
+    category: XPTransaction['category'],
+    idempotencyKey?: string
   ): { fpAwarded: number; newTotalFp: number; levelUp: boolean; currentLevel: number } {
     const user = store.users.get(userId);
-    if (!user) {
-      throw new Error(`User not found: ${userId}`);
-    }
+    const prevFp = user?.fp || 0;
+    const prevLevel = user?.level || 1;
 
-    const previousLevel = user.level;
-    user.fp += amount;
-    user.totalFpEarned += amount;
+    // Trigger atomic persistence
+    this.awardXPAsync(userId, amount, reason, category, idempotencyKey).catch(e => {
+      console.warn('[XpEngine Background Sync Warning]:', e.message);
+    });
 
-    // Recalculate level based on Lifetime Total FP Earned
-    const levelInfo = calculateLevelFromFP(user.totalFpEarned);
-    const levelUp = levelInfo.level > previousLevel;
-    user.level = levelInfo.level;
-    user.title = levelInfo.title;
-
-    // Record XP Transaction
-    const tx: XPTransaction = {
-      id: `tx_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      userId,
-      amount,
-      reason,
-      category,
-      createdAt: new Date().toISOString(),
-    };
-
-    const userTxs = store.xpTransactions.get(userId) || [];
-    userTxs.unshift(tx);
-    store.xpTransactions.set(userId, userTxs);
-
-    // If level-up, add notification
-    if (levelUp) {
-      const notifs = store.notifications.get(userId) || [];
-      notifs.unshift({
-        id: `notif_lvl_${Date.now()}`,
-        userId,
-        type: 'LEVEL_UP',
-        title: `⚡ Level ${user.level} Unlocked!`,
-        message: `You earned the title "${user.title}" and unlocked new tribe capabilities.`,
-        read: false,
-        createdAt: new Date().toISOString(),
-      });
-      store.notifications.set(userId, notifs);
-    }
-
-    // Invalidate leaderboard cache
-    store.clearCachePrefix('leaderboard:');
-
-    // Persist to MySQL transactionally (atomic balance update + ledger insert)
-    try {
-      import('../../db/mysql').then(async ({ pool }) => {
-        let conn;
-        try {
-          conn = await pool.getConnection();
-          await conn.beginTransaction();
-
-          await conn.query(
-            'UPDATE users SET fp = fp + ?, total_fp_earned = total_fp_earned + ?, level = ?, title = ? WHERE id = ?',
-            [amount, amount, user.level, user.title, userId]
-          );
-
-          await conn.query(
-            'INSERT INTO xp_transactions (id, user_id, amount, reason, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-            [tx.id, userId, amount, reason, category, tx.createdAt]
-          );
-
-          await conn.commit();
-        } catch (txErr: any) {
-          if (conn) await conn.rollback();
-          console.warn('[XpEngine] Transaction rollback:', txErr.message);
-        } finally {
-          if (conn) conn.release();
-        }
-      }).catch(e => console.warn('MySQL import error:', e.message));
-    } catch (e) {
-      console.warn('MySQL async persist error:', e);
+    if (user) {
+      user.fp += amount;
+      user.totalFpEarned += amount;
+      const levelInfo = calculateLevelFromFP(user.totalFpEarned);
+      const levelUp = levelInfo.level > prevLevel;
+      user.level = levelInfo.level;
+      user.title = levelInfo.title;
+      return {
+        fpAwarded: amount,
+        newTotalFp: user.fp,
+        levelUp,
+        currentLevel: user.level,
+      };
     }
 
     return {
       fpAwarded: amount,
-      newTotalFp: user.fp,
-      levelUp,
-      currentLevel: user.level,
+      newTotalFp: prevFp + amount,
+      levelUp: false,
+      currentLevel: prevLevel,
     };
   }
 

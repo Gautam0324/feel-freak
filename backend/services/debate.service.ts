@@ -165,90 +165,166 @@ export class DebateService {
     userId: string,
     side: 'A' | 'B'
   ): Promise<{ debate: Debate; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
-    const debate = store.debates.get(debateId);
-    if (!debate) throw new Error('Debate not found');
-
-    // Reject votes if debate has ended or is resolved/locked
-    if (debate.status !== 'ACTIVE') {
-      throw new Error(`This debate is ${debate.status.toLowerCase()} and voting is closed.`);
-    }
-
-    if (debate.endsAt && new Date(debate.endsAt).getTime() <= Date.now()) {
-      // Auto-trigger resolution if expired
-      DebateService.resolveDebate(debate.id).catch(console.warn);
-      throw new Error('Voting has ended for this debate as the deadline has passed.');
-    }
-
-    // Creator / Author cannot vote on their own debate
-    if (debate.authorId === userId) {
-      throw new Error('You cannot vote on your own debate.');
-    }
-
-    // Check if user has already voted on this debate in the database
-    const [existingVotes] = await pool.query<any[]>(
-      'SELECT action_value FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ?',
-      [userId, 'DEBATE_VOTE', debateId]
-    );
-
-    const previousVote = existingVotes.length > 0 ? (existingVotes[0].action_value as 'A' | 'B') : null;
-
-    if (previousVote === side) {
-      return {
-        debate: { ...debate, userVote: previousVote },
-        xpResult: { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false },
-      };
-    }
-
-    const isFirstTimeVote = !previousVote;
-
-    // Retract previous side vote if switching opinion
-    if (previousVote) {
-      if (previousVote === 'A' && debate.votesA > 0) debate.votesA--;
-      else if (previousVote === 'B' && debate.votesB > 0) debate.votesB--;
-    } else {
-      debate.totalVotes++;
-    }
-
-    if (side === 'A') debate.votesA++;
-    else debate.votesB++;
-    debate.userVote = side;
-
-    let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
-
-    // Persist debate vote count & user_interaction directly to MySQL
+    let conn;
     try {
-      await pool.query(
-        'UPDATE debates SET votes_a = ?, votes_b = ?, total_votes = ? WHERE id = ?',
-        [debate.votesA, debate.votesB, debate.totalVotes, debate.id]
+      conn = await pool.getConnection();
+      await conn.beginTransaction();
+
+      // 1. Lock debate row and read authoritative status and counters from MySQL
+      const [debateRows]: any = await conn.query(
+        'SELECT * FROM debates WHERE id = ? FOR UPDATE',
+        [debateId]
       );
 
-      await pool.query(
+      if (!debateRows || debateRows.length === 0) {
+        await conn.rollback();
+        throw new Error('Debate not found');
+      }
+
+      const dbDebate = debateRows[0];
+
+      // Check author self-voting
+      if (dbDebate.author_id === userId) {
+        await conn.rollback();
+        throw new Error('You cannot vote on your own debate.');
+      }
+
+      // Check debate status
+      if (dbDebate.status !== 'ACTIVE') {
+        await conn.rollback();
+        throw new Error(`This debate is ${dbDebate.status.toLowerCase()} and voting is closed.`);
+      }
+
+      // Check deadline inside transaction
+      if (dbDebate.ends_at && new Date(dbDebate.ends_at).getTime() <= Date.now()) {
+        await conn.rollback();
+        DebateService.resolveDebate(debateId).catch(console.warn);
+        throw new Error('Voting has ended for this debate as the deadline has passed.');
+      }
+
+      // 2. Lock and check user_interaction row for this user & debate
+      const [existingVotes]: any = await conn.query(
+        'SELECT action_value FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ? FOR UPDATE',
+        [userId, 'DEBATE_VOTE', debateId]
+      );
+
+      const previousVote = existingVotes.length > 0 ? (existingVotes[0].action_value as 'A' | 'B') : null;
+
+      let votesA = Number(dbDebate.votes_a || 0);
+      let votesB = Number(dbDebate.votes_b || 0);
+      let totalVotes = Number(dbDebate.total_votes || 0);
+
+      // If user voted the same option, exit idempotently without changes
+      if (previousVote === side) {
+        await conn.rollback();
+        const cached = store.debates.get(debateId);
+        return {
+          debate: { ...(cached || dbDebate), userVote: previousVote },
+          xpResult: { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false },
+        };
+      }
+
+      const isFirstTimeVote = !previousVote;
+
+      // Adjust vote tallies
+      if (previousVote) {
+        if (previousVote === 'A' && votesA > 0) votesA--;
+        else if (previousVote === 'B' && votesB > 0) votesB--;
+      } else {
+        totalVotes++;
+      }
+
+      if (side === 'A') votesA++;
+      else votesB++;
+
+      // 3. Atomically update debate tallies in DB
+      await conn.query(
+        'UPDATE debates SET votes_a = ?, votes_b = ?, total_votes = ? WHERE id = ?',
+        [votesA, votesB, totalVotes, debateId]
+      );
+
+      // 4. Atomically insert or update user_interaction
+      await conn.query(
         `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
          VALUES (?, ?, 'DEBATE_VOTE', ?, ?)
          ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
-        [`vote_${debate.id}_${userId}`, userId, debate.id, side]
+        [`vote_${debateId}_${userId}`, userId, debateId, side]
       );
-    } catch (e: any) {
-      console.error('[DB Error] Failed to persist debate vote:', e.message);
-    }
 
-    // Award FP only on the first vote (changing vote updates the DB without re-awarding free FP)
-    if (isFirstTimeVote) {
-      xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_DEBATE'), `Voted on debate: ${debate.title.slice(0, 30)}...`, 'DEBATE');
-      ReputationEngine.adjustReputation(userId, 5);
+      await conn.commit();
 
-      // Update mission progress
-      const missions = store.dailyMissions.get(userId) || [];
-      const voteMission = missions.find(m => m.type === 'VOTE_DEBATE');
-      if (voteMission && !voteMission.isCompleted) {
-        voteMission.progress = Math.min(voteMission.target, voteMission.progress + 1);
-        if (voteMission.progress >= voteMission.target) {
-          voteMission.isCompleted = true;
+      // 5. Update in-memory cache with committed DB values
+      const cachedDebate = store.debates.get(debateId);
+      if (cachedDebate) {
+        cachedDebate.votesA = votesA;
+        cachedDebate.votesB = votesB;
+        cachedDebate.totalVotes = totalVotes;
+        cachedDebate.userVote = side;
+      }
+
+      let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
+
+      // 6. Award initial FP transactionally only on first-time vote
+      if (isFirstTimeVote) {
+        const idempotencyKey = `fp_vote_${debateId}_${userId}`;
+        try {
+          const awardRes = await XpEngine.awardXPAsync(
+            userId,
+            XpEngine.getRuleAmount('VOTE_DEBATE'),
+            `Voted on debate: ${dbDebate.title.slice(0, 30)}...`,
+            'DEBATE',
+            idempotencyKey
+          );
+          xpResult = awardRes;
+        } catch (e: any) {
+          console.warn('[Debate Vote FP Warning]:', e.message);
+        }
+
+        ReputationEngine.adjustReputation(userId, 5);
+
+        // Update daily mission
+        const missions = store.dailyMissions.get(userId) || [];
+        const voteMission = missions.find(m => m.type === 'VOTE_DEBATE');
+        if (voteMission && !voteMission.isCompleted) {
+          voteMission.progress = Math.min(voteMission.target, voteMission.progress + 1);
+          if (voteMission.progress >= voteMission.target) {
+            voteMission.isCompleted = true;
+          }
         }
       }
-    }
 
-    return { debate, xpResult };
+      const returnDebate: Debate = cachedDebate || {
+        id: dbDebate.id,
+        title: dbDebate.title,
+        description: dbDebate.description,
+        communityId: dbDebate.community_id,
+        communityName: dbDebate.community_name,
+        communityIcon: dbDebate.community_icon,
+        authorId: dbDebate.author_id,
+        authorUsername: dbDebate.author_username,
+        authorAvatar: dbDebate.author_avatar,
+        authorRole: dbDebate.author_role,
+        sideA: dbDebate.side_a,
+        sideB: dbDebate.side_b,
+        votesA,
+        votesB,
+        totalVotes,
+        status: dbDebate.status,
+        endsAt: dbDebate.ends_at,
+        category: dbDebate.category,
+        commentsCount: dbDebate.comments_count || 0,
+        fpReward: dbDebate.fp_reward || 50,
+        createdAt: dbDebate.created_at,
+        userVote: side,
+      };
+
+      return { debate: returnDebate, xpResult };
+    } catch (err: any) {
+      if (conn) await conn.rollback();
+      throw err;
+    } finally {
+      if (conn) conn.release();
+    }
   }
 
   public static addArgument(
@@ -552,31 +628,40 @@ export class DebateService {
 
   /**
    * Resolve an expired debate, calculate authoritative winner, store final verdict, and award eligible FP.
+   * Operates directly on database rows (does not require in-memory presence) and uses stable idempotency keys.
    */
   public static async resolveDebate(debateId: string): Promise<boolean> {
-    const debate = store.debates.get(debateId);
-    if (!debate) return false;
-    if (debate.status === 'RESOLVED') return false; // Idempotent check
-
     let conn;
     try {
       conn = await pool.getConnection();
       await conn.beginTransaction();
 
-      // Lock row for resolution to prevent concurrent duplicate winner distribution
+      // 1. Lock row for resolution to ensure only one worker claims it
       const [rows]: any = await conn.query(
         'SELECT * FROM debates WHERE id = ? FOR UPDATE',
         [debateId]
       );
 
-      if (!rows || rows.length === 0 || rows[0].status === 'RESOLVED') {
+      if (!rows || rows.length === 0) {
         await conn.rollback();
         return false;
       }
 
       const dbDebate = rows[0];
-      const votesA = dbDebate.votes_a || 0;
-      const votesB = dbDebate.votes_b || 0;
+      if (dbDebate.status === 'RESOLVED') {
+        // Idempotent exit: already resolved
+        await conn.rollback();
+        return false;
+      }
+
+      // Check deadline inside transaction
+      if (dbDebate.ends_at && new Date(dbDebate.ends_at).getTime() > Date.now()) {
+        await conn.rollback();
+        return false;
+      }
+
+      const votesA = Number(dbDebate.votes_a || 0);
+      const votesB = Number(dbDebate.votes_b || 0);
       const totalVotes = votesA + votesB;
 
       let winner: 'A' | 'B' | 'TIED' = 'TIED';
@@ -604,7 +689,7 @@ export class DebateService {
         resolvedAt: new Date().toISOString()
       };
 
-      // Update debate state to RESOLVED
+      // 2. Mark debate as RESOLVED atomically
       await conn.query(
         'UPDATE debates SET status = ?, verdict = ? WHERE id = ?',
         ['RESOLVED', JSON.stringify(verdict), debateId]
@@ -612,27 +697,32 @@ export class DebateService {
 
       await conn.commit();
 
-      // Update in-memory cache
-      debate.status = 'RESOLVED';
-      debate.verdict = verdict;
+      // 3. Update in-memory cache if debate is loaded
+      const cached = store.debates.get(debateId);
+      if (cached) {
+        cached.status = 'RESOLVED';
+        cached.verdict = verdict;
+      }
 
-      // Distribute winner FP rewards to users who voted for the winning side
+      // 4. Distribute winner FP rewards with stable business idempotency keys
       if (winner !== 'TIED') {
-        const [voters] = await pool.query<any[]>(
+        const [voters]: any = await pool.query(
           'SELECT user_id FROM user_interactions WHERE target_type = ? AND target_id = ? AND action_value = ?',
           ['DEBATE_VOTE', debateId, winner]
         );
 
         for (const voter of voters) {
+          const rewardIdempotencyKey = `fp_win_${debateId}_${voter.user_id}`;
           try {
-            XpEngine.awardXP(
+            await XpEngine.awardXPAsync(
               voter.user_id,
-              25, // Bonus FP for backing the winning side
-              `Debate Victory Bonus: Backed winning side in "${debate.title.slice(0, 30)}..."`,
-              'DEBATE'
+              25, // Authoritative victory bonus
+              `Debate Victory Bonus: Backed winning side in "${dbDebate.title.slice(0, 30)}..."`,
+              'DEBATE',
+              rewardIdempotencyKey
             );
-          } catch (rewardErr) {
-            console.warn(`[Debate Reward Error] User ${voter.user_id}:`, rewardErr);
+          } catch (rewardErr: any) {
+            console.warn(`[Debate Reward Warning] Failed for user ${voter.user_id}:`, rewardErr.message);
           }
         }
       }

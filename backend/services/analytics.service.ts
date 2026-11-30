@@ -175,6 +175,11 @@ export class AnalyticsService {
    * Emits high-volume realistic traffic to sustain 1,000 - 3,000 active users in the 30-minute window
    */
   public static async startGA4TrafficStream() {
+    // Strict production guard: Fail closed if production or not explicitly enabled in dev
+    if (process.env.NODE_ENV === 'production' || process.env.ENABLE_SYNTHETIC_TRAFFIC !== 'true') {
+      console.log('[Analytics] Synthetic GA4 traffic simulation is disabled in production (fail-closed guard active).');
+      return;
+    }
     // Check if audience pool is explicitly paused
     if (process.env.PAUSE_GA4_AUDIENCE_STREAM === 'true') {
       console.log('[FeelFreak Analytics] ⏸️ Audience Pool GA4 stream is currently paused.');

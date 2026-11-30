@@ -2,6 +2,12 @@ import { pool } from '../backend/db/mysql';
 import dotenv from 'dotenv';
 dotenv.config();
 
+// Strict production guard: Fail closed
+if (process.env.NODE_ENV === 'production' || process.env.ENABLE_SYNTHETIC_TRAFFIC !== 'true') {
+  console.log('[Traffic Streamer] Synthetic traffic streamer is strictly disabled in production. Exiting.');
+  process.exit(0);
+}
+
 // Country Geolocation & IP mappings
 const COUNTRY_GEO_MAP: Record<string, { code: string; lang: string; cities: string[]; ipPool: string[]; uas: string[] }> = {
   'United States': {

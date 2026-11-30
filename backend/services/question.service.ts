@@ -135,94 +135,156 @@ export class QuestionService {
     userId: string,
     vote: 'YES' | 'NO' | string
   ): Promise<{ question: Question; xpResult: { fpAwarded: number; newTotalFp: number; levelUp: boolean } }> {
-    const question = store.questions.get(questionId);
-    if (!question) throw new Error('Question not found');
-
-    // Creator / Author cannot vote on their own question
-    if (question.authorId === userId) {
-      throw new Error('You cannot vote on your own question.');
-    }
-
-    // Check if user has already voted on this question in the database
-    const [existingVotes] = await pool.query<any[]>(
-      'SELECT action_value FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ?',
-      [userId, 'QUESTION_VOTE', questionId]
-    );
-
-    const previousVote = existingVotes.length > 0 ? existingVotes[0].action_value : null;
-
-    // If user clicked the same exact choice, return without changes
-    if (previousVote === vote) {
-      return {
-        question: { ...question, userVote: previousVote, userOptionId: previousVote },
-        xpResult: { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false },
-      };
-    }
-
-    const isFirstTimeVote = !previousVote;
-
-    // Retract previous vote tally if switching opinion
-    if (question.options && question.options.length > 0) {
-      if (previousVote) {
-        const prevOpt = question.options.find(o => o.id === previousVote || o.text === previousVote);
-        if (prevOpt && prevOpt.votes > 0) {
-          prevOpt.votes--;
-        }
-      } else {
-        question.totalVotes++;
-      }
-
-      const selectedOpt = question.options.find(o => o.id === vote || o.text === vote);
-      if (selectedOpt) {
-        selectedOpt.votes++;
-        question.userOptionId = selectedOpt.id;
-        question.userVote = selectedOpt.id;
-      } else {
-        question.userOptionId = vote;
-        question.userVote = vote;
-      }
-    } else {
-      // Binary YES/NO poll fallback
-      if (previousVote) {
-        if (previousVote === 'YES' && question.votesYes > 0) question.votesYes--;
-        else if (previousVote === 'NO' && question.votesNo > 0) question.votesNo--;
-      } else {
-        question.totalVotes++;
-      }
-
-      if (vote === 'YES') question.votesYes++;
-      else if (vote === 'NO') question.votesNo++;
-
-      question.userVote = vote as 'YES' | 'NO';
-      question.userOptionId = vote;
-    }
-
-    let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
-
-    // Persist question vote & user interaction directly to MySQL
+    let conn;
     try {
-      await pool.query(
-        'UPDATE questions SET votes_yes = ?, votes_no = ?, total_votes = ?, options = ? WHERE id = ?',
-        [question.votesYes || 0, question.votesNo || 0, question.totalVotes || 0, JSON.stringify(question.options || []), question.id]
+      conn = await pool.getConnection();
+      await conn.beginTransaction();
+
+      // 1. Lock question row for authoritative state & counters
+      const [questionRows]: any = await conn.query(
+        'SELECT * FROM questions WHERE id = ? FOR UPDATE',
+        [questionId]
       );
 
-      await pool.query(
+      if (!questionRows || questionRows.length === 0) {
+        await conn.rollback();
+        throw new Error('Question not found');
+      }
+
+      const dbQuestion = questionRows[0];
+
+      // Block creator self-voting
+      if (dbQuestion.author_id === userId) {
+        await conn.rollback();
+        throw new Error('You cannot vote on your own question.');
+      }
+
+      // 2. Lock user interaction row
+      const [existingVotes]: any = await conn.query(
+        'SELECT action_value FROM user_interactions WHERE user_id = ? AND target_type = ? AND target_id = ? FOR UPDATE',
+        [userId, 'QUESTION_VOTE', questionId]
+      );
+
+      const previousVote = existingVotes.length > 0 ? existingVotes[0].action_value : null;
+
+      // Idempotent exit if voting identical option
+      if (previousVote === vote) {
+        await conn.rollback();
+        const cached = store.questions.get(questionId);
+        return {
+          question: { ...(cached || dbQuestion), userVote: previousVote, userOptionId: previousVote },
+          xpResult: { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false },
+        };
+      }
+
+      const isFirstTimeVote = !previousVote;
+      let totalVotes = Number(dbQuestion.total_votes || 0);
+      let votesYes = Number(dbQuestion.votes_yes || 0);
+      let votesNo = Number(dbQuestion.votes_no || 0);
+      let options: any[] = typeof dbQuestion.options === 'string' ? JSON.parse(dbQuestion.options || '[]') : (dbQuestion.options || []);
+
+      if (options && options.length > 0) {
+        if (previousVote) {
+          const prevOpt = options.find((o: any) => o.id === previousVote || o.text === previousVote);
+          if (prevOpt && prevOpt.votes > 0) prevOpt.votes--;
+        } else {
+          totalVotes++;
+        }
+
+        const selectedOpt = options.find((o: any) => o.id === vote || o.text === vote);
+        if (selectedOpt) {
+          selectedOpt.votes = (selectedOpt.votes || 0) + 1;
+        }
+      } else {
+        if (previousVote) {
+          if (previousVote === 'YES' && votesYes > 0) votesYes--;
+          else if (previousVote === 'NO' && votesNo > 0) votesNo--;
+        } else {
+          totalVotes++;
+        }
+
+        if (vote === 'YES') votesYes++;
+        else if (vote === 'NO') votesNo++;
+      }
+
+      // 3. Atomically update questions table
+      await conn.query(
+        'UPDATE questions SET votes_yes = ?, votes_no = ?, total_votes = ?, options = ? WHERE id = ?',
+        [votesYes, votesNo, totalVotes, JSON.stringify(options), questionId]
+      );
+
+      // 4. Atomically insert or update interaction
+      await conn.query(
         `INSERT INTO user_interactions (id, user_id, target_type, target_id, action_value)
          VALUES (?, ?, 'QUESTION_VOTE', ?, ?)
          ON DUPLICATE KEY UPDATE action_value = VALUES(action_value)`,
-        [`qvote_${question.id}_${userId}`, userId, question.id, vote]
+        [`qvote_${questionId}_${userId}`, userId, questionId, vote]
       );
-    } catch (e: any) {
-      console.error('[DB Error] Failed to persist question vote:', e.message);
-    }
 
-    // Award FP only on the first vote (changing vote updates the DB without re-awarding free FP)
-    if (isFirstTimeVote) {
-      xpResult = XpEngine.awardXP(userId, XpEngine.getRuleAmount('VOTE_QUESTION'), `Voted on question: ${question.title.slice(0, 30)}...`, 'QUESTION');
-      ReputationEngine.adjustReputation(userId, 2);
-    }
+      await conn.commit();
 
-    return { question, xpResult };
+      // 5. Sync in-memory store
+      const cached = store.questions.get(questionId);
+      if (cached) {
+        cached.votesYes = votesYes;
+        cached.votesNo = votesNo;
+        cached.totalVotes = totalVotes;
+        cached.options = options;
+        cached.userVote = vote as any;
+        cached.userOptionId = vote;
+      }
+
+      let xpResult = { fpAwarded: 0, newTotalFp: store.users.get(userId)?.fp || 0, levelUp: false };
+
+      // 6. Award initial voting FP only once with idempotency key
+      if (isFirstTimeVote) {
+        const idempotencyKey = `fp_qvote_${questionId}_${userId}`;
+        try {
+          const awardRes = await XpEngine.awardXPAsync(
+            userId,
+            XpEngine.getRuleAmount('VOTE_QUESTION'),
+            `Voted on question: ${dbQuestion.title.slice(0, 30)}...`,
+            'QUESTION',
+            idempotencyKey
+          );
+          xpResult = awardRes;
+        } catch (e: any) {
+          console.warn('[Question Vote FP Warning]:', e.message);
+        }
+
+        ReputationEngine.adjustReputation(userId, 2);
+      }
+
+      const returnQuestion: Question = cached || {
+        id: dbQuestion.id,
+        title: dbQuestion.title,
+        description: dbQuestion.description,
+        communityId: dbQuestion.community_id,
+        communityName: dbQuestion.community_name,
+        communityIcon: dbQuestion.community_icon,
+        authorId: dbQuestion.author_id,
+        authorUsername: dbQuestion.author_username,
+        authorAvatar: dbQuestion.author_avatar,
+        authorRole: dbQuestion.author_role,
+        category: dbQuestion.category,
+        votesYes,
+        votesNo,
+        totalVotes,
+        options,
+        userVote: vote as any,
+        userOptionId: vote,
+        commentsCount: dbQuestion.comments_count || 0,
+        createdAt: dbQuestion.created_at,
+        tags: [],
+      };
+
+      return { question: returnQuestion, xpResult };
+    } catch (err: any) {
+      if (conn) await conn.rollback();
+      throw err;
+    } finally {
+      if (conn) conn.release();
+    }
   }
 
   public static createQuestion(userId: string, data: {
